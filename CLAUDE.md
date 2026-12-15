@@ -61,6 +61,8 @@ etl/
   build_crosswalk_index_match.py   # 标题索引匹配：出报告 + 写回 index_agrees 列
   apply_crosswalk_fixes.py         # 15 处已确认修正（可重跑）
   apply_index_fixes.py             # 索引层 12 条决定：9 查表 + 3 判断（可重跑）
+  build_data.py                    # out/ 的 CSV → build/data/ 静态 JSON（含数据契约与发布层排除表）
+build/data/                        # 前端用 JSON，不入库（含 Tahatū 内容，同硬约束三）
 out/
   MBIE 7 张表 + metadata.json      # 成品，入库
   crosswalk_tahatu_anzsco.csv      # 854 条映射，含 27 条 reviewed=true 与 index_agrees，入库
@@ -87,7 +89,7 @@ out/
 
 **依赖：Python 3 标准库，没有第三方包。** 不需要 pandas、openpyxl 或 xlrd：
 MBIE 唯一的 xlsx 源文件已排除；ABS 的 .xls 由 `etl/xls_reader.py` 用 `struct` 直接解析。
-运行一律 `python3 -I`。前端未定，下一步是 `build_data.py`（见硬约束二末尾「下一步」）。
+运行一律 `python3 -I`。前端未定；前端的输入是 `build_data.py` 产出的 `build/data/`（见硬约束二末尾「下一步」）。
 
 ---
 
@@ -320,12 +322,40 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
   —— 那是伪造来源。它比任何一边单独强的理由：同名不同工按定义会让标题和模型指向不同的码，
   所以"一致"本身排除了大部分假朋友；但不是证明
 
-### 下一步
+### `build_data.py`（2026-12-16 完成）
 
-- `build_data.py`：把 CSV 转成前端用的静态 JSON。**尚未开始**
-  - 输入里的 Tahatū 4 张表和 `raw_occupations.json` 不入库：本机 `out/` 里有；新 clone 需先跑
-    `ingest_tahatu.py`（要 API 凭证）
-  - `index_agrees` 为空必须报错（merge 后未重跑匹配器），不能当 false
+`python3 -I etl/build_data.py` → `build/data/`（不入库）：`meta.json`、`occupations.json`、
+`occupation/{T码}.json`、`demand/unit/{四位码}.json`、`demand/major.json`。
+
+- 输入里的 Tahatū 4 张表不入库：本机 `out/` 里有；新 clone 需先跑 `ingest_tahatu.py`（要 API 凭证）
+- 全部校验先于写入，问题一次列全，退出码 1，`build/data/` 原样不动。
+  `index_agrees` 只认 `true` / `false`，空值即报错并提示重跑匹配器
+- **数据契约写在脚本 docstring 和 `meta.json` 的 `contract` 里，前端必须遵守**，要点：
+  `demand` 放在 `mapping.demand` 里，不得脱离 `mapping` 单独渲染；
+  `mapping.demand.banner` 非空时放在图表标题层级，不能做成脚注；不发布 `confidence`
+- 需求模式四种：`unit`、`unit_suppressed`（最新一季该码被压制 → 大类）、
+  `major_fallback`（NONE 且有 `absent_code`）、`none`。大类横幅里的组数用的是
+  **ANZSCO 结构里该大类的单元组数（共 358）**，不是 MBIE 菜单的 250 ——
+  兜底的那些职业（如 Actor 2111）本来就不在 250 里
+- `data_as_of` 按表从数据算，分两个家族断言：季度家族（quarterly、occupation_annual_change）内部相等，
+  月度家族（monthly、national_annual_change_monthly）内部相等，**跨家族不断言**（两个 MBIE 下载文件）
+
+### 记录层 854 / 发布层 853
+
+- crosswalk 是 Tahatū API 的忠实记录，**断言仍是 854**，不因发布决定而删行
+- 发布层排除表 `EXCLUDED` **只存在于 `build_data.py`**。目前一条：
+  T01144 "Needs an occupation"，占位记录，描述与活动逐字复制 T01121 Environmental adviser
+- `meta.json` 的 `counts` 同时写出 records / published 和排除原因
+- 防同类记录的断言是「已发布记录的非空 `description_en` 两两不同」。
+  曾考虑的标题正则 `needs an|placeholder|tbc|test` 实测 4 条命中、3 条误伤
+  （Non-destructive testing technician、Penetration tester、Test analyst；加词边界后 Test analyst 仍中），**已弃用**
+- 17 条 Tahatū 记录是空壳（无描述、无活动、无薪资，只有标题、培训时长、入门概述），
+  其中 16 条没有分组。它们是真实职业，照常发布，`occupations.json` 用 `has_description` 标出
+
+### TODO：下次换 MBIE 数据时
+
+- `metadata.json` 缺 `fact_occupation_annual_change` 和 `fact_national_annual_change_monthly` 的
+  `period_range`。现在 `build_data.py` 从表里算；换数据时把它推回 `etl_jobs_online.py`
 
 ### 前瞻风险：ANZSCO 正在被取代
 
@@ -442,6 +472,10 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 ## 暂不做
 
 - 「用我的技能匹配市场」双向匹配 —— 先把单职业详情页做扎实，匹配建立在对照表之上，表没验过就是空中楼阁
+- 「活动相近的职业」区块（按 `detailedWorkActivities` 精确交集）—— **试算后否决（2026-12-16）**：
+  7,531 条里 6,486 条不同字符串，226 个职业与任何职业零共享，中位数是和最相近的职业共享 1 条；
+  共享的多是套话（"follow health and safety rules" 75 个职业），会算出 Chef ≈ Aircraft refueller。
+  高重叠的几对反而是数据问题（T01144 即由此发现）
 - 地区维度深度下钻 —— 指数不可跨序列比较，做不出有意义的地区对比
 - 需求时间序列预测 —— 技术上可行（63 季 / 231 月），但有强季节性和 COVID 结构断点，优先级低
 - 任何绝对职位数量功能 —— 除非接 Stats NZ 就业人数

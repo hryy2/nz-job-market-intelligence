@@ -33,3 +33,6 @@ out/dim_tahatu_occupation.csv
 out/bridge_occupation_group.csv
 out/fact_occupation_activity.csv
 out/fact_occupation_task.csv
+
+# build_data.py output — carries Tahatu content, held back with the tables above
+build/

@@ -97,3 +97,31 @@ content on to others except under the licence, and excludes Tahatū logos, photo
 from the CC BY licence. So the app should **ingest and cache Tahatū data into its own store
 and serve derived views with attribution** — not proxy the API through a public endpoint,
 and not pull Tahatū imagery.
+
+---
+
+## Published JSON (`etl/build_data.py`)
+
+`python3 -I etl/build_data.py` turns the tables above, the Tahatū tables and the
+crosswalk into static JSON in `build/data/` (not committed — it carries Tahatū content).
+
+**Two counts, kept apart on purpose:**
+
+| Layer | Count | Where |
+|---|---|---|
+| Records | 854 | every occupation the Tahatū API returns; `crosswalk_tahatu_anzsco.csv` keeps all of them |
+| Published | 853 | records minus `EXCLUDED` in `build_data.py` |
+
+The one exclusion is T01144 "Needs an occupation", a placeholder whose description and
+work activities are a copy of T01121 Environmental adviser. Excluding it is a publication
+decision, not a data fix, so it lives only in `build_data.py`; `meta.json` lists it with
+the reason. A build check fails if two published occupations share a description.
+
+**Data as of** is computed per table and reported in `meta.json`. The quarterly tables
+and the monthly tables come from different MBIE downloads and can end on different periods.
+
+**Mapping tiers** shown to users: verified (ABS index lookup or manual review),
+model-inferred with the ABS title index agreeing, and model-inferred only. Roughly 1 in 10
+of the model-inferred-only mappings is expected to be wrong (measured error rate 6–12%).
+Demand charts are always shown with their mapping tier, and a major-group fallback is
+labelled at chart-title level as not being the occupation's own data.

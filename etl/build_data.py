@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""CSV tables in out/ -> static JSON for the frontend, in build/data/.
+
+Output (build/data/ is gitignored: it carries Tahatu content, see CLAUDE.md
+hard constraint 3):
+
+  meta.json                 counts (record vs published), data_as_of per table,
+                            attribution text, contract, TODOs
+  occupations.json          browse/search list, one entry per published occupation
+  occupation/{code}.json    detail page: what / entry / pay / mapping
+  demand/unit/{anzsco}.json MBIE annual % change for one ANZSCO 4-digit group
+  demand/major.json         MBIE national quarterly index + yoy, 8 major groups
+
+DATA CONTRACT -- the frontend must honour these; they are not decoration:
+
+  1. demand is never rendered without mapping. It lives at
+     occupation.mapping.demand on purpose. Any chart drawn from demand/*.json
+     for an occupation must show mapping.tier_label next to it and make
+     mapping.reason available verbatim. 537 of the mappings are model-inferred;
+     a demand curve shown alone loses that.
+  2. mapping.demand.banner, when not null, is shown at chart-title level, above
+     the chart, at the same size as a title -- never as a footnote. The chart
+     title itself must name what is plotted (the major group), not the
+     occupation. A major-group fallback fills one occupation's gap with the
+     combined trend of a whole ANZSCO major group.
+  3. confidence is not published (it carries no signal, see CLAUDE.md).
+  4. Index levels are comparable only within one series over time. Never rank,
+     share or colour series by level.
+  5. Every page that shows data shows data_as_of for its source table, from
+     meta.json -- never a hand-written date.
+
+Failure policy: every check runs before anything is written; all problems are
+collected and reported together; exit 1 leaves build/data/ untouched. The new
+tree is built in a temp directory and swapped in only when complete.
+
+Usage: python3 -I etl/build_data.py [project_root]
+"""
+import csv
+import json
+import os
+import shutil
+import sys
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from verify_anzsco_occupations import load_and_verify  # noqa: E402
+
+# Publication decision, not a data fix: the crosswalk keeps every record the
+# Tahatu API returns (854). These are records we choose not to publish.
+EXCLUDED = {
+    "T01144": "Placeholder record titled 'Needs an occupation': its description "
+              "and work activities are a copy of T01121 Environmental adviser.",
+}
+
+RECORD_COUNT = 854          # Tahatu records == crosswalk rows (CLAUDE.md)
+
+TIERS = {
+    1: "Verified: official ABS index lookup or manual review",
+    2: "Model-inferred, ABS title index agrees",
+    3: "Model-inferred only",
+}
+
+PAY_DISCLAIMER = ("Pay ranges are indicative. Tahatū advises they must not be used "
+                  "for salary negotiation or visa applications.")
+
+# Tables from the same MBIE download must end on the same period; tables from
+# different downloads may not (quarterly vs monthly releases).
+FAMILIES = {
+    "quarterly": ["fact_vacancy_index_quarterly", "fact_occupation_annual_change"],
+    "monthly": ["fact_vacancy_index_monthly", "fact_national_annual_change_monthly"],
+}
+
+
+def rd(path):
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def split_list(s):
+    return [p.strip() for p in s.split(" | ") if p.strip()]
+
+
+def num(s):
+    return float(s) if s.strip() != "" else None
+
+
+def text_or_none(s):
+    s = s.strip()
+    return s or None
+
+
+def quarter_label(period_start):
+    # period_start is the first month of the window: 2026-04-01 -> Apr-Jun 2026.
+    # The source files carry their own quarter column; this is only used for monthly.
+    return period_start[:7]
+
+
+def main(root):
+    errors = []
+    out = os.path.join(root, "out")
+
+    # ---------------- load ----------------
+    occ, units, mbie = load_and_verify(root)
+    anz_unit_major = {r["Unit.Group.Code"]: r["Major.Group.Code"] for r in occ}
+    units_per_major = Counter(anz_unit_major.values())
+    assert sum(units_per_major.values()) == len(units) == 358
+
+    cw = rd(os.path.join(out, "crosswalk_tahatu_anzsco.csv"))
+    tah = rd(os.path.join(out, "dim_tahatu_occupation.csv"))
+    bridge = rd(os.path.join(out, "bridge_occupation_group.csv"))
+    tasks = rd(os.path.join(out, "fact_occupation_task.csv"))
+    acts = rd(os.path.join(out, "fact_occupation_activity.csv"))
+    dim_occ = {r["anzsco_code"]: r for r in rd(os.path.join(out, "dim_occupation.csv"))}
+    q_index = rd(os.path.join(out, "fact_vacancy_index_quarterly.csv"))
+    occ_change = rd(os.path.join(out, "fact_occupation_annual_change.csv"))
+    m_index = rd(os.path.join(out, "fact_vacancy_index_monthly.csv"))
+    m_nat = rd(os.path.join(out, "fact_national_annual_change_monthly.csv"))
+    with open(os.path.join(out, "ATTRIBUTION.txt"), encoding="utf-8") as f:
+        attribution = f.read()
+
+    # ---------------- record layer: crosswalk (854) ----------------
+    codes = [r["occupation_code"] for r in cw]
+    if len(cw) != RECORD_COUNT:
+        errors.append(f"crosswalk has {len(cw)} rows, expected {RECORD_COUNT}")
+    dup = [c for c, n in Counter(codes).items() if n > 1]
+    if dup:
+        errors.append(f"crosswalk duplicate occupation_code: {dup}")
+    tah_codes = {r["occupation_code"] for r in tah}
+    if set(codes) != tah_codes:
+        errors.append(f"crosswalk vs Tahatu codes differ: only in crosswalk "
+                      f"{sorted(set(codes) - tah_codes)[:10]}, only in Tahatu "
+                      f"{sorted(tah_codes - set(codes))[:10]}")
+
+    bad_agree = [r["occupation_code"] for r in cw if r.get("index_agrees") not in ("true", "false")]
+    if bad_agree:
+        errors.append(
+            f"index_agrees is not exactly 'true'/'false' in {len(bad_agree)} rows "
+            f"(first: {bad_agree[:10]}). crosswalk_llm.py merge blanks this column; "
+            f"re-run: python3 -I etl/build_crosswalk_index_match.py")
+
+    for r in cw:
+        oc, code, absent = r["occupation_code"], r["anzsco_code"], r["absent_code"]
+        if r["method"] not in ("deterministic", "manual", "llm"):
+            errors.append(f"{oc}: unknown method {r['method']!r}")
+        if r["reviewed"] not in ("true", "false"):
+            errors.append(f"{oc}: reviewed is {r['reviewed']!r}")
+        if r["method"] == "manual" and r["reviewed"] != "true":
+            errors.append(f"{oc}: method=manual but reviewed != true (next merge would overwrite it)")
+        if code and absent:
+            errors.append(f"{oc}: both anzsco_code and absent_code set")
+        if code and code not in dim_occ:
+            errors.append(f"{oc}: anzsco_code {code} not in dim_occupation")
+        if code and code in dim_occ and r["anzsco_title"] != dim_occ[code]["anzsco_title"]:
+            errors.append(f"{oc}: anzsco_title differs from dim_occupation for {code}")
+        if absent and absent not in units:
+            errors.append(f"{oc}: absent_code {absent} is not an ANZSCO unit group")
+        if absent and absent in dim_occ:
+            errors.append(f"{oc}: absent_code {absent} is in the MBIE menu; it belongs in anzsco_code")
+        grp = code or absent
+        if grp and r["major_group"] != grp[0]:
+            errors.append(f"{oc}: major_group {r['major_group']!r} != first digit of {grp}")
+        if not r["reason"].strip():
+            errors.append(f"{oc}: empty reason")
+
+    stale = sorted(set(EXCLUDED) - set(codes))
+    if stale:
+        errors.append(f"EXCLUDED codes not in crosswalk (stale exclusion): {stale}")
+
+    # ---------------- publication layer (853) ----------------
+    tah_by = {r["occupation_code"]: r for r in tah}
+    published = [c for c in codes if c not in EXCLUDED]
+
+    # A copied record is the signature of a placeholder: no two published
+    # occupations may share a non-empty description. (Empty descriptions are
+    # stub records, a separate and legitimate state.)
+    seen = defaultdict(list)
+    for c in published:
+        d = tah_by.get(c, {}).get("description_en", "").strip()
+        if d:
+            seen[d].append(c)
+    for d, cs in seen.items():
+        if len(cs) > 1:
+            errors.append(f"identical description_en in published records {cs}: {d[:70]!r}")
+
+    for c in published:
+        t = tah_by.get(c)
+        if t is None:
+            continue
+        pay = [t[k] for k in ("pay_lower", "pay_mid_lower", "pay_mid_upper", "pay_upper")]
+        if t["has_pay"] == "1":
+            if not all(p.strip().isdigit() for p in pay):
+                errors.append(f"{c}: has_pay=1 but pay fields {pay}")
+            elif not int(pay[0]) <= int(pay[1]) <= int(pay[2]) <= int(pay[3]):
+                errors.append(f"{c}: pay points out of order {pay}")
+        elif t["has_pay"] != "0" or any(p.strip() for p in pay):
+            errors.append(f"{c}: has_pay={t['has_pay']!r} with pay fields {pay}")
+
+    acts_by = defaultdict(list)
+    for a in sorted(acts, key=lambda a: (a["occupation_code"], int(a["seq"]))):
+        acts_by[a["occupation_code"]].append(a["activity"])
+    for c in published:
+        t = tah_by.get(c)
+        if t and split_list(t["detailed_work_activities_en"]) != acts_by.get(c, []):
+            errors.append(f"{c}: fact_occupation_activity disagrees with dim_tahatu_occupation")
+
+    # ---------------- MBIE: data_as_of per table, family assertions ----------------
+    ends = {
+        "fact_vacancy_index_quarterly": max(r["period_start"] for r in q_index),
+        "fact_occupation_annual_change": max(r["period_start"] for r in occ_change),
+        "fact_vacancy_index_monthly": max(r["period_start"] for r in m_index),
+        "fact_national_annual_change_monthly": max(r["period_start"] for r in m_nat),
+    }
+    for fam, tables in FAMILIES.items():
+        vals = {t: ends[t] for t in tables}
+        if len(set(vals.values())) != 1:
+            errors.append(f"{fam} family tables end on different periods: {vals}")
+    q_end = ends["fact_vacancy_index_quarterly"]
+    q_end_label = next(r["quarter"] for r in q_index if r["period_start"] == q_end)
+
+    major_rows = [r for r in q_index if r["scope"] == "National" and r["dim_type"] == "occupation_group"]
+    mbie_major_names = {r["major_group_code"]: r["major_group_name"] for r in dim_occ.values()}
+    if set(mbie_major_names.values()) != {r["dim_value"] for r in major_rows}:
+        errors.append(f"major group names differ: dim_occupation {sorted(mbie_major_names.values())} "
+                      f"vs quarterly index {sorted({r['dim_value'] for r in major_rows})}")
+    if len(mbie_major_names) != 8:
+        errors.append(f"dim_occupation has {len(mbie_major_names)} major groups, expected 8")
+
+    if errors:
+        print(f"build_data: {len(errors)} problem(s); nothing written.", file=sys.stderr)
+        for e in errors:
+            print("  - " + e, file=sys.stderr)
+        sys.exit(1)
+
+    # ---------------- build: demand ----------------
+    name_to_major = {v: k for k, v in mbie_major_names.items()}
+    major_series = defaultdict(list)
+    for r in sorted(major_rows, key=lambda r: r["period_start"]):
+        major_series[name_to_major[r["dim_value"]]].append({
+            "period_start": r["period_start"], "quarter": r["quarter"],
+            "index_value": num(r["index_value"]), "yoy_pct": num(r["yoy_pct"])})
+    demand_major = {
+        "_source": "fact_vacancy_index_quarterly.csv: scope=National, dim_type=occupation_group; "
+                   "index_value, yoy_pct",
+        "_note": "Each series is rebased to 100 at the Dec-2010 quarter independently. "
+                 "Compare within one series over time, or compare yoy_pct; never compare levels.",
+        "data_as_of": q_end,
+        "groups": {code: {"name": mbie_major_names[code],
+                          "anzsco_unit_groups": units_per_major[code],
+                          "series": major_series[code]}
+                   for code in sorted(mbie_major_names)},
+    }
+
+    unit_series = defaultdict(list)
+    for r in sorted(occ_change, key=lambda r: r["period_start"]):
+        unit_series[r["anzsco_code"]].append({
+            "period_start": r["period_start"], "quarter": r["quarter"],
+            "annual_pct_change": num(r["annual_pct_change"])})
+    demand_unit = {}
+    for code, d in dim_occ.items():
+        s = unit_series.get(code, [])
+        demand_unit[code] = {
+            "_source": "fact_occupation_annual_change.csv: annual_pct_change; "
+                       "dim_occupation.csv: coverage_pct, quarters_present",
+            "anzsco_code": code, "anzsco_title": d["anzsco_title"],
+            "major_group": d["major_group_code"],
+            "coverage_pct": float(d["coverage_pct"]),
+            "quarters_present": int(d["quarters_present"]),
+            "present_in_latest": bool(s) and s[-1]["period_start"] == q_end,
+            "data_as_of": q_end,
+            "series": s,
+        }
+
+    # ---------------- build: occupations ----------------
+    cw_by = {r["occupation_code"]: r for r in cw}
+    bridge_by = defaultdict(list)
+    for b in bridge:
+        bridge_by[b["occupation_code"]].append(b)
+    tasks_by = defaultdict(lambda: defaultdict(list))
+    for t in tasks:
+        tasks_by[t["occupation_code"]][t["minor_code"]].append(t["task"])
+
+    def tier_of(r):
+        if r["method"] in ("deterministic", "manual"):
+            return 1
+        return 2 if r["index_agrees"] == "true" else 3
+
+    def major_ref(code):
+        return {"code": code, "name": mbie_major_names[code],
+                "anzsco_unit_groups": units_per_major[code], "file": "demand/major.json"}
+
+    def demand_of(r, title):
+        code, absent = r["anzsco_code"], r["absent_code"]
+        src = "crosswalk_tahatu_anzsco.csv: anzsco_code, absent_code"
+        if code:
+            maj = code[0]
+            m = major_ref(maj)
+            unit = {"anzsco_code": code, "file": f"demand/unit/{code}.json"}
+            if demand_unit[code]["present_in_latest"]:
+                return {"mode": "unit", "unit": unit, "major": m, "banner": None, "_source": src}
+            return {"mode": "unit_suppressed", "unit": unit, "major": m, "_source": src,
+                    "banner": (f"Not data for {title}. MBIE did not publish ANZSCO {code} "
+                               f"{dim_occ[code]['anzsco_title']} for {q_end_label} (too few ads). "
+                               f"This chart shows the whole '{m['name']}' major group "
+                               f"({m['anzsco_unit_groups']} ANZSCO unit groups combined).")}
+        if absent:
+            m = major_ref(absent[0])
+            return {"mode": "major_fallback", "unit": None, "major": m, "_source": src,
+                    "banner": (f"Not data for {title}. Its ANZSCO unit group ({absent}) is not "
+                               f"published by MBIE, so this chart shows the whole '{m['name']}' "
+                               f"major group ({m['anzsco_unit_groups']} ANZSCO unit groups combined).")}
+        return {"mode": "none", "unit": None, "major": None, "_source": src,
+                "banner": f"No MBIE demand data can be matched to {title}."}
+
+    details, listing = {}, []
+    for c in published:
+        t, r = tah_by[c], cw_by[c]
+        title = t["title_en"]
+        groups = sorted(bridge_by.get(c, []), key=lambda b: (b["minor_relation"] != "Primary", b["minor_code"]))
+        tier = tier_of(r)
+        has_pay = t["has_pay"] == "1"
+        details[c] = {
+            "code": c, "title_en": title, "title_mi": text_or_none(t["title_mi"]),
+            "alt_titles": split_list(t["alt_titles_en"]),
+            "what": {
+                "_source": "dim_tahatu_occupation.csv; fact_occupation_activity.csv; fact_occupation_task.csv",
+                "description": text_or_none(t["description_en"]),
+                "activities": acts_by.get(c, []),
+                "life_on_the_job": split_list(t["life_on_the_job_en"]),
+                "tasks": [{"minor_code": b["minor_code"], "minor_name": b["minor_name_en"],
+                           "relation": b["minor_relation"],
+                           "tasks": tasks_by[c].get(b["minor_code"], [])} for b in groups],
+            },
+            "entry": {
+                "_source": "dim_tahatu_occupation.csv: entry_*, training_duration, registration_*",
+                "summary": text_or_none(t["entry_summary_en"]),
+                "in_school": text_or_none(t["entry_in_school_en"]),
+                "you_need": split_list(t["entry_you_need_en"]),
+                "you_may_need": split_list(t["entry_you_may_need_en"]),
+                "training_duration": text_or_none(t["training_duration"]),
+                "registration": ({"authority": t["registration_authority"],
+                                  "url": text_or_none(t["registration_url"])}
+                                 if t["registration_authority"].strip() else None),
+            },
+            "pay": ({"_source": "dim_tahatu_occupation.csv: pay_lower, pay_mid_lower, pay_mid_upper, pay_upper",
+                     "unit": "NZD per year",
+                     "lower": int(t["pay_lower"]), "mid_lower": int(t["pay_mid_lower"]),
+                     "mid_upper": int(t["pay_mid_upper"]), "upper": int(t["pay_upper"]),
+                     "disclaimer": PAY_DISCLAIMER} if has_pay else None),
+            "mapping": {
+                "_source": "crosswalk_tahatu_anzsco.csv",
+                "tier": tier, "tier_label": TIERS[tier],
+                "method": r["method"], "index_agrees": r["index_agrees"] == "true",
+                "reviewed": r["reviewed"] == "true",
+                "reason": r["reason"],
+                "anzsco_code": r["anzsco_code"] or None,
+                "anzsco_title": r["anzsco_title"] or None,
+                "absent_code": r["absent_code"] or None,
+                "demand": demand_of(r, title),
+            },
+            "last_updated": t["last_updated"],
+        }
+        primary_majors = []
+        for b in groups:
+            if b["major_relation"] == "Primary" and b["major_code"] not in [m["code"] for m in primary_majors]:
+                primary_majors.append({"code": b["major_code"], "name": b["major_name_en"]})
+        listing.append({
+            "code": c, "title_en": title, "title_mi": text_or_none(t["title_mi"]),
+            "alt_titles": split_list(t["alt_titles_en"]),
+            "tahatu_groups": primary_majors,      # navigation only; never joined to ANZSCO
+            "has_description": bool(t["description_en"].strip()),
+            "has_pay": has_pay,
+            "mapping_tier": tier,
+            "demand_mode": details[c]["mapping"]["demand"]["mode"],
+        })
+
+    attribution_todos = [ln.strip() for ln in attribution.splitlines() if ln.strip().startswith("TODO")]
+    meta = {
+        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "counts": {
+            "records": RECORD_COUNT,
+            "published": len(published),
+            "excluded": [{"code": c, "title": tah_by[c]["title_en"], "reason": why}
+                         for c, why in sorted(EXCLUDED.items())],
+            "note": (f"records = occupations returned by the Tahatū API, kept in full in "
+                     f"crosswalk_tahatu_anzsco.csv. published = records minus the exclusions "
+                     f"listed here, which are a publication decision made in build_data.py."),
+        },
+        "data_as_of": {
+            t: {"family": fam, "period_end": ends[t],
+                **({"quarter": next(r["quarter"] for r in (q_index if t == "fact_vacancy_index_quarterly"
+                                                           else occ_change) if r["period_start"] == ends[t])}
+                   if fam == "quarterly" else {"month": quarter_label(ends[t])})}
+            for fam, tables in FAMILIES.items() for t in tables
+        },
+        "data_as_of_note": "period_end is the first month of the last window: for quarterly "
+                           "tables 2026-06-01 means the Apr-Jun 2026 quarter. Families come from "
+                           "different MBIE downloads and may end on different periods.",
+        "mapping_tiers": {str(k): {"label": v,
+                                   "count": sum(1 for o in listing if o["mapping_tier"] == k)}
+                          for k, v in TIERS.items()},
+        "demand_modes": dict(Counter(o["demand_mode"] for o in listing)),
+        "pay_disclaimer": PAY_DISCLAIMER,
+        "attribution_text": attribution,
+        "attribution_todos": attribution_todos,
+        "contract": [
+            "demand is never rendered without mapping (tier_label shown; reason available verbatim).",
+            "mapping.demand.banner, when not null, is shown at chart-title level above the chart, "
+            "never as a footnote; the chart title names the major group, not the occupation.",
+            "confidence is not published.",
+            "index levels are compared only within one series over time; no ranking, shares or "
+            "level-based colouring.",
+            "every data view shows data_as_of for its source table from this file.",
+        ],
+        "todo": ["metadata.json has no period_range for fact_occupation_annual_change and "
+                 "fact_national_annual_change_monthly; push into etl_jobs_online.py at the next "
+                 "MBIE refresh. Until then data_as_of here is computed from the tables."],
+    }
+
+    # ---------------- write (temp dir, then swap) ----------------
+    build = os.path.join(root, "build")
+    final = os.path.join(build, "data")
+    tmp = os.path.join(build, f"data.tmp-{os.getpid()}")
+    if os.path.isdir(build):
+        for name in os.listdir(build):          # leftovers from an interrupted run
+            if name.startswith("data.tmp-"):
+                shutil.rmtree(os.path.join(build, name), ignore_errors=True)
+    os.makedirs(os.path.join(tmp, "occupation"))
+    os.makedirs(os.path.join(tmp, "demand", "unit"))
+
+    def dump(rel, obj):
+        with open(os.path.join(tmp, rel), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+
+    dump("meta.json", meta)
+    dump("occupations.json", listing)
+    for c, d in details.items():
+        dump(os.path.join("occupation", f"{c}.json"), d)
+    for code, d in demand_unit.items():
+        dump(os.path.join("demand", "unit", f"{code}.json"), d)
+    dump(os.path.join("demand", "major.json"), demand_major)
+
+    # every pointer in a detail file must resolve
+    for c, d in details.items():
+        dm = d["mapping"]["demand"]
+        for part in ("unit", "major"):
+            if dm[part] and not os.path.exists(os.path.join(tmp, dm[part]["file"])):
+                shutil.rmtree(tmp)
+                sys.exit(f"build_data: {c} points at missing {dm[part]['file']}; nothing written.")
+    n_files = len(os.listdir(os.path.join(tmp, "occupation")))
+    assert n_files == len(published), (n_files, len(published))
+
+    old = os.path.join(build, "data.old")
+    try:
+        if os.path.exists(old):
+            shutil.rmtree(old)
+        if os.path.exists(final):
+            os.rename(final, old)
+        try:
+            os.rename(tmp, final)
+        except OSError:
+            if os.path.exists(old) and not os.path.exists(final):
+                os.rename(old, final)          # put the previous build back
+            raise
+    except OSError as e:
+        shutil.rmtree(tmp, ignore_errors=True)
+        sys.exit(f"build_data: could not swap in the new build ({e}). On Windows this usually "
+                 f"means something has build/data open (a shell cd'd into it, an editor, a dev "
+                 f"server). Previous build left in place.")
+    shutil.rmtree(old, ignore_errors=True)
+
+    print(f"records {RECORD_COUNT}, published {len(published)}, excluded {sorted(EXCLUDED)}")
+    print("data_as_of:", {t: v["period_end"] for t, v in meta["data_as_of"].items()})
+    print("mapping tiers:", {k: v["count"] for k, v in meta["mapping_tiers"].items()})
+    print("demand modes:", meta["demand_modes"])
+    print(f"wrote {final}: meta.json, occupations.json, {len(details)} occupation/, "
+          f"{len(demand_unit)} demand/unit/, demand/major.json")
+    for todo in attribution_todos:
+        print("WARNING (ATTRIBUTION.txt):", todo, file=sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    main(sys.argv[1] if len(sys.argv) > 1 else ".")
