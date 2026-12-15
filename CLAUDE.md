@@ -44,11 +44,30 @@
 ## 技术栈 / 目录
 
 ```
-data/          # 空的 —— 原始政府数据不在仓库里，见下
+anzsco_v12_occupations.csv   # ANZSCO v1.2 全部 1,032 个 6 位职业（第三方打包，断言校验，出处见 CROSSWALK_FIX_SPEC.md §1）
+anzsco_v12_unit_groups.csv   # 358 个单元组 + in_mbie_menu
+anzsco_v12_index.csv         # ABS 标题索引 3,208 条（P/A/S/N），由 ABS 原始 xls 派生；xls 本身不入库
+CROSSWALK_FIX_SPEC.md        # crosswalk 修正规格（§2–§5 已执行）
+data/                        # 原始 MBIE 下载放这里，不入库（.gitignore），见下
 etl/
-  etl_jobs_online.py     # MBIE → 7 张长表，已完成且验证过
-  ingest_tahatu.py       # Tahatū API → 3 张表，已写好，尚未对真实 API 跑过
-out/           # ETL 产物（已含 MBIE 的 7 张表，可直接用）
+  etl_jobs_online.py               # MBIE → 7 张长表，已完成且验证过
+  ingest_tahatu.py                 # Tahatū API → raw JSON + 4 张表 + ATTRIBUTION.txt，已对真实 API 跑过
+  build_crosswalk_candidates.py    # 早期词法打分（已被确定性匹配器取代，见硬约束二）
+  crosswalk_llm.py                 # prepare：生成 LLM 提示词；merge：合并模型输出并校验
+  verify_anzsco_occupations.py     # ANZSCO 1,032 表的 5 条断言（其他脚本都先调它）
+  build_crosswalk_deterministic.py # 6 位主标题匹配器（只出报告）
+  xls_reader.py                    # 纯标准库 .xls（BIFF8）读取器
+  build_anzsco_index.py            # ABS 索引 xls → anzsco_v12_index.csv，含断言
+  build_crosswalk_index_match.py   # 标题索引匹配：出报告 + 写回 index_agrees 列
+  apply_crosswalk_fixes.py         # 15 处已确认修正（可重跑）
+  apply_index_fixes.py             # 索引层 12 条决定：9 查表 + 3 判断（可重跑）
+out/
+  MBIE 7 张表 + metadata.json      # 成品，入库
+  crosswalk_tahatu_anzsco.csv      # 854 条映射，含 27 条 reviewed=true 与 index_agrees，入库
+  crosswalk_tahatu_anzsco.pre_fix.csv  # 改动前的唯一记录，入库
+  llm_batches/ llm_results/        # 模型提示词与输出各 29 批，不可再生，入库
+  ATTRIBUTION.txt                  # 由 write_attribution() 生成，入库
+  Tahatū 派生表 / raw JSON / 检查报告  # 不入库，见 .gitignore 与硬约束三
 ```
 
 > ### ⚠️ `data/` 是空的，ETL 现在跑不起来
@@ -66,8 +85,9 @@ out/           # ETL 产物（已含 MBIE 的 7 张表，可直接用）
 > 然后 `python3 -I etl/etl_jobs_online.py data out`。
 > 第四个源文件 `jobsonlinevacanciesbyskills...xlsx` **不要下**，已验证完全冗余。
 
-**依赖：Python 3 标准库，没有第三方包。** ETL 只 import `csv, json, sys, os, datetime, collections`。
-不需要 pandas，也不需要 openpyxl（唯一用到 xlsx 的那个源文件已排除）。前端未定。
+**依赖：Python 3 标准库，没有第三方包。** 不需要 pandas、openpyxl 或 xlrd：
+MBIE 唯一的 xlsx 源文件已排除；ABS 的 .xls 由 `etl/xls_reader.py` 用 `struct` 直接解析。
+运行一律 `python3 -I`。前端未定，下一步是 `build_data.py`（见硬约束二末尾「下一步」）。
 
 ---
 
@@ -85,9 +105,17 @@ out/           # ETL 产物（已含 MBIE 的 7 张表，可直接用）
 
 源文件里 `...vacanciesbyskills....xlsx` **逐格验证为完全冗余**（3,150 个值全部一致），已排除，别再去解析它的合并表头。
 
-### 未开始：Tahatū
+### 已完成：Tahatū
 
-`ingest_tahatu.py` 已写好，等第一次运行。凭证走环境变量。
+`ingest_tahatu.py` 已对真实 API 跑过（854 条，2026-12-08），凭证走 `.env` / 环境变量。
+重跑默认用缓存 `out/raw_occupations.json`，`--refresh` 才重新拉取；`--modifier` 填署名里的修改者名称。
+产出 4 张表（`dim_tahatu_occupation`、`bridge_occupation_group`、`fact_occupation_task`、
+`fact_occupation_activity`），暂不入库，原因见硬约束三。
+
+### 进行中：Tahatū → ANZSCO 对照表
+
+`out/crosswalk_tahatu_anzsco.csv`，854 条全覆盖。来源分三档（`method` × `index_agrees`），
+显示规则和各档含义见硬约束二的「界面显示规则」。剩余模型判断行是否重跑：待定。
 
 ---
 
@@ -216,7 +244,9 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
    （O*NET 标准化短语，7,531 条，平均每职业 9 条，比标题信号强得多）
 3. **合并校验**（`crosswalk_llm.py merge`）—— 落 `crosswalk_tahatu_anzsco.csv`。
    必须校验 ANZSCO 码真实存在、无重复、无遗漏；幻觉出来的码会被拒绝置空并报告，不会悄悄流进应用
-4. 按 confidence 升序人工抽查，改过的置 `reviewed=true`，**merge 不覆盖这些行**
+4. 人工抽查，改过的置 `reviewed=true`，**merge 不覆盖这些行**。
+   ~~按 confidence 升序~~ 已作废：confidence 实测零信号（见「界面显示规则」）。
+   改为优先看 `index_agrees=false` 的行，其中替代名称指向别处的（`out/crosswalk_index_check.csv`）最先看
 5. 前端标注为「可能对应的职业分类」，带置信度，留手动修正入口
 
 > **⚠️ 为什么不能让 LLM 只从 top-5 里选**
@@ -260,7 +290,42 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 > 否则下次 merge 会把判断冲掉。
 
 **诚实边界**：这是程序生成 + 人工抽查的概率映射，不是官方对照表。
-置信度低的要在界面上显示出来，不能藏。README 里要写清楚。
+映射的来源要在界面上显示出来，不能藏（规则见下）。README 里要写清楚。
+
+### 界面显示规则（2026-12-16 定）
+
+模型判断的映射**要显示**。界面显示的是"答案怎么来的"这两个事实：
+
+- 显示 `method` 和 `index_agrees`，**不显示 `confidence`**
+- `confidence` 是模型自评，本项目实测对正确性**零信号**
+  （15 处已确认错误的分布是 high 5 / medium 5 / low 5），仅作为原始记录保留在 CSV 里
+- 三档：
+  1. **已核实** —— `method` = `deterministic` 或 `manual`，含义是"官方索引查表确定，或人工逐条核验"
+  2. **模型推断且索引印证** —— `method` = `llm` 且 `index_agrees` = `true`
+  3. **仅模型推断** —— `method` = `llm` 且 `index_agrees` = `false`
+- 仅模型推断那一档按实测错误率（6%–12%）约有 10% 有误，**README 要写明**
+- **`manual` 不是可靠性排名。** Forest manager、Die caster、Business analyst 三条判断行
+  恰恰是因为标题证据和内容证据冲突才标成 `manual` 的，不比第二档更确定（Business analyst 本身就有歧义）。
+  细节由 `reason` 承担：界面上点开某条时**显示 `reason` 原文**，不要只给档名
+
+### `index_agrees` 的含义
+
+- 记录 ABS 标题索引是否**独立同意**该行现有的码（主标题层 `title_exact` / `title_bag` 查到的单元组
+  正好等于该行的 `anzsco_code`，NONE 行则等于 `absent_code`）。替代名称层的证据不算
+- 由 `etl/build_crosswalk_index_match.py` 计算并写回 crosswalk，可重跑，**不手工维护**；
+  该脚本只写这一列，并断言其他列不变
+- `crosswalk_llm.py merge` 会把它**整列清空**（merge 后码可能变了，旧值会过期）→ merge 后必须重跑上面的脚本。
+  下游（`build_data.py`）遇到空值必须报错，不能当 false
+- 它**不等于描述印证过**，只是标题一致。**不可据此把 `method` 改成 `deterministic`**
+  —— 那是伪造来源。它比任何一边单独强的理由：同名不同工按定义会让标题和模型指向不同的码，
+  所以"一致"本身排除了大部分假朋友；但不是证明
+
+### 下一步
+
+- `build_data.py`：把 CSV 转成前端用的静态 JSON。**尚未开始**
+  - 输入里的 Tahatū 4 张表和 `raw_occupations.json` 不入库：本机 `out/` 里有；新 clone 需先跑
+    `ingest_tahatu.py`（要 API 凭证）
+  - `index_agrees` 为空必须报错（merge 后未重跑匹配器），不能当 false
 
 ### 前瞻风险：ANZSCO 正在被取代
 
@@ -402,7 +467,8 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
   这两个结论，都是跑出来的，不是看出来的。
 - **抽查要抽最可能错的，不是抽顺眼的。** PieceTrack 用写手留出法（整人扣出）
   而不是随机划分，因为真实场景就是遇到没见过的人。
-  本项目对应：映射表按 confidence 升序抽查。
+  本项目对应：映射表优先抽 `index_agrees=false`、且替代名称证据与现值冲突的行
+  （原先写的「按 confidence 升序」已作废，confidence 实测零信号）。
 
 ---
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""REPORT ONLY: Tahatu -> ANZSCO lookup against the full ABS title index.
+"""Tahatu -> ANZSCO lookup against the full ABS title index (report + index_agrees).
 
 Extends build_crosswalk_deterministic.py (1,032 principal titles, Tahatu main
 title only) in two directions:
@@ -18,9 +18,18 @@ Resolution order per Tahatu row (first rule that applies wins):
   conflict_*      hits span more than one unit group -> needs judgment
   none            nothing hit
 
-This script never edits the crosswalk.
+Writes one column into the crosswalk and changes nothing else in it:
+  index_agrees = "true" when the MAIN-title tier (title_exact / title_bag)
+  resolves to exactly the row's current code (anzsco_code, or absent_code for
+  NONE rows); "false" otherwise -- no hit, a conflict, a different group, or
+  only alt-title evidence (alt titles are related jobs, not synonyms).
+  It means the ABS title index independently agrees on the title. It is NOT
+  description-level verification and must never be used to set
+  method=deterministic. crosswalk_llm.py merge blanks it; re-run this script.
+
 Usage: python3 -I etl/build_crosswalk_index_match.py [project_root]
-Output: out/crosswalk_index_check.csv
+Output: out/crosswalk_index_check.csv (report), index_agrees in
+        out/crosswalk_tahatu_anzsco.csv
 """
 import csv
 import os
@@ -111,6 +120,29 @@ def main(root):
             "consistent": consistent, "evidence": " || ".join(ev[:8]),
         })
 
+    # ---- index_agrees: the only column this script writes into the crosswalk ----
+    agrees = {r["occupation_code"]: ("true" if r["status"] in ("title_exact", "title_bag")
+                                     and r["consistent"] == "yes" else "false") for r in out}
+    cw_path = os.path.join(root, "out", "crosswalk_tahatu_anzsco.csv")
+    with open(cw_path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        fields = list(reader.fieldnames)
+        cw_rows = list(reader)
+    before = [{k: v for k, v in r.items() if k != "index_agrees"} for r in cw_rows]
+    if "index_agrees" not in fields:
+        fields.append("index_agrees")
+    for r in cw_rows:
+        r["index_agrees"] = agrees[r["occupation_code"]]
+    with open(cw_path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(cw_rows)
+    with open(cw_path, newline="", encoding="utf-8") as f:
+        back = list(csv.DictReader(f))
+    assert [{k: v for k, v in r.items() if k != "index_agrees"} for r in back] == before, \
+        "index_agrees write changed another column"
+    assert all(r["index_agrees"] in ("true", "false") for r in back)
+
     dst = os.path.join(root, "out", "crosswalk_index_check.csv")
     with open(dst, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(out[0]))
@@ -125,6 +157,8 @@ def main(root):
           f"old baseline total: {sum(1 for r in out if r['in_old_baseline'])})")
     print(f"inconsistent with current: {sum(1 for r in res if r['consistent'] == 'no')}")
     print(f"wrote {dst}")
+    print(f"index_agrees written to {cw_path}: "
+          f"true {sum(v == 'true' for v in agrees.values())}, false {sum(v == 'false' for v in agrees.values())}")
 
 
 if __name__ == "__main__":

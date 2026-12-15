@@ -236,11 +236,18 @@ def merge(d):
                 seen[r['occupation_code']] = r
                 kept += 1
 
+    # index_agrees is computed by build_crosswalk_index_match.py against the
+    # current code; after a merge codes may have moved, so blank it everywhere
+    # rather than carry a stale value. build_data must refuse blanks.
+    for r in seen.values():
+        r['index_agrees'] = ''
+
     rows = [seen[c] for c in tah if c in seen]
     with open(out_path, 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=['occupation_code', 'tahatu_title', 'anzsco_code',
                                           'anzsco_title', 'absent_code', 'major_group',
-                                          'confidence', 'reason', 'method', 'reviewed'],
+                                          'confidence', 'reason', 'method', 'reviewed',
+                                          'index_agrees'],
                            extrasaction='ignore')
         w.writeheader()
         w.writerows(rows)
@@ -254,6 +261,7 @@ def merge(d):
     print(f'  (those {abs_n} can still fall back to their ANZSCO major group)')
     if kept:
         print(f'  preserved {kept} rows already marked reviewed=true')
+    print('  index_agrees blanked: re-run etl/build_crosswalk_index_match.py')
     if missing:
         print(f'\n  !! {len(missing)} occupations have NO answer yet:')
         for c in missing[:15]:
