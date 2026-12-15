@@ -242,6 +242,23 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 > （Accommodation manager 打 General Managers 得 1.00，打正确的 1419 只有 0.7）。
 > 按 ANZSCO 侧归一的打分天然偏好短标题，这是根因。
 
+> **⚠️ 只有标题证据永远不够，描述必须互相印证**
+>
+> ABS 索引（主标题 / 替代名称 / 专长名称 / nec，3,208 条，`anzsco_v12_index.csv`）
+> 让 Tahatū 主标题直接查到 6 位职业（`etl/build_crosswalk_index_match.py`，只出报告）。
+> 但查到 ≠ 对：2026-12-16 逐条核对与现值不一致的 12 条，3 条标题命中、内容不符：
+>
+> - **Forest manager** 命中的是**替代名称**（最强证据类）"Forest Manager" → 1335 Production Managers，
+>   但描述是森林科学与保育、第一个替代名称是 Forester → 保持 2341
+> - **Die caster** 命中 Toolmaker 下的专长名称（造模具的技工）；Tahatū 指的是操作压铸机的工人 → 保持 7123
+> - **Business analyst**：ABS 索引说明第 6 条本身就拿它当"同名不同职业"的例子 → 保持 2611，置信度 medium
+>
+> 所以**不能只按条目类型（P/A/S/N）分可靠性**。标题命中只是候选，落盘前要看描述。
+> Tahatū 的 `alt_titles_en` 更不能单独定码 —— 它是"相关职位"不是同义词
+> （Gardener → garden labourer、Cabinet maker → joiner），只用来给复核排序。
+> 判断行写 `method=manual`、reason 以 "Judgement, not lookup" 开头并列出两边证据，且必须 `reviewed=true`，
+> 否则下次 merge 会把判断冲掉。
+
 **诚实边界**：这是程序生成 + 人工抽查的概率映射，不是官方对照表。
 置信度低的要在界面上显示出来，不能藏。README 里要写清楚。
 
@@ -282,6 +299,14 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
 - **Tahatū 派生表暂不入库**（清单见 `.gitignore`，可用 `etl/ingest_tahatu.py` 重新生成）。
   原因是三方署名（TEC / O*NET / Stats NZ-IDI-IRD）尚未定稿；署名完成后再决定是否入库。
   **署名在网站上线前必须到位，与是否入库无关。**
+- **ABS 原始发布文件 `12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and Specialisations v3.xls` 不入库**（已在 `.gitignore`）。
+  原因：ANZSCO 的许可条款还没核实（`ATTRIBUTION.txt` ANZSCO 段的 TODO）。
+  派生 CSV 加署名入库，和转发 ABS 原始发布文件是两回事；许可定之前不做后一步。
+  由它派生的 `anzsco_v12_index.csv` 入库（`etl/build_anzsco_index.py` 生成，含断言）。
+  取得方式：ABS 1220.0 ANZSCO Version 1.2（2013-06-26）页面的 Downloads 标签 → Data Cubes →
+  "12200 ANZSCO Version 1.2 Index of principal titles, alternative titles and specialisations"，
+  https://www.abs.gov.au/AUSSTATS/abs@.nsf/DetailsPage/1220.02013,%20Version%201.2?OpenDocument
+  （2026-12-16 确认链接可用）。下载后放在项目根目录、保留原文件名，再跑 `build_anzsco_index.py`。
 - 薪资数据**不能用于薪资谈判或签证申请**，这是 Tahatū 官方提示，UI 上要注明
 - MBIE 数据注明来源为 Ministry of Business, Innovation and Employment
 

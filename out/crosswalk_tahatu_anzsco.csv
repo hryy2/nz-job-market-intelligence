@@ -104,12 +104,12 @@ T00111,Budget adviser,4117,Welfare Support Workers,,4,low,"community financial m
 T00773,Building inspector,3121,"Architectural, Building and Surveying Technicians",,3,high,building inspector is an occupation within building and surveying technicians,llm,false
 T00752,Building insulation worker,8214,Insulation and Home Improvement Installers,,8,high,core occupation of the unit group,llm,false
 T00983,Bus driver,7312,Bus and Coach Drivers,,7,high,core occupation of the unit group,llm,false
-T01085,Business analyst,2611,ICT Business and Systems Analysts,,2,medium,requirements analysis and solution implementation; non-ICT analysts could argue 2247,llm,false
+T01085,Business analyst,2611,ICT Business and Systems Analysts,,2,medium,"Judgement, not lookup: kept unit group 2611 (ANZSCO 261111 ICT Business Analyst). Evidence: ambiguous: activities include documenting requirements and implementing software solutions (ICT), but alt titles include financial and HR business analyst (non-ICT); ABS index note 6 cites business analyst as one title used for different occupations. Title-only evidence against: rejected index hit 224711 Management Consultant, which lists ""Business Analyst"" as a specialisation title (unit group 2247)",manual,true
 T00097,Business continuity adviser,2247,Management and Organisation Analysts,,2,low,organisational risk and continuity planning; no clear ANZSCO home,llm,false
 T00152,Business intelligence analyst,2611,ICT Business and Systems Analysts,,2,low,business data analysis and reporting; could be statisticians 2241 or database work 2621,llm,false
 T00862,Butcher,3512,Butchers and Smallgoods Makers,,3,high,core occupation of the unit group,llm,false
 T00911,Cabinet maker,3941,Cabinetmakers,,3,high,core occupation of the unit group,llm,false
-T00210,Calibration technician,3129,Other Building and Engineering Technicians,,3,low,instrument calibration technicians; could be science technicians 3114 or electronics trades 3423,llm,false
+T00210,Calibration technician,3114,Science Technicians,,3,high,"ANZSCO 311499 Science Technicians nec: ABS index lists ""Calibration Technician"" as an nec-category title; unit group 3114",deterministic,true
 T00427,Camera operator,,,3995,3,high,"camera operators are performing arts technicians (3995), not on menu",llm,false
 T00834,Camera repair technician,,,3233,3,medium,"precision instrument repairers are precision metal trades (3233), not on menu",llm,false
 T00498,Cardiac technician,3112,Medical Technicians,,3,high,cardiac technician is a listed medical technician occupation,llm,false
@@ -213,7 +213,7 @@ T00431,Dentist,,,2523,2,high,"dentists are dental practitioners (2523), which MB
 T00466,Dermatologist,2539,Other Medical Practitioners,,2,high,dermatologist is listed under other medical practitioners,llm,false
 T00708,Desktop publisher,5321,Keyboard Operators,,5,high,desktop publishing operator is a keyboard operator occupation,llm,false
 T00557,Detective,4413,Police,,4,high,detectives are police officers,llm,false
-T00883,Die caster,7123,Engineering Production Workers,,7,low,operates metal casting machines; skilled casters would be metal casting trades (3221),llm,false
+T00883,Die caster,7123,Engineering Production Workers,,7,high,"Judgement, not lookup: kept unit group 7123 (ANZSCO 712311 Engineering Production Worker). Evidence: description is operating die-casting machines to cast metal parts, alt title 'die casting machine operator'; the ABS entry sits under Toolmaker, i.e. making dies, a different job with the same name. Title-only evidence against: rejected index hit 323412 Toolmaker, which lists ""Die Caster"" as a specialisation title (unit group 3234)",manual,true
 T00814,Diesel mechanic,3212,Motor Mechanics,,3,high,diesel motor mechanic is an occupation within motor mechanics,llm,false
 T00436,Dietitian,2511,Nutrition Professionals,,2,high,dietitians are nutrition professionals,llm,false
 T00142,Digital forensics analyst,2621,"Database and Systems Administrators, and ICT Security Specialists",,2,medium,investigative cyber security work counted with ICT security specialists,llm,false
@@ -273,7 +273,7 @@ T00205,Environmental engineering technician,3129,Other Building and Engineering 
 T00240,Environmental restoration planner,2343,Environmental Scientists,,2,high,plans conservation using environmental science,llm,false
 T00238,Environmental scientist,2343,Environmental Scientists,,2,high,core occupation of the unit group,llm,false
 T00268,Environmental technician,3114,Science Technicians,,3,medium,environmental sampling and testing counted with science technicians,llm,false
-T00230,Epidemiologist,2513,Occupational and Environmental Health Professionals,,2,low,"population disease research; ANZSCO home unclear, life scientists or statisticians possible",llm,false
+T00230,Epidemiologist,2241,"Actuaries, Mathematicians and Statisticians",,2,high,"ANZSCO 224113 Statistician: ABS index lists ""Epidemiologist"" as a specialisation title; unit group 2241",deterministic,true
 T00080,Estimator,3121,"Architectural, Building and Surveying Technicians",,3,medium,construction estimator is a building technician; manufacturing estimators may differ,llm,false
 T00089,Event manager,1493,Conference and Event Organisers,,1,high,core occupation of the unit group,llm,false
 T00059,Exercise and wellness coordinator,,,1491,1,low,gym and wellness managers are fitness centre managers (1491); programme-only roles may differ,llm,false
@@ -302,7 +302,7 @@ T00647,Financial investment adviser,2223,Financial Investment Advisers and Manag
 T00109,Financial risk specialist,2247,Management and Organisation Analysts,,2,low,advises businesses on financial risk; could be investment advisers 2223 or statisticians 2241,llm,false
 T00385,Fine artist,,,2114,2,high,"painters, sculptors and printmakers are visual arts professionals (2114), not on menu",llm,false
 T00174,Fire engineer,2339,Other Engineering Professionals,,2,medium,fire protection engineering falls under engineering professionals nec,llm,false
-T00553,Fire investigator,3126,Safety Inspectors,,3,low,fire hazard and cause investigation; could be fire and emergency workers (4412),llm,false
+T00553,Fire investigator,,,1391,1,high,"ANZSCO 139112 Commissioned Fire Officer: ABS index lists ""Fire Investigator"" as a specialisation title; unit group 1391, which MBIE does not publish",deterministic,true
 T00552,Firefighter,,,4412,4,high,"firefighters are fire and emergency workers (4412), not on menu",llm,false
 T01049,Fishery officer,5995,Inspectors and Regulatory Officers,,5,medium,enforces fisheries law as a regulatory officer; could argue primary products inspectors 3113,llm,false
 T00726,Fishing worker,8992,Deck and Fishing Hands,,8,high,fishing hands are deck and fishing hands,llm,false
@@ -323,7 +323,7 @@ T01068,Forensic scientist,2349,Other Natural and Physical Science Professionals,
 T00275,Forensic specialist,3114,Science Technicians,,3,low,evidence collection and testing; roles range from technicians to criminologists (2724),llm,false
 T00274,Forest and conservation technician,3114,Science Technicians,,3,medium,supports forestry and conservation scientists as a science technician,llm,false
 T00554,Forest fire inspector and prevention specialist,,,4412,4,low,wildfire prevention may sit with fire and emergency workers (4412); could be safety inspectors 3126,llm,false
-T00229,Forest manager,,,2341,2,high,"foresters are agricultural and forestry scientists (2341), not on menu",llm,false
+T00229,Forest manager,,,2341,2,high,"Judgement, not lookup: kept unit group 2341 (ANZSCO 234113 Forester (Aus) \ Forest Scientist (NZ)). Evidence: description and activities are forest science and conservation (protect forests and wildlife habitats, measure trees, soil and water, plan environmental research); first alt title is Forester. Title-only evidence against: rejected index hit 133511 Production Manager (Forestry), which lists ""Forest Manager"" as an alternative title (unit group 1335)",manual,true
 T00727,Forestry and logging worker,8413,Forestry and Logging Workers,,8,high,core occupation of the unit group,llm,false
 T00729,Forestry equipment operator,7211,"Agricultural, Forestry and Horticultural Plant Operators",,7,high,forestry harvesting machine operators are in this unit group,llm,false
 T00870,Forge operator,,,3221,3,low,blacksmiths and forgers are metal forging trades (3221); press operators could be 7119,llm,false
@@ -356,7 +356,7 @@ T00269,Geological technician,3114,Science Technicians,,3,high,earth science tech
 T00242,Geologist,,,2344,2,high,"geologists are 2344, which MBIE does not publish",llm,false
 T00138,Geospatial specialist,3121,"Architectural, Building and Surveying Technicians",,3,medium,GIS support counted as spatial science technicians; analysts could be 2322,llm,false
 T00849,Geothermal technician,3992,"Chemical, Gas, Petroleum and Power Generation Plant Operators",,3,medium,operates and maintains power generation plant,llm,false
-T00961,Glass blower,7111,"Clay, Concrete, Glass and Stone Processing Machine Operators",,7,low,glass forming; skilled scientific glassblowing could be a trades group,llm,false
+T00961,Glass blower,3999,Other Miscellaneous Technicians and Trades Workers,,3,high,"ANZSCO 399999 Technicians and Trades Workers nec: ABS index lists ""Glass Blower"" as an nec-category title; unit group 3999",deterministic,true
 T01059,Glass process worker,7111,"Clay, Concrete, Glass and Stone Processing Machine Operators",,7,medium,glass processing machine work; could argue 8399,llm,false
 T00751,Glazier,3331,Glaziers,,3,high,core occupation of the unit group,llm,false
 T00391,Graphic designer,2324,"Graphic and Web Designers, and Illustrators",,2,high,core occupation of the unit group,llm,false
@@ -372,7 +372,7 @@ T00901,Hand sewer,,,3932,3,medium,"hand sewing and alterations are clothing trad
 T00777,Hazardous materials removalist,8999,Other Miscellaneous Labourers,,8,medium,asbestos and hazardous waste removal counted with other miscellaneous labourers,llm,false
 T01096,Health and safety inspector,3126,Safety Inspectors,,3,high,workplace health and safety inspectors are safety inspectors,llm,false
 T00527,Health care assistant,4233,Nursing Support and Personal Care Workers,,4,medium,personal care in health settings; aged care caregivers could be 4231,llm,false
-T00521,Health data administrator,5999,Other Miscellaneous Clerical and Administrative Workers,,5,low,clinical records and coding work; system design aspects could be ICT groups,llm,false
+T00521,Health data administrator,2242,"Archivists, Curators and Records Managers",,2,high,"ANZSCO 224213 Health Information Manager: ABS index lists ""Health Data Administrator"" as a specialisation title; unit group 2242",deterministic,true
 T00119,Health information systems coordinator,2242,"Archivists, Curators and Records Managers",,2,low,health records management; database administration side could be 2621,llm,false
 T00291,Health promoter,2519,Other Health Diagnostic and Promotion Professionals,,2,high,health promotion officer is listed in this unit group,llm,false
 T00826,"Heat pump, refrigeration and air-conditioning technician",3421,Airconditioning and Refrigeration Mechanics,,3,high,core occupation of the unit group,llm,false
@@ -402,7 +402,7 @@ T01091,Immigration officer,5995,Inspectors and Regulatory Officers,,5,high,immig
 T00388,Industrial designer,2323,"Fashion, Industrial and Jewellery Designers",,2,high,core occupation of the unit group,llm,false
 T00805,Industrial electrician,3411,Electricians,,3,high,industrial and maintenance electricians are electricians,llm,false
 T00175,Industrial engineer,2335,"Industrial, Mechanical and Production Engineers",,2,high,core occupation of the unit group,llm,false
-T00825,Industrial measurement and control technician,3123,Electrical Engineering Draftspersons and Technicians,,3,low,instrument and control device technicians; could be electricians 3411 or fitters 3232,llm,false
+T00825,Industrial measurement and control technician,3423,Electronics Trades Workers,,3,high,"ANZSCO 342315 Electronic Instrument Trades Worker (Special Class): ABS index lists ""Industrial Measurement and Control Technician"" as an alternative title; unit group 3423",deterministic,true
 T00018,Industrial production manager,1335,Production Managers,,1,high,core occupation of the unit group,llm,false
 T00950,Industrial spraypainter and automotive refinisher,3243,Vehicle Painters,,3,medium,vehicle refinishing is vehicle painting; industrial spraypainters alone would be 7112,llm,false
 T00120,Information security analyst,2621,"Database and Systems Administrators, and ICT Security Specialists",,2,high,ICT security specialists are in this unit group,llm,false
@@ -415,7 +415,7 @@ T00377,Instructional coordinator,2491,Education Advisers and Reviewers,,2,medium
 T00646,Insurance adviser,,,6112,6,medium,insurance agents are 6112 (not on menu); insurance brokers would be 2221,llm,false
 T00709,Insurance claims officer,5523,"Insurance, Money Market and Statistical Clerks",,5,medium,claims processing is insurance clerical work; assessors could argue 5996,llm,false
 T00072,Insurance loss adjuster and investigator,5996,"Insurance Investigators, Loss Adjusters and Risk Surveyors",,5,high,core occupation of the unit group,llm,false
-T00108,Insurance underwriter,5996,"Insurance Investigators, Loss Adjusters and Risk Surveyors",,5,medium,insurance risk assessment counted with risk surveyors,llm,false
+T00108,Insurance underwriter,,,6112,6,high,"ANZSCO 611211 Insurance Agent: ABS index lists ""Insurance Underwriter"" as a specialisation title; unit group 6112, which MBIE does not publish",deterministic,true
 T00559,Intelligence officer,2244,Intelligence and Policy Analysts,,2,high,intelligence officer is in this unit group,llm,false
 T00392,Interior designer,,,2325,2,high,"interior designers are 2325, which MBIE does not publish",llm,false
 T00469,Internal medicine physician,2533,Specialist Physicians,,2,high,"endocrinologists, gastroenterologists and medical oncologists are specialist physicians",llm,false
@@ -525,7 +525,7 @@ T01115,Museum and gallery host,4514,"Gallery, Museum and Tour Guides",,4,high,gu
 T00373,Museum technician and conservator,2242,"Archivists, Curators and Records Managers",,2,medium,conservators are grouped with curators,llm,false
 T01093,Music composer,,,2112,2,high,"composers are music professionals, unpublished",llm,false
 T01092,Music director,,,2112,2,high,"music directors are music professionals, unpublished",llm,false
-T00452,Music therapist,2726,"Welfare, Recreation and Community Arts Workers",,2,low,arts-based therapy; exact ANZSCO placement uncertain,llm,false
+T00452,Music therapist,2522,Complementary Health Therapists,,2,high,"ANZSCO 252299 Complementary Health Therapists nec: ABS index lists ""Music Therapist"" as an nec-category title; unit group 2522",deterministic,true
 T00836,Musical instrument repairer and tuner,,,3995,3,medium,"instrument maker/repairer is a performing arts technician, unpublished",llm,false
 T00408,Musician,,,2112,2,high,"musicians are music professionals, unpublished",llm,false
 T00625,Nail technician,4511,Beauty Therapists,,4,medium,nail care is counted with beauty therapists,llm,false
@@ -818,7 +818,7 @@ T01012,Vehicle groomer and cleaner,8111,Car Detailers,,8,high,car cleaning and d
 T01004,Vehicle inspector,3212,Motor Mechanics,,3,low,WoF inspections done by mechanics; 5995 if regulatory,llm,false
 T00841,Vending machine technician,3423,Electronics Trades Workers,,3,low,repairs electro-mechanical machines; no clear group,llm,false
 T00453,Veterinarian,,,2347,2,high,"veterinarians are 2347, not published",llm,false
-T00542,Veterinary assistant,3611,Animal Attendants and Trainers,,3,medium,animal handling support; 3613 also arguable,llm,false
+T00542,Veterinary assistant,3613,Veterinary Nurses,,3,high,"ANZSCO 361311 Veterinary Nurse: ABS index lists ""Veterinary Assistant"" as an alternative title; unit group 3613",deterministic,true
 T00510,Veterinary nurse,3613,Veterinary Nurses,,3,high,veterinary nursing,llm,false
 T00135,Video game designer,2612,Multimedia Specialists and Web Developers,,2,low,game development; 2324 multimedia design also arguable,llm,false
 T01132,Videographer,,,3995,3,low,"video camera operators likely in 3995, not published; no description",llm,false

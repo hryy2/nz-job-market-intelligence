@@ -20,6 +20,12 @@ out/raw_occupations.json
 #   crosswalk_candidates.csv          <- etl/build_crosswalk_candidates.py
 out/crosswalk_deterministic_check.csv
 out/crosswalk_candidates.csv
+#   crosswalk_index_check.csv         <- etl/build_crosswalk_index_match.py
+out/crosswalk_index_check.csv
+
+# ABS original release file — not redistributed until the ANZSCO licence is
+# confirmed (see CLAUDE.md). anzsco_v12_index.csv, derived from it, is tracked.
+12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and Specialisations v3.xls
 
 # Tahatu API-derived tables — re-generate with etl/ingest_tahatu.py
 # (held back until the three-source ATTRIBUTION.txt is finalised)
