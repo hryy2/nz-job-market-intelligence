@@ -333,12 +333,36 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 - **数据契约写在脚本 docstring 和 `meta.json` 的 `contract` 里，前端必须遵守**，要点：
   `demand` 放在 `mapping.demand` 里，不得脱离 `mapping` 单独渲染；
   `mapping.demand.banner` 非空时放在图表标题层级，不能做成脚注；不发布 `confidence`
-- 需求模式四种：`unit`、`unit_suppressed`（最新一季该码被压制 → 大类）、
-  `major_fallback`（NONE 且有 `absent_code`）、`none`。大类横幅里的组数用的是
+- 需求模式五种（`meta.json` 的 `demand_rules` 有定义，构建时打印各档条数）：
+  - `unit`：最新一季有数据 → 本职业序列
+  - `unit_suppressed`：最新一季无数据、历史有数据的季度 ≥ `MIN_OWN_QUARTERS`（5）→ **仍画本职业序列**，
+    画到最后有数据的季度为止。横幅只写事实：最后有数据的季度、距今几季、压制的定义（`SUPPRESSION_DEFINITION`）。
+    **不写「需求下降」**；口径变化的告诫只在 README 方法论里写一次。大类序列只作为次要的对照线
+  - `unit_sparse`：同上但 < 5 季 → 大类兜底
+  - `major_fallback`：NONE 且有 `absent_code` → 大类
+  - `none`：无 ANZSCO 组
+  - 为什么不是「最新一季被压制就切大类」：2026-12-16 实测 112 条最新一季无数据的职业，
+    历史有数据季度中位数 14（四分位 7 / 24），只有 10 条 < 5 季；
+    但 93 条最近 8 季一季都没有 —— 是**停发两三年**，不是断一季，所以横幅必须写出最后有数据的季度
+- **断档不是暴跌（契约第 6 条）**：`demand/unit/*.json` 的序列铺满整条季度轴，未发布季度为 `null`。
+  前端不得跨 `null` 连线、不得补零、不得插值；本职业的线在最后有数据的季度干净结束，端点加标记，之后留空
+- `SUPPRESSION_DEFINITION` 是对 MBIE 压制口径的转述，**未与 MBIE 原文逐字核对**，上线前要核
+- 大类横幅里的组数用的是
   **ANZSCO 结构里该大类的单元组数（共 358）**，不是 MBIE 菜单的 250 ——
   兜底的那些职业（如 Actor 2111）本来就不在 250 里
 - `data_as_of` 按表从数据算，分两个家族断言：季度家族（quarterly、occupation_annual_change）内部相等，
   月度家族（monthly、national_annual_change_monthly）内部相等，**跨家族不断言**（两个 MBIE 下载文件）
+
+### README 要用的事实：MBIE 覆盖逐季变化，不是固定 250
+
+**原本打算在 README 写的「覆盖 250 个单元组」要改写**：250 是 MBIE 历来发布过的码的总数，
+任一季实际发布的码数是变化的。`fact_occupation_annual_change` 每季码数：
+2023Q2 为 **236**，降到 2025Q2 的 **190**，2026Q2 为 195；全期最少 150、最多 237。
+
+- 来源与算法：`fact_occupation_annual_change.csv` 按 `quarter` 计数（2026-06 那一期下载，2026-12-16 算）。
+  换数据后重算再写，不要照抄这几个数（见「MBIE 必须整份重下」）
+- README 里这样说：覆盖随季度变化；下降与 2023–2025 的招聘降温时间上吻合，
+  但 MBIE 重建过数据处理管线，覆盖变化不一定反映市场 —— 这句告诫只在 README 方法论写一次，不进页面横幅
 
 ### 记录层 854 / 发布层 853
 
@@ -404,6 +428,20 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
   （2026-12-16 确认链接可用）。下载后放在项目根目录、保留原文件名，再跑 `build_anzsco_index.py`。
 - 薪资数据**不能用于薪资谈判或签证申请**，这是 Tahatū 官方提示，UI 上要注明
 - MBIE 数据注明来源为 Ministry of Business, Innovation and Employment
+
+---
+
+## 薪资数据上线前置条件
+
+`build_data.py` 已把薪资写进 `occupation/{T码}.json` 的 `pay` 块。下面两条**都解决之前，薪资不得出现在公开站点上**：
+
+1. `ATTRIBUTION.txt` 必须补上 Stats NZ / IDI / Inland Revenue 段，含「IDI 衍生结果不是官方统计」的声明。
+   改 `ingest_tahatu.py` 的 `write_attribution()`，不要手改 txt（见硬约束三）
+2. `build_data.py` 里的 `PAY_DISCLAIMER` 必须和 Tahatū 原文逐字核对。现在的文案是本项目自拟的，
+   用 Tahatū 的名义说话却没有出处，等于替 Tahatū 发言
+
+`build_data.py` 每次运行会把 `ATTRIBUTION.txt` 里的 TODO 打成警告，第 1 条未解决时会持续出现；
+第 2 条没有自动检查，靠这一节。
 
 ---
 

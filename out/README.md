@@ -53,8 +53,16 @@ and pay from Tahatū.
 - The monthly series is strongly seasonal — June peaks, December troughs. Compare
   year-on-year, never month-on-month.
 - The monthly release has only **5 broad regions**; the quarterly has **10**. Don't join them.
-- Occupation coverage varies by quarter (150–237 of 250). A missing occupation is
+- Occupation coverage is **not a fixed 250**. 250 is the number of ANZSCO 4-digit groups
+  MBIE has ever published; the number published in any one quarter varies (150–237 over
+  the whole series; 236 in the June 2023 quarter, falling to 190 in June 2025, in the
+  June 2026 download — recount with each refresh). A missing occupation is
   **suppressed for low ad volume**, not zero demand. Filter with `dim_occupation.coverage_pct`.
+- **Coverage changes do not necessarily reflect the market.** The 2023–2025 fall in
+  published groups coincides with a cooling job market, but MBIE has rebuilt its Jobs Online
+  processing pipeline, so a change in coverage may also be a change in method. This caveat
+  is stated here once; the app's per-occupation banners state only facts (last quarter
+  published, quarters since, MBIE's suppression rule) and never "demand fell".
 - `SkilledIndex` / `UnskilledIndex` are MBIE composite headline indices, *not* the sum
   of the five `skill_level` series. Keep them separate.
 - `period_start` is the first month of the window: `2026-06-01` = the Apr–Jun 2026 quarter.
@@ -125,3 +133,9 @@ model-inferred with the ABS title index agreeing, and model-inferred only. Rough
 of the model-inferred-only mappings is expected to be wrong (measured error rate 6–12%).
 Demand charts are always shown with their mapping tier, and a major-group fallback is
 labelled at chart-title level as not being the occupation's own data.
+
+**Unpublished quarters are gaps, not drops.** When MBIE stops publishing an occupation's
+group, the page keeps that occupation's own series up to the last quarter it was
+published, ends the line there with a marker and leaves the rest of the axis blank —
+no line to zero, no interpolation. Only groups published in fewer than 5 quarters fall
+back to the major group.

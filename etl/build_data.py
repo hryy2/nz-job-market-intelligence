@@ -28,6 +28,14 @@ DATA CONTRACT -- the frontend must honour these; they are not decoration:
      share or colour series by level.
   5. Every page that shows data shows data_as_of for its source table, from
      meta.json -- never a hand-written date.
+  6. Gaps are not drops. demand/unit series are laid on the full quarter axis
+     with null for quarters MBIE did not publish. A line never crosses a null:
+     no line to zero, no zero fill, no interpolation. An occupation's own line
+     ends cleanly at its last non-null quarter, with an end-point marker, and
+     the axis stays blank after it up to data_as_of.
+  7. In mode unit_suppressed the occupation's own series is the chart; the
+     major-group series may be drawn only as a visually secondary comparison
+     line, labelled as the major group.
 
 Failure policy: every check runs before anything is written; all problems are
 collected and reported together; exit 1 leaves build/data/ untouched. The new
@@ -60,6 +68,16 @@ TIERS = {
     2: "Model-inferred, ABS title index agrees",
     3: "Model-inferred only",
 }
+
+# An ANZSCO group that is unpublished in the latest quarter keeps its own
+# series only if MBIE published it in at least this many quarters; below that
+# the page falls back to the major group.
+MIN_OWN_QUARTERS = 5
+
+# Facts only. No "demand fell": coverage also moves with MBIE pipeline changes
+# (README methodology says so once; banners do not repeat it).
+SUPPRESSION_DEFINITION = ("MBIE does not publish an occupation group in a quarter "
+                          "when it has too few job advertisements.")
 
 PAY_DISCLAIMER = ("Pay ranges are indicative. Tahatū advises they must not be used "
                   "for salary negotiation or visa applications.")
@@ -251,24 +269,37 @@ def main(root):
                    for code in sorted(mbie_major_names)},
     }
 
-    unit_series = defaultdict(list)
-    for r in sorted(occ_change, key=lambda r: r["period_start"]):
-        unit_series[r["anzsco_code"]].append({
-            "period_start": r["period_start"], "quarter": r["quarter"],
-            "annual_pct_change": num(r["annual_pct_change"])})
+    # Full quarter axis; unpublished quarters are null, never zero (contract 6).
+    axis = sorted({(r["period_start"], r["quarter"]) for r in occ_change})
+    assert axis[-1][0] == q_end
+    pos = {p: i for i, (p, _) in enumerate(axis)}
+    values = defaultdict(dict)
+    for r in occ_change:
+        values[r["anzsco_code"]][r["period_start"]] = num(r["annual_pct_change"])
     demand_unit = {}
     for code, d in dim_occ.items():
-        s = unit_series.get(code, [])
+        v = values.get(code, {})
+        last = max(v) if v else None
+        if len(v) != int(d["quarters_present"]):
+            sys.exit(f"build_data: {code} has {len(v)} quarters in fact table but "
+                     f"quarters_present={d['quarters_present']} in dim_occupation")
         demand_unit[code] = {
             "_source": "fact_occupation_annual_change.csv: annual_pct_change; "
                        "dim_occupation.csv: coverage_pct, quarters_present",
+            "_note": "null = MBIE did not publish this group that quarter. Never draw "
+                     "through null, fill with zero or interpolate.",
             "anzsco_code": code, "anzsco_title": d["anzsco_title"],
             "major_group": d["major_group_code"],
             "coverage_pct": float(d["coverage_pct"]),
-            "quarters_present": int(d["quarters_present"]),
-            "present_in_latest": bool(s) and s[-1]["period_start"] == q_end,
+            "quarters_present": len(v),
+            "quarters_total": len(axis),
+            "last_period": last,
+            "last_quarter": axis[pos[last]][1] if last else None,
+            "quarters_since_last": len(axis) - 1 - pos[last] if last else None,
+            "present_in_latest": last == q_end,
             "data_as_of": q_end,
-            "series": s,
+            "series": [{"period_start": p, "quarter": q, "annual_pct_change": v.get(p)}
+                       for p, q in axis],
         }
 
     # ---------------- build: occupations ----------------
@@ -296,13 +327,23 @@ def main(root):
             maj = code[0]
             m = major_ref(maj)
             unit = {"anzsco_code": code, "file": f"demand/unit/{code}.json"}
-            if demand_unit[code]["present_in_latest"]:
+            du = demand_unit[code]
+            if du["present_in_latest"]:
                 return {"mode": "unit", "unit": unit, "major": m, "banner": None, "_source": src}
-            return {"mode": "unit_suppressed", "unit": unit, "major": m, "_source": src,
-                    "banner": (f"Not data for {title}. MBIE did not publish ANZSCO {code} "
-                               f"{dim_occ[code]['anzsco_title']} for {q_end_label} (too few ads). "
-                               f"This chart shows the whole '{m['name']}' major group "
-                               f"({m['anzsco_unit_groups']} ANZSCO unit groups combined).")}
+            if du["quarters_present"] >= MIN_OWN_QUARTERS:
+                n = du["quarters_since_last"]
+                return {"mode": "unit_suppressed", "unit": unit, "major": m, "_source": src,
+                        "banner": (f"MBIE has not published figures for ANZSCO {code} "
+                                   f"{dim_occ[code]['anzsco_title']} since {du['last_quarter']} "
+                                   f"({n} quarter{'s' if n != 1 else ''} up to {q_end_label}). "
+                                   f"{SUPPRESSION_DEFINITION}")}
+            return {"mode": "unit_sparse", "unit": None, "major": m, "_source": src,
+                    "banner": (f"Not data for {title}. MBIE has published ANZSCO {code} "
+                               f"{dim_occ[code]['anzsco_title']} in only {du['quarters_present']} "
+                               f"of {du['quarters_total']} quarters, most recently "
+                               f"{du['last_quarter']}, so this chart shows the whole "
+                               f"'{m['name']}' major group ({m['anzsco_unit_groups']} ANZSCO "
+                               f"unit groups combined).")}
         if absent:
             m = major_ref(absent[0])
             return {"mode": "major_fallback", "unit": None, "major": m, "_source": src,
@@ -411,7 +452,25 @@ def main(root):
             "index levels are compared only within one series over time; no ranking, shares or "
             "level-based colouring.",
             "every data view shows data_as_of for its source table from this file.",
+            "gaps are not drops: demand/unit series carry null for unpublished quarters; a line "
+            "never crosses null, never goes to zero, is never interpolated; an occupation's own "
+            "line ends at its last non-null quarter with an end-point marker, blank after it.",
+            "in mode unit_suppressed the occupation's own series is the chart; the major-group "
+            "series is at most a visually secondary comparison line labelled as the major group.",
         ],
+        "demand_rules": {
+            "min_own_quarters": MIN_OWN_QUARTERS,
+            "suppression_definition": SUPPRESSION_DEFINITION,
+            "modes": {
+                "unit": "published in the latest quarter: own series",
+                "unit_suppressed": f"not published in the latest quarter, published in >= "
+                                   f"{MIN_OWN_QUARTERS} quarters: own series up to its last quarter",
+                "unit_sparse": f"not published in the latest quarter, published in < "
+                               f"{MIN_OWN_QUARTERS} quarters: major group",
+                "major_fallback": "true unit group outside the MBIE menu (absent_code): major group",
+                "none": "no ANZSCO group: no demand chart",
+            },
+        },
         "todo": ["metadata.json has no period_range for fact_occupation_annual_change and "
                  "fact_national_annual_change_monthly; push into etl_jobs_online.py at the next "
                  "MBIE refresh. Until then data_as_of here is computed from the tables."],
@@ -472,7 +531,9 @@ def main(root):
     print(f"records {RECORD_COUNT}, published {len(published)}, excluded {sorted(EXCLUDED)}")
     print("data_as_of:", {t: v["period_end"] for t, v in meta["data_as_of"].items()})
     print("mapping tiers:", {k: v["count"] for k, v in meta["mapping_tiers"].items()})
-    print("demand modes:", meta["demand_modes"])
+    print(f"demand modes (min_own_quarters={MIN_OWN_QUARTERS}):",
+          {k: meta["demand_modes"].get(k, 0)
+           for k in ("unit", "unit_suppressed", "unit_sparse", "major_fallback", "none")})
     print(f"wrote {final}: meta.json, occupations.json, {len(details)} occupation/, "
           f"{len(demand_unit)} demand/unit/, demand/major.json")
     for todo in attribution_todos:
