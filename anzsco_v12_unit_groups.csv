@@ -1,0 +1,359 @@
+anzsco_code,anzsco_title,minor_group,sub_major_group,major_group,in_mbie_menu
+1111,Chief Executives and Managing Directors,"Chief Executives, General Managers and Legislators","Chief Executives, General Managers and Legislators",MANAGERS,yes
+1112,General Managers,"Chief Executives, General Managers and Legislators","Chief Executives, General Managers and Legislators",MANAGERS,yes
+1113,Legislators,"Chief Executives, General Managers and Legislators","Chief Executives, General Managers and Legislators",MANAGERS,yes
+1211,Aquaculture Farmers,Farmers and Farm Managers,Farmers and Farm Managers,MANAGERS,no
+1212,Crop Farmers,Farmers and Farm Managers,Farmers and Farm Managers,MANAGERS,no
+1213,Livestock Farmers,Farmers and Farm Managers,Farmers and Farm Managers,MANAGERS,yes
+1214,Mixed Crop and Livestock Farmers,Farmers and Farm Managers,Farmers and Farm Managers,MANAGERS,no
+1311,"Advertising, Public Relations and Sales Managers","Advertising, Public Relations and Sales Managers",Specialist Managers,MANAGERS,yes
+1321,Corporate Services Managers,Business Administration Managers,Specialist Managers,MANAGERS,yes
+1322,Finance Managers,Business Administration Managers,Specialist Managers,MANAGERS,yes
+1323,Human Resource Managers,Business Administration Managers,Specialist Managers,MANAGERS,yes
+1324,Policy and Planning Managers,Business Administration Managers,Specialist Managers,MANAGERS,yes
+1325,Research and Development Managers,Business Administration Managers,Specialist Managers,MANAGERS,no
+1331,Construction Managers,"Construction, Distribution and Production Managers",Specialist Managers,MANAGERS,yes
+1332,Engineering Managers,"Construction, Distribution and Production Managers",Specialist Managers,MANAGERS,yes
+1333,"Importers, Exporters and Wholesalers","Construction, Distribution and Production Managers",Specialist Managers,MANAGERS,no
+1334,Manufacturers,"Construction, Distribution and Production Managers",Specialist Managers,MANAGERS,no
+1335,Production Managers,"Construction, Distribution and Production Managers",Specialist Managers,MANAGERS,yes
+1336,"Supply, Distribution and Procurement Managers","Construction, Distribution and Production Managers",Specialist Managers,MANAGERS,yes
+1341,Child Care Centre Managers,"Education, Health and Welfare Services Managers",Specialist Managers,MANAGERS,no
+1342,Health and Welfare Services Managers,"Education, Health and Welfare Services Managers",Specialist Managers,MANAGERS,yes
+1343,School Principals,"Education, Health and Welfare Services Managers",Specialist Managers,MANAGERS,yes
+1344,Other Education Managers,"Education, Health and Welfare Services Managers",Specialist Managers,MANAGERS,yes
+1351,ICT Managers,ICT Managers,Specialist Managers,MANAGERS,yes
+1391,Commissioned Officers (Management),Miscellaneous Specialist Managers,Specialist Managers,MANAGERS,no
+1392,Senior Non-commissioned Defence Force Members,Miscellaneous Specialist Managers,Specialist Managers,MANAGERS,no
+1399,Other Specialist Managers,Miscellaneous Specialist Managers,Specialist Managers,MANAGERS,yes
+1411,Cafe and Restaurant Managers,Accommodation and Hospitality Managers,"Hospitality, Retail and Service Managers",MANAGERS,yes
+1412,Caravan Park and Camping Ground Managers,Accommodation and Hospitality Managers,"Hospitality, Retail and Service Managers",MANAGERS,no
+1413,Hotel and Motel Managers,Accommodation and Hospitality Managers,"Hospitality, Retail and Service Managers",MANAGERS,no
+1414,Licensed Club Managers,Accommodation and Hospitality Managers,"Hospitality, Retail and Service Managers",MANAGERS,no
+1419,Other Accommodation and Hospitality Managers,Accommodation and Hospitality Managers,"Hospitality, Retail and Service Managers",MANAGERS,yes
+1421,Retail Managers,Retail Managers,"Hospitality, Retail and Service Managers",MANAGERS,yes
+1491,"Amusement, Fitness and Sports Centre Managers","Miscellaneous Hospitality, Retail and Service Managers","Hospitality, Retail and Service Managers",MANAGERS,no
+1492,Call or Contact Centre and Customer Service Managers,"Miscellaneous Hospitality, Retail and Service Managers","Hospitality, Retail and Service Managers",MANAGERS,yes
+1493,Conference and Event Organisers,"Miscellaneous Hospitality, Retail and Service Managers","Hospitality, Retail and Service Managers",MANAGERS,yes
+1494,Transport Services Managers,"Miscellaneous Hospitality, Retail and Service Managers","Hospitality, Retail and Service Managers",MANAGERS,no
+1499,"Other Hospitality, Retail and Service Managers","Miscellaneous Hospitality, Retail and Service Managers","Hospitality, Retail and Service Managers",MANAGERS,yes
+2111,"Actors, Dancers and Other Entertainers",Arts Professionals,Arts and Media Professionals,PROFESSIONALS,no
+2112,Music Professionals,Arts Professionals,Arts and Media Professionals,PROFESSIONALS,no
+2113,Photographers,Arts Professionals,Arts and Media Professionals,PROFESSIONALS,no
+2114,Visual Arts and Crafts Professionals,Arts Professionals,Arts and Media Professionals,PROFESSIONALS,no
+2121,"Artistic Directors, and Media Producers and Presenters",Media Professionals,Arts and Media Professionals,PROFESSIONALS,no
+2122,"Authors, and Book and Script Editors",Media Professionals,Arts and Media Professionals,PROFESSIONALS,no
+2123,"Film, Television, Radio and Stage Directors",Media Professionals,Arts and Media Professionals,PROFESSIONALS,yes
+2124,Journalists and Other Writers,Media Professionals,Arts and Media Professionals,PROFESSIONALS,yes
+2211,Accountants,"Accountants, Auditors and Company Secretaries","Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2212,"Auditors, Company Secretaries and Corporate Treasurers","Accountants, Auditors and Company Secretaries","Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2221,Financial Brokers,"Financial Brokers and Dealers, and Investment Advisers","Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2222,Financial Dealers,"Financial Brokers and Dealers, and Investment Advisers","Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2223,Financial Investment Advisers and Managers,"Financial Brokers and Dealers, and Investment Advisers","Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2231,Human Resource Professionals,Human Resource and Training Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2232,ICT Trainers,Human Resource and Training Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,no
+2233,Training and Development Professionals,Human Resource and Training Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2241,"Actuaries, Mathematicians and Statisticians",Information and Organisation Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2242,"Archivists, Curators and Records Managers",Information and Organisation Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2243,Economists,Information and Organisation Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,no
+2244,Intelligence and Policy Analysts,Information and Organisation Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2245,Land Economists and Valuers,Information and Organisation Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,no
+2246,Librarians,Information and Organisation Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2247,Management and Organisation Analysts,Information and Organisation Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2249,Other Information and Organisation Professionals,Information and Organisation Professionals,"Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2251,Advertising and Marketing Professionals,"Sales, Marketing and Public Relations Professionals","Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2252,ICT Sales Professionals,"Sales, Marketing and Public Relations Professionals","Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2253,Public Relations Professionals,"Sales, Marketing and Public Relations Professionals","Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2254,Technical Sales Representatives,"Sales, Marketing and Public Relations Professionals","Business, Human Resource and Marketing Professionals",PROFESSIONALS,yes
+2311,Air Transport Professionals,Air and Marine Transport Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2312,Marine Transport Professionals,Air and Marine Transport Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2321,Architects and Landscape Architects,"Architects, Designers, Planners and Surveyors","Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2322,Surveyors and Spatial Scientists,"Architects, Designers, Planners and Surveyors","Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2323,"Fashion, Industrial and Jewellery Designers","Architects, Designers, Planners and Surveyors","Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2324,"Graphic and Web Designers, and Illustrators","Architects, Designers, Planners and Surveyors","Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2325,Interior Designers,"Architects, Designers, Planners and Surveyors","Design, Engineering, Science and Transport Professionals",PROFESSIONALS,no
+2326,Urban and Regional Planners,"Architects, Designers, Planners and Surveyors","Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2331,Chemical and Materials Engineers,Engineering Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,no
+2332,Civil Engineering Professionals,Engineering Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2333,Electrical Engineers,Engineering Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2334,Electronics Engineers,Engineering Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,no
+2335,"Industrial, Mechanical and Production Engineers",Engineering Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2336,Mining Engineers,Engineering Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,no
+2339,Other Engineering Professionals,Engineering Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2341,Agricultural and Forestry Scientists,Natural and Physical Science Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,no
+2342,"Chemists, and Food and Wine Scientists",Natural and Physical Science Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,no
+2343,Environmental Scientists,Natural and Physical Science Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2344,"Geologists, Geophysicists and Hydrogeologists",Natural and Physical Science Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,no
+2345,Life Scientists,Natural and Physical Science Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,no
+2346,Medical Laboratory Scientists,Natural and Physical Science Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2347,Veterinarians,Natural and Physical Science Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,no
+2349,Other Natural and Physical Science Professionals,Natural and Physical Science Professionals,"Design, Engineering, Science and Transport Professionals",PROFESSIONALS,yes
+2411,Early Childhood (Pre-primary School) Teachers,School Teachers,Education Professionals,PROFESSIONALS,yes
+2412,Primary School Teachers,School Teachers,Education Professionals,PROFESSIONALS,yes
+2413,Middle School Teachers (Aus) \ Intermediate School Teachers (NZ),School Teachers,Education Professionals,PROFESSIONALS,yes
+2414,Secondary School Teachers,School Teachers,Education Professionals,PROFESSIONALS,yes
+2415,Special Education Teachers,School Teachers,Education Professionals,PROFESSIONALS,no
+2421,University Lecturers and Tutors,Tertiary Education Teachers,Education Professionals,PROFESSIONALS,yes
+2422,Vocational Education Teachers (Aus) \ Polytechnic Teachers (NZ),Tertiary Education Teachers,Education Professionals,PROFESSIONALS,yes
+2491,Education Advisers and Reviewers,Miscellaneous Education Professionals,Education Professionals,PROFESSIONALS,yes
+2492,Private Tutors and Teachers,Miscellaneous Education Professionals,Education Professionals,PROFESSIONALS,yes
+2493,Teachers of English to Speakers of Other Languages,Miscellaneous Education Professionals,Education Professionals,PROFESSIONALS,no
+2511,Nutrition Professionals,Health Diagnostic and Promotion Professionals,Health Professionals,PROFESSIONALS,yes
+2512,Medical Imaging Professionals,Health Diagnostic and Promotion Professionals,Health Professionals,PROFESSIONALS,yes
+2513,Occupational and Environmental Health Professionals,Health Diagnostic and Promotion Professionals,Health Professionals,PROFESSIONALS,yes
+2514,Optometrists and Orthoptists,Health Diagnostic and Promotion Professionals,Health Professionals,PROFESSIONALS,no
+2515,Pharmacists,Health Diagnostic and Promotion Professionals,Health Professionals,PROFESSIONALS,yes
+2519,Other Health Diagnostic and Promotion Professionals,Health Diagnostic and Promotion Professionals,Health Professionals,PROFESSIONALS,yes
+2521,Chiropractors and Osteopaths,Health Therapy Professionals,Health Professionals,PROFESSIONALS,no
+2522,Complementary Health Therapists,Health Therapy Professionals,Health Professionals,PROFESSIONALS,yes
+2523,Dental Practitioners,Health Therapy Professionals,Health Professionals,PROFESSIONALS,no
+2524,Occupational Therapists,Health Therapy Professionals,Health Professionals,PROFESSIONALS,yes
+2525,Physiotherapists,Health Therapy Professionals,Health Professionals,PROFESSIONALS,yes
+2526,Podiatrists,Health Therapy Professionals,Health Professionals,PROFESSIONALS,no
+2527,Audiologists and Speech Pathologists \ Therapists,Health Therapy Professionals,Health Professionals,PROFESSIONALS,yes
+2531,General  Practitioners and Resident Medical Officers,Medical Practitioners,Health Professionals,PROFESSIONALS,yes
+2532,Anaesthetists,Medical Practitioners,Health Professionals,PROFESSIONALS,no
+2533,Specialist Physicians,Medical Practitioners,Health Professionals,PROFESSIONALS,yes
+2534,Psychiatrists,Medical Practitioners,Health Professionals,PROFESSIONALS,yes
+2535,Surgeons,Medical Practitioners,Health Professionals,PROFESSIONALS,yes
+2539,Other Medical Practitioners,Medical Practitioners,Health Professionals,PROFESSIONALS,yes
+2541,Midwives,Midwifery and Nursing Professionals,Health Professionals,PROFESSIONALS,yes
+2542,Nurse Educators and Researchers,Midwifery and Nursing Professionals,Health Professionals,PROFESSIONALS,yes
+2543,Nurse Managers,Midwifery and Nursing Professionals,Health Professionals,PROFESSIONALS,yes
+2544,Registered Nurses,Midwifery and Nursing Professionals,Health Professionals,PROFESSIONALS,yes
+2611,ICT Business and Systems Analysts,"Business and Systems Analysts, and Programmers",ICT Professionals,PROFESSIONALS,yes
+2612,Multimedia Specialists and Web Developers,"Business and Systems Analysts, and Programmers",ICT Professionals,PROFESSIONALS,yes
+2613,Software and Applications Programmers,"Business and Systems Analysts, and Programmers",ICT Professionals,PROFESSIONALS,yes
+2621,"Database and Systems Administrators, and ICT Security Specialists","Database and Systems Administrators, and ICT Security Specialists",ICT Professionals,PROFESSIONALS,yes
+2631,Computer Network Professionals,ICT Network and Support Professionals,ICT Professionals,PROFESSIONALS,yes
+2632,ICT Support and Test Engineers,ICT Network and Support Professionals,ICT Professionals,PROFESSIONALS,yes
+2633,Telecommunications Engineering Professionals,ICT Network and Support Professionals,ICT Professionals,PROFESSIONALS,no
+2711,Barristers,Legal Professionals,"Legal, Social and Welfare Professionals",PROFESSIONALS,no
+2712,Judicial and Other Legal Professionals,Legal Professionals,"Legal, Social and Welfare Professionals",PROFESSIONALS,yes
+2713,Solicitors,Legal Professionals,"Legal, Social and Welfare Professionals",PROFESSIONALS,yes
+2721,Counsellors,Social and Welfare Professionals,"Legal, Social and Welfare Professionals",PROFESSIONALS,yes
+2722,Ministers of Religion,Social and Welfare Professionals,"Legal, Social and Welfare Professionals",PROFESSIONALS,no
+2723,Psychologists,Social and Welfare Professionals,"Legal, Social and Welfare Professionals",PROFESSIONALS,yes
+2724,Social Professionals,Social and Welfare Professionals,"Legal, Social and Welfare Professionals",PROFESSIONALS,yes
+2725,Social Workers,Social and Welfare Professionals,"Legal, Social and Welfare Professionals",PROFESSIONALS,yes
+2726,"Welfare, Recreation and Community Arts Workers",Social and Welfare Professionals,"Legal, Social and Welfare Professionals",PROFESSIONALS,yes
+3111,Agricultural Technicians,"Agricultural, Medical and Science Technicians","Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,no
+3112,Medical Technicians,"Agricultural, Medical and Science Technicians","Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,yes
+3113,Primary Products Inspectors,"Agricultural, Medical and Science Technicians","Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,no
+3114,Science Technicians,"Agricultural, Medical and Science Technicians","Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,yes
+3121,"Architectural, Building and Surveying Technicians",Building and Engineering Technicians,"Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,yes
+3122,Civil Engineering Draftspersons and Technicians,Building and Engineering Technicians,"Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,yes
+3123,Electrical Engineering Draftspersons and Technicians,Building and Engineering Technicians,"Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,yes
+3124,Electronic Engineering Draftspersons and Technicians,Building and Engineering Technicians,"Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,no
+3125,Mechanical Engineering Draftspersons and Technicians,Building and Engineering Technicians,"Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,yes
+3126,Safety Inspectors,Building and Engineering Technicians,"Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,yes
+3129,Other Building and Engineering Technicians,Building and Engineering Technicians,"Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,yes
+3131,ICT Support Technicians,ICT and Telecommunications Technicians,"Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,yes
+3132,Telecommunications Technical Specialists,ICT and Telecommunications Technicians,"Engineering, ICT and Science Technicians",TECHNICIANS AND TRADES WORKERS,no
+3211,Automotive Electricians,Automotive Electricians and Mechanics,Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3212,Motor Mechanics,Automotive Electricians and Mechanics,Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3221,"Metal Casting, Forging and Finishing Trades Workers",Fabrication Engineering Trades Workers,Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3222,Sheetmetal Trades Workers,Fabrication Engineering Trades Workers,Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3223,Structural Steel and Welding Trades Workers,Fabrication Engineering Trades Workers,Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3231,Aircraft Maintenance Engineers,Mechanical Engineering Trades Workers,Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3232,Metal Fitters and Machinists,Mechanical Engineering Trades Workers,Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3233,Precision Metal Trades Workers,Mechanical Engineering Trades Workers,Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3234,Toolmakers and Engineering Patternmakers,Mechanical Engineering Trades Workers,Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3241,Panelbeaters,"Panelbeaters, and Vehicle Body Builders, Trimmers and Painters",Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3242,Vehicle Body Builders and Trimmers,"Panelbeaters, and Vehicle Body Builders, Trimmers and Painters",Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3243,Vehicle Painters,"Panelbeaters, and Vehicle Body Builders, Trimmers and Painters",Automotive and Engineering Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3311,Bricklayers and Stonemasons,"Bricklayers, and Carpenters and Joiners",Construction Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3312,Carpenters and Joiners,"Bricklayers, and Carpenters and Joiners",Construction Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3321,Floor Finishers,Floor Finishers and Painting Trades Workers,Construction Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3322,Painting Trades Workers,Floor Finishers and Painting Trades Workers,Construction Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3331,Glaziers,"Glaziers, Plasterers and Tilers",Construction Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3332,Plasterers,"Glaziers, Plasterers and Tilers",Construction Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3333,Roof Tilers,"Glaziers, Plasterers and Tilers",Construction Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3334,Wall and Floor Tilers,"Glaziers, Plasterers and Tilers",Construction Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3341,Plumbers,Plumbers,Construction Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3411,Electricians,Electricians,Electrotechnology and Telecommunications Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3421,Airconditioning and Refrigeration Mechanics,Electronics and Telecommunications Trades Workers,Electrotechnology and Telecommunications Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3422,Electrical Distribution Trades Workers,Electronics and Telecommunications Trades Workers,Electrotechnology and Telecommunications Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3423,Electronics Trades Workers,Electronics and Telecommunications Trades Workers,Electrotechnology and Telecommunications Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3424,Telecommunications Trades Workers,Electronics and Telecommunications Trades Workers,Electrotechnology and Telecommunications Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3511,Bakers and Pastrycooks,Food Trades Workers,Food Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3512,Butchers and Smallgoods Makers,Food Trades Workers,Food Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3513,Chefs,Food Trades Workers,Food Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3514,Cooks,Food Trades Workers,Food Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3611,Animal Attendants and Trainers,"Animal Attendants and Trainers, and Shearers",Skilled Animal and Horticultural Workers,TECHNICIANS AND TRADES WORKERS,yes
+3612,Shearers,"Animal Attendants and Trainers, and Shearers",Skilled Animal and Horticultural Workers,TECHNICIANS AND TRADES WORKERS,no
+3613,Veterinary Nurses,"Animal Attendants and Trainers, and Shearers",Skilled Animal and Horticultural Workers,TECHNICIANS AND TRADES WORKERS,yes
+3621,Florists,Horticultural Trades Workers,Skilled Animal and Horticultural Workers,TECHNICIANS AND TRADES WORKERS,no
+3622,Gardeners,Horticultural Trades Workers,Skilled Animal and Horticultural Workers,TECHNICIANS AND TRADES WORKERS,yes
+3623,Greenkeepers,Horticultural Trades Workers,Skilled Animal and Horticultural Workers,TECHNICIANS AND TRADES WORKERS,yes
+3624,Nurserypersons,Horticultural Trades Workers,Skilled Animal and Horticultural Workers,TECHNICIANS AND TRADES WORKERS,no
+3911,Hairdressers,Hairdressers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3921,Print Finishers and Screen Printers,Printing Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3922,Graphic Pre-press Trades Workers,Printing Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3923,Printers,Printing Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3931,Canvas and Leather Goods Makers,"Textile, Clothing and Footwear Trades Workers",Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3932,Clothing Trades Workers,"Textile, Clothing and Footwear Trades Workers",Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3933,Upholsterers,"Textile, Clothing and Footwear Trades Workers",Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3941,Cabinetmakers,Wood Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3942,Wood Machinists and Other Wood Trades Workers,Wood Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3991,Boat Builders and Shipwrights,Miscellaneous Technicians and Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3992,"Chemical, Gas, Petroleum and Power Generation Plant Operators",Miscellaneous Technicians and Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3993,"Gallery, Library and Museum Technicians",Miscellaneous Technicians and Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3994,Jewellers,Miscellaneous Technicians and Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3995,Performing Arts Technicians,Miscellaneous Technicians and Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,no
+3996,Signwriters,Miscellaneous Technicians and Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+3999,Other Miscellaneous Technicians and Trades Workers,Miscellaneous Technicians and Trades Workers,Other Technicians and Trades Workers,TECHNICIANS AND TRADES WORKERS,yes
+4111,Ambulance Officers and Paramedics,Health and Welfare Support Workers,Health and Welfare Support Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4112,"Dental Hygienists, Technicians and Therapists",Health and Welfare Support Workers,Health and Welfare Support Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4113,Diversional Therapists,Health and Welfare Support Workers,Health and Welfare Support Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4114,Enrolled and Mothercraft Nurses,Health and Welfare Support Workers,Health and Welfare Support Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4115,Indigenous Health Workers,Health and Welfare Support Workers,Health and Welfare Support Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4116,Massage Therapists,Health and Welfare Support Workers,Health and Welfare Support Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4117,Welfare Support Workers,Health and Welfare Support Workers,Health and Welfare Support Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4211,Child Carers,Child Carers,Carers and Aides,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4221,Education Aides,Education Aides,Carers and Aides,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4231,Aged and Disabled Carers,Personal Carers and Assistants,Carers and Aides,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4232,Dental Assistants,Personal Carers and Assistants,Carers and Aides,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4233,Nursing Support and Personal Care Workers,Personal Carers and Assistants,Carers and Aides,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4234,Special Care Workers,Personal Carers and Assistants,Carers and Aides,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4311,Bar Attendants and Baristas,Hospitality Workers,Hospitality Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4312,Cafe Workers,Hospitality Workers,Hospitality Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4313,Gaming Workers,Hospitality Workers,Hospitality Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,no
+4314,Hotel Service Managers,Hospitality Workers,Hospitality Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4315,Waiters,Hospitality Workers,Hospitality Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4319,Other Hospitality Workers,Hospitality Workers,Hospitality Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4411,Defence Force Members - Other Ranks,"Defence Force Members, Fire Fighters and Police",Protective Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4412,Fire and Emergency Workers,"Defence Force Members, Fire Fighters and Police",Protective Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,no
+4413,Police,"Defence Force Members, Fire Fighters and Police",Protective Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4421,Prison Officers,Prison and Security Officers,Protective Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,no
+4422,Security Officers and Guards,Prison and Security Officers,Protective Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4511,Beauty Therapists,Personal Service and Travel Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4512,Driving Instructors,Personal Service and Travel Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,no
+4513,Funeral Workers,Personal Service and Travel Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,no
+4514,"Gallery, Museum and Tour Guides",Personal Service and Travel Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4515,Personal Care Consultants,Personal Service and Travel Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,no
+4516,Tourism and Travel Advisers,Personal Service and Travel Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4517,Travel Attendants,Personal Service and Travel Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,no
+4518,Other Personal Service Workers,Personal Service and Travel Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4521,Fitness Instructors,Sports and Fitness Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4522,Outdoor Adventure Guides,Sports and Fitness Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,no
+4523,"Sports Coaches, Instructors and Officials",Sports and Fitness Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+4524,Sportspersons,Sports and Fitness Workers,Sports and Personal Service Workers,COMMUNITY AND PERSONAL SERVICE WORKERS,yes
+5111,"Contract, Program and Project Administrators","Contract, Program and Project Administrators",Office Managers and Program Administrators,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5121,Office Managers,Office and Practice Managers,Office Managers and Program Administrators,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5122,Practice Managers,Office and Practice Managers,Office Managers and Program Administrators,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5211,Personal Assistants,Personal Assistants and Secretaries,Personal Assistants and Secretaries,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5212,Secretaries,Personal Assistants and Secretaries,Personal Assistants and Secretaries,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5311,General Clerks,General Clerks,General Clerical Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5321,Keyboard Operators,Keyboard Operators,General Clerical Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5411,Call or Contact Centre Workers,Call or Contact Centre Information Clerks,Inquiry Clerks and Receptionists,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5412,Information Officers,Call or Contact Centre Information Clerks,Inquiry Clerks and Receptionists,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5421,Receptionists,Receptionists,Inquiry Clerks and Receptionists,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5511,Accounting Clerks,Accounting Clerks and Bookkeepers,Numerical Clerks,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5512,Bookkeepers,Accounting Clerks and Bookkeepers,Numerical Clerks,CLERICAL AND ADMINISTRATIVE WORKERS,no
+5513,Payroll Clerks,Accounting Clerks and Bookkeepers,Numerical Clerks,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5521,Bank Workers,Financial and Insurance Clerks,Numerical Clerks,CLERICAL AND ADMINISTRATIVE WORKERS,no
+5522,Credit and Loans Officers (Aus) \ Finance Clerks (NZ),Financial and Insurance Clerks,Numerical Clerks,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5523,"Insurance, Money Market and Statistical Clerks",Financial and Insurance Clerks,Numerical Clerks,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5611,Betting Clerks,Clerical and Office Support Workers,Clerical and Office Support Workers,CLERICAL AND ADMINISTRATIVE WORKERS,no
+5612,Couriers and Postal Deliverers,Clerical and Office Support Workers,Clerical and Office Support Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5613,Filing and Registry Clerks,Clerical and Office Support Workers,Clerical and Office Support Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5614,Mail Sorters,Clerical and Office Support Workers,Clerical and Office Support Workers,CLERICAL AND ADMINISTRATIVE WORKERS,no
+5615,Survey Interviewers,Clerical and Office Support Workers,Clerical and Office Support Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5616,Switchboard Operators,Clerical and Office Support Workers,Clerical and Office Support Workers,CLERICAL AND ADMINISTRATIVE WORKERS,no
+5619,Other Clerical and Office Support Workers,Clerical and Office Support Workers,Clerical and Office Support Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5911,Purchasing and Supply Logistics Clerks,Logistics Clerks,Other Clerical and Administrative Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5912,Transport and Despatch Clerks,Logistics Clerks,Other Clerical and Administrative Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5991,Conveyancers and Legal Executives,Miscellaneous Clerical and Administrative Workers,Other Clerical and Administrative Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5992,Court and Legal Clerks,Miscellaneous Clerical and Administrative Workers,Other Clerical and Administrative Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5993,Debt Collectors,Miscellaneous Clerical and Administrative Workers,Other Clerical and Administrative Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5994,Human Resource Clerks,Miscellaneous Clerical and Administrative Workers,Other Clerical and Administrative Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5995,Inspectors and Regulatory Officers,Miscellaneous Clerical and Administrative Workers,Other Clerical and Administrative Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5996,"Insurance Investigators, Loss Adjusters and Risk Surveyors",Miscellaneous Clerical and Administrative Workers,Other Clerical and Administrative Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+5997,Library Assistants,Miscellaneous Clerical and Administrative Workers,Other Clerical and Administrative Workers,CLERICAL AND ADMINISTRATIVE WORKERS,no
+5999,Other Miscellaneous Clerical and Administrative Workers,Miscellaneous Clerical and Administrative Workers,Other Clerical and Administrative Workers,CLERICAL AND ADMINISTRATIVE WORKERS,yes
+6111,"Auctioneers, and Stock and Station Agents",Insurance Agents and Sales Representatives,Sales Representatives and Agents,SALES WORKERS,no
+6112,Insurance Agents,Insurance Agents and Sales Representatives,Sales Representatives and Agents,SALES WORKERS,no
+6113,Sales Representatives,Insurance Agents and Sales Representatives,Sales Representatives and Agents,SALES WORKERS,yes
+6121,Real Estate Sales Agents,Real Estate Sales Agents,Sales Representatives and Agents,SALES WORKERS,yes
+6211,Sales Assistants (General),Sales Assistants and Salespersons,Sales Assistants and Salespersons,SALES WORKERS,yes
+6212,ICT Sales Assistants,Sales Assistants and Salespersons,Sales Assistants and Salespersons,SALES WORKERS,no
+6213,Motor Vehicle and Vehicle Parts Salespersons,Sales Assistants and Salespersons,Sales Assistants and Salespersons,SALES WORKERS,yes
+6214,Pharmacy Sales Assistants,Sales Assistants and Salespersons,Sales Assistants and Salespersons,SALES WORKERS,yes
+6215,Retail Supervisors,Sales Assistants and Salespersons,Sales Assistants and Salespersons,SALES WORKERS,yes
+6216,Service Station Attendants,Sales Assistants and Salespersons,Sales Assistants and Salespersons,SALES WORKERS,no
+6217,Street Vendors and Related Salespersons,Sales Assistants and Salespersons,Sales Assistants and Salespersons,SALES WORKERS,no
+6219,Other Sales Assistants and Salespersons,Sales Assistants and Salespersons,Sales Assistants and Salespersons,SALES WORKERS,yes
+6311,Checkout Operators and Office Cashiers,Checkout Operators and Office Cashiers,Sales Support Workers,SALES WORKERS,yes
+6391,Models and Sales Demonstrators,Miscellaneous Sales Support Workers,Sales Support Workers,SALES WORKERS,yes
+6392,Retail and Wool Buyers,Miscellaneous Sales Support Workers,Sales Support Workers,SALES WORKERS,no
+6393,Telemarketers,Miscellaneous Sales Support Workers,Sales Support Workers,SALES WORKERS,yes
+6394,Ticket Salespersons,Miscellaneous Sales Support Workers,Sales Support Workers,SALES WORKERS,no
+6395,Visual Merchandisers,Miscellaneous Sales Support Workers,Sales Support Workers,SALES WORKERS,no
+6399,Other Sales Support Workers,Miscellaneous Sales Support Workers,Sales Support Workers,SALES WORKERS,no
+7111,"Clay, Concrete, Glass and Stone Processing Machine Operators",Machine Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7112,Industrial Spraypainters,Machine Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,no
+7113,Paper and Wood Processing Machine Operators,Machine Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7114,Photographic Developers and Printers,Machine Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,no
+7115,Plastics and Rubber Production Machine Operators,Machine Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,no
+7116,Sewing Machinists,Machine Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,no
+7117,Textile and Footwear Production Machine Operators,Machine Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,no
+7119,Other Machine Operators,Machine Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7121,"Crane, Hoist and Lift Operators",Stationary Plant Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7122,"Drillers, Miners and Shot Firers",Stationary Plant Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7123,Engineering Production Workers,Stationary Plant Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7129,Other Stationary Plant Operators,Stationary Plant Operators,Machine and Stationary Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7211,"Agricultural, Forestry and Horticultural Plant Operators",Mobile Plant Operators,Mobile Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7212,Earthmoving Plant Operators,Mobile Plant Operators,Mobile Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7213,Forklift Drivers,Mobile Plant Operators,Mobile Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7219,Other Mobile Plant Operators,Mobile Plant Operators,Mobile Plant Operators,MACHINERY OPERATORS AND DRIVERS,yes
+7311,Automobile Drivers,"Automobile, Bus and Rail Drivers",Road and Rail Drivers,MACHINERY OPERATORS AND DRIVERS,yes
+7312,Bus and Coach Drivers,"Automobile, Bus and Rail Drivers",Road and Rail Drivers,MACHINERY OPERATORS AND DRIVERS,yes
+7313,Train and Tram Drivers,"Automobile, Bus and Rail Drivers",Road and Rail Drivers,MACHINERY OPERATORS AND DRIVERS,no
+7321,Delivery Drivers,Delivery Drivers,Road and Rail Drivers,MACHINERY OPERATORS AND DRIVERS,yes
+7331,Truck Drivers,Truck Drivers,Road and Rail Drivers,MACHINERY OPERATORS AND DRIVERS,yes
+7411,Storepersons,Storepersons,Storepersons,MACHINERY OPERATORS AND DRIVERS,yes
+8111,Car Detailers,Cleaners and Laundry Workers,Cleaners and Laundry Workers,LABOURERS,yes
+8112,Commercial Cleaners,Cleaners and Laundry Workers,Cleaners and Laundry Workers,LABOURERS,yes
+8113,Domestic Cleaners,Cleaners and Laundry Workers,Cleaners and Laundry Workers,LABOURERS,yes
+8114,Housekeepers,Cleaners and Laundry Workers,Cleaners and Laundry Workers,LABOURERS,yes
+8115,Laundry Workers,Cleaners and Laundry Workers,Cleaners and Laundry Workers,LABOURERS,yes
+8116,Other Cleaners,Cleaners and Laundry Workers,Cleaners and Laundry Workers,LABOURERS,yes
+8211,Building and Plumbing Labourers,Construction and Mining Labourers,Construction and Mining Labourers,LABOURERS,yes
+8212,Concreters,Construction and Mining Labourers,Construction and Mining Labourers,LABOURERS,yes
+8213,Fencers,Construction and Mining Labourers,Construction and Mining Labourers,LABOURERS,no
+8214,Insulation and Home Improvement Installers,Construction and Mining Labourers,Construction and Mining Labourers,LABOURERS,yes
+8215,Paving and Surfacing Labourers,Construction and Mining Labourers,Construction and Mining Labourers,LABOURERS,no
+8216,Railway Track Workers,Construction and Mining Labourers,Construction and Mining Labourers,LABOURERS,no
+8217,Structural Steel Construction Workers,Construction and Mining Labourers,Construction and Mining Labourers,LABOURERS,yes
+8219,Other Construction and Mining Labourers,Construction and Mining Labourers,Construction and Mining Labourers,LABOURERS,no
+8311,Food and Drink Factory Workers,Food Process Workers,Factory Process Workers,LABOURERS,yes
+8312,"Meat Boners and Slicers, and Slaughterers",Food Process Workers,Factory Process Workers,LABOURERS,yes
+8313,"Meat, Poultry and Seafood Process Workers",Food Process Workers,Factory Process Workers,LABOURERS,yes
+8321,Packers,Packers and Product Assemblers,Factory Process Workers,LABOURERS,yes
+8322,Product Assemblers,Packers and Product Assemblers,Factory Process Workers,LABOURERS,yes
+8391,Metal Engineering Process Workers,Miscellaneous Factory Process Workers,Factory Process Workers,LABOURERS,no
+8392,Plastics and Rubber Factory Workers,Miscellaneous Factory Process Workers,Factory Process Workers,LABOURERS,no
+8393,Product Quality Controllers,Miscellaneous Factory Process Workers,Factory Process Workers,LABOURERS,yes
+8394,Timber and Wood Process Workers,Miscellaneous Factory Process Workers,Factory Process Workers,LABOURERS,yes
+8399,Other Factory Process Workers,Miscellaneous Factory Process Workers,Factory Process Workers,LABOURERS,yes
+8411,Aquaculture Workers,"Farm, Forestry and Garden Workers","Farm, Forestry and Garden Workers",LABOURERS,no
+8412,Crop Farm Workers,"Farm, Forestry and Garden Workers","Farm, Forestry and Garden Workers",LABOURERS,yes
+8413,Forestry and Logging Workers,"Farm, Forestry and Garden Workers","Farm, Forestry and Garden Workers",LABOURERS,yes
+8414,Garden and Nursery Labourers,"Farm, Forestry and Garden Workers","Farm, Forestry and Garden Workers",LABOURERS,yes
+8415,Livestock Farm Workers,"Farm, Forestry and Garden Workers","Farm, Forestry and Garden Workers",LABOURERS,no
+8416,Mixed Crop and Livestock Farm Workers,"Farm, Forestry and Garden Workers","Farm, Forestry and Garden Workers",LABOURERS,no
+8419,"Other Farm, Forestry and Garden Workers","Farm, Forestry and Garden Workers","Farm, Forestry and Garden Workers",LABOURERS,no
+8511,Fast Food Cooks,Food Preparation Assistants,Food Preparation Assistants,LABOURERS,no
+8512,Food Trades Assistants,Food Preparation Assistants,Food Preparation Assistants,LABOURERS,yes
+8513,Kitchenhands,Food Preparation Assistants,Food Preparation Assistants,LABOURERS,yes
+8911,Freight and Furniture Handlers,Freight Handlers and Shelf Fillers,Other Labourers,LABOURERS,yes
+8912,Shelf Fillers,Freight Handlers and Shelf Fillers,Other Labourers,LABOURERS,yes
+8991,Caretakers,Miscellaneous Labourers,Other Labourers,LABOURERS,yes
+8992,Deck and Fishing Hands,Miscellaneous Labourers,Other Labourers,LABOURERS,yes
+8993,Handypersons,Miscellaneous Labourers,Other Labourers,LABOURERS,yes
+8994,Motor Vehicle Parts and Accessories Fitters,Miscellaneous Labourers,Other Labourers,LABOURERS,yes
+8995,Printing Assistants and Table Workers,Miscellaneous Labourers,Other Labourers,LABOURERS,no
+8996,Recycling and Rubbish Collectors,Miscellaneous Labourers,Other Labourers,LABOURERS,no
+8997,Vending Machine Attendants,Miscellaneous Labourers,Other Labourers,LABOURERS,no
+8999,Other Miscellaneous Labourers,Miscellaneous Labourers,Other Labourers,LABOURERS,yes

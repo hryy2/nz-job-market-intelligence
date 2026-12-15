@@ -1,0 +1,29 @@
+# secrets — credentials live only in .env
+.env
+.env.*
+*.env
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+
+# raw government downloads (re-download from MBIE, see CLAUDE.md)
+data/
+
+# raw Tahatu API dump (re-fetch with ingest_tahatu.py)
+out/raw_occupations.json
+
+# pure derivatives, regenerable at any time
+# (gitignore has no trailing comments, so sources are listed here)
+#   crosswalk_deterministic_check.csv <- etl/build_crosswalk_deterministic.py
+#   crosswalk_candidates.csv          <- etl/build_crosswalk_candidates.py
+out/crosswalk_deterministic_check.csv
+out/crosswalk_candidates.csv
+
+# Tahatu API-derived tables — re-generate with etl/ingest_tahatu.py
+# (held back until the three-source ATTRIBUTION.txt is finalised)
+out/dim_tahatu_occupation.csv
+out/bridge_occupation_group.csv
+out/fact_occupation_activity.csv
+out/fact_occupation_task.csv

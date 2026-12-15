@@ -1,0 +1,99 @@
+# NZ Job Market Intelligence — Data Layer
+
+ETL over the **MBIE Jobs Online** public release, producing tidy long-format tables
+for the trend/demand side of the app.
+
+Run: `python3 -I etl_jobs_online.py <data_dir> <out_dir>`
+
+---
+
+## Output tables
+
+| Table | Rows | Grain | Measure |
+|---|---|---|---|
+| `fact_vacancy_index_quarterly.csv` | 18,018 | quarter × scope × dim_type × dim_value | index (Dec-2010 qtr = 100) + `yoy_pct` |
+| `fact_vacancy_index_monthly.csv` | 7,161 | month × dim_type × dim_value | index (May-2007 = 100) |
+| `fact_national_annual_change_monthly.csv` | 231 | month | national annual % change |
+| `fact_occupation_annual_change.csv` | 11,507 | quarter × ANZSCO 4-digit | annual % change |
+| `dim_occupation.csv` | 250 | ANZSCO 4-digit | title, major group, coverage % |
+| `dim_region.csv` | 10 | region | code, island |
+| `dim_skill_level.csv` | 5 | skill level | rank |
+
+`dim_type` is one of `region`, `industry`, `occupation_group`, `skill_level`, `composite` —
+the source packs all four dimensions into one `KEYBB` column, so the ETL classifies them.
+
+286 series × 63 quarters = 18,018 rows, no gaps, nothing dropped.
+
+---
+
+## The constraint that shapes the whole product
+
+**Jobs Online publishes no absolute numbers.** Every value is an index or a percentage
+change. Worse, *each series is rebased to 100 independently* at the Dec-2010 quarter.
+
+So:
+
+| | |
+|---|---|
+| ✅ Valid | "Auckland IT advertising is down 45% from its 2010 level" |
+| ✅ Valid | "IT grew 7.6% year-on-year while Hospitality fell 8.6%" |
+| ❌ Invalid | "Auckland has more IT vacancies than Wellington" |
+| ❌ Invalid | "IT is 12% of all vacancies" — shares cannot be computed |
+| ❌ Invalid | ranking regions or industries by index level |
+
+Any dashboard tile showing "number of jobs" or a pie chart of market share would be
+fabricated. The honest framing is **momentum**: direction, velocity, recovery.
+Absolute scale has to come from a different source (Stats NZ employment counts),
+and pay from Tahatū.
+
+### Other caveats
+
+- Jobs Online counts online **advertisements**, not vacancies or hires. Long-run growth
+  partly reflects advertising moving onto the internet, not just labour demand.
+- The monthly series is strongly seasonal — June peaks, December troughs. Compare
+  year-on-year, never month-on-month.
+- The monthly release has only **5 broad regions**; the quarterly has **10**. Don't join them.
+- Occupation coverage varies by quarter (150–237 of 250). A missing occupation is
+  **suppressed for low ad volume**, not zero demand. Filter with `dim_occupation.coverage_pct`.
+- `SkilledIndex` / `UnskilledIndex` are MBIE composite headline indices, *not* the sum
+  of the five `skill_level` series. Keep them separate.
+- `period_start` is the first month of the window: `2026-06-01` = the Apr–Jun 2026 quarter.
+
+---
+
+## Source files
+
+| File | Status |
+|---|---|
+| `jobsonlineallunadjustedquarterlydataconsolidatedjune2026.csv` | used |
+| `jolmonthlyunadjustedseriesfrommay2007july2026.csv` | used |
+| `jobsonlinedetailedoccupationaldatajune2026quarter.csv` | used |
+| `jobsonlinevacanciesbyskillsunadjustedquarterlyjune2026.xlsx` | **excluded — redundant** |
+
+The xlsx was verified cell-by-cell against the consolidated CSV: all 3,150 values
+(63 quarters × 10 regions × 5 skill levels) match exactly, and its other five sheets are
+chartsheets with no data. The merged-header parsing it would have required is unnecessary.
+
+The quarterly file was also verified to be the 3-month mean of the monthly series,
+rebased on the Oct–Dec 2010 mean — reproduced to within 0.1 index points across all
+test quarters. This is what established that the values are indices, not counts.
+
+---
+
+## Attribution
+
+MBIE Jobs Online data is released by the Ministry of Business, Innovation and Employment.
+
+Tahatū content, when added, requires this exact attribution (CC BY 4.0, per the TEC
+API Agreement):
+
+> This data is sourced from the Tertiary Education Commission through the Tahatū Career
+> Navigator website (www.tahatu.govt.nz) and used under the CC BY 4.0 licence. All or some
+> of the information has been modified by [name]. TEC has not approved, endorsed or tested
+> these modifications. TEC will not be held accountable for any errors within this data.
+
+Two further clauses affect the architecture: the agreement forbids passing the API or its
+content on to others except under the licence, and excludes Tahatū logos, photos and videos
+from the CC BY licence. So the app should **ingest and cache Tahatū data into its own store
+and serve derived views with attribution** — not proxy the API through a public endpoint,
+and not pull Tahatū imagery.

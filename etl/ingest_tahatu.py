@@ -1,0 +1,366 @@
+#!/usr/bin/env python3
+"""
+Tahatu Career Navigator -- Occupations API ingestion.
+
+RUN THIS LOCALLY. Your API credentials never belong in this file, in git,
+or in a chat window. They are read from the environment:
+
+    export TAHATU_API_KEY='...'
+    export TAHATU_CLIENT_ID='...'
+    python3 ingest_tahatu.py ./tahatu_out
+
+Writes a raw JSON cache plus flat CSVs. Re-running is cheap: the raw cache is
+reused unless --refresh is passed, and --since does an incremental pull.
+
+Per the TEC API Agreement the app must not re-expose this API or its content
+except under the licence, so this ingests into your OWN store. Keep the
+attribution string in ATTRIBUTION wherever the data is displayed.
+"""
+import argparse, csv, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+BASE = 'https://api.tahatu.govt.nz'
+PAGE_LIMIT = 100          # docs default is 20; raise politely
+THROTTLE_S = 0.6          # rate limits are not published -- stay gentle
+MAX_RETRIES = 5
+
+ATTRIBUTION = (
+    'This data is sourced from the Tertiary Education Commission through the '
+    'Tahatū Career Navigator website (www.tahatu.govt.nz) and used under the '
+    'CC BY 4.0 licence. All or some of the information has been modified by '
+    '{modifier}. TEC has not approved, endorsed or tested these modifications. '
+    'TEC will not be held accountable for any errors within this data.'
+)
+
+# Tahatū career ideas are built on O*NET (titles, descriptions, tasks, and the
+# detailedWorkActivities phrases), so O*NET needs its own attribution.
+# Elements follow the O*NET disclaimer on https://tahatu.govt.nz/our-data
+ONET_ATTRIBUTION = (
+    'This project includes information from O*NET OnLine by the U.S. Department '
+    'of Labor, Employment and Training Administration (USDOL/ETA), used under the '
+    'CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was '
+    'first modified by the Tertiary Education Commission for Tahatū, and has been '
+    'further modified (truncated and restructured) by {modifier}. USDOL/ETA has '
+    'not approved, endorsed, or tested these modifications.'
+)
+
+# anzsco_v12_occupations.csv / anzsco_v12_unit_groups.csv (repo root).
+# Provenance and the checks that justify trusting them: CROSSWALK_FIX_SPEC.md §1.
+ANZSCO_ATTRIBUTION = (
+    'This project uses the Australian and New Zealand Standard Classification of '
+    'Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau '
+    'of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / '
+    '© Crown Copyright New Zealand 2013. '
+    'The files were not downloaded from the ABS website directly: they come from '
+    'the open-source nzherald/ANZSCO data package, which bundles the original ABS '
+    'release file "1220.0 ANZSCO Version 1.2 Structure v3.xls" and a CSV derived '
+    'from it (provenance and verification: CROSSWALK_FIX_SPEC.md section 1). '
+    'The classification content has not been modified; anzsco_v12_unit_groups.csv '
+    'is an extraction to one row per unit group, with lower-cased column names and '
+    'an added in_mbie_menu flag.'
+)
+
+# The whole file is generated here so a re-run can never silently shrink it
+# back to the TEC paragraph alone.
+ATTRIBUTION_FILE = """\
+ATTRIBUTION — NZ Job Market Intelligence
+Wording checked against https://tahatu.govt.nz/our-data and
+https://tahatu.govt.nz/using-our-content on 2026-12-15.
+The TEC paragraph is the fixed wording from the Tahatū API Agreement (Schedule 1)
+and must not be altered. (The website's general-reuse version differs slightly:
+"This content ... errors within this content".)
+
+== Tertiary Education Commission (Tahatū) ==
+{tec}
+Modifications made in this project: Tahatū content (titles, descriptions,
+work activities, tasks) has been truncated and restructured into tables and
+LLM prompts, and mapped to ANZSCO codes.
+
+== O*NET ==
+{onet}
+
+== ANZSCO (ABS / Stats NZ) ==
+TODO: confirm the exact licence and required notice for the 2013 ANZSCO v1.2
+release against an ABS or Stats NZ source. Source and copyright below are from
+this project's records (CROSSWALK_FIX_SPEC.md section 1). ABS and Stats NZ are
+acknowledged as the source.
+{anzsco}
+
+== Ministry of Business, Innovation and Employment ==
+Job vacancy index data: Jobs Online, Ministry of Business, Innovation and
+Employment (MBIE).
+
+This project is not affiliated with, approved by, or endorsed by TEC, USDOL/ETA, ABS, Stats NZ or MBIE.
+
+TODO: before adding pay data to this repository or showing pay on the website,
+add the Stats NZ / IDI / Inland Revenue attribution, including the statement
+that IDI-derived results are not official statistics.
+"""
+
+
+def write_attribution(out_dir, modifier):
+    if modifier == '[your name]':
+        print('WARNING: ATTRIBUTION.txt written with placeholder "[your name]"; '
+              'pass --modifier', file=sys.stderr)
+    text = ATTRIBUTION_FILE.format(tec=ATTRIBUTION.format(modifier=modifier),
+                                   onet=ONET_ATTRIBUTION.format(modifier=modifier),
+                                   anzsco=ANZSCO_ATTRIBUTION)
+    with open(os.path.join(out_dir, 'ATTRIBUTION.txt'), 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+def load_dotenv(path='.env'):
+    """Read KEY=VALUE lines from a .env file into os.environ (stdlib only).
+
+    Existing environment variables win, so you can override the file from the shell.
+    Values are never printed.
+    """
+    if not os.path.exists(path):
+        return
+    with open(path, encoding='utf-8') as f:
+        for raw in f:
+            line = raw.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, _, val = line.partition('=')
+            key, val = key.strip(), val.strip().strip('"').strip("'")
+            if key and val and key not in os.environ:
+                os.environ[key] = val
+    print(f'  loaded credentials from {path}')
+
+
+def creds():
+    load_dotenv()
+    k, c = os.environ.get('TAHATU_API_KEY'), os.environ.get('TAHATU_CLIENT_ID')
+    if not k or not c:
+        sys.exit('ERROR: TAHATU_API_KEY / TAHATU_CLIENT_ID not found.\n'
+                 '       Put them in a .env file next to this project, or set them in your shell.\n'
+                 '       Do not hardcode them and do not paste them into any chat.')
+    return k, c
+
+
+def get(path, params, key, client_id):
+    """GET with retry. Never prints header values."""
+    url = f'{BASE}{path}'
+    if params:
+        url += '?' + urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
+    for attempt in range(1, MAX_RETRIES + 1):
+        req = urllib.request.Request(url, headers={
+            'X-API-KEY': key,
+            'X-Client-ID': client_id,
+            'Accept': 'application/json',
+        })
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read().decode('utf-8'))
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                sys.exit(f'ERROR: HTTP {e.code} -- credentials rejected. '
+                         'Check the two env vars; the key is not printed here by design.')
+            if e.code == 429 or e.code >= 500:
+                wait = min(2 ** attempt, 30)
+                print(f'  HTTP {e.code}; backing off {wait}s (attempt {attempt}/{MAX_RETRIES})')
+                time.sleep(wait)
+                continue
+            sys.exit(f'ERROR: HTTP {e.code} on {path} -- {e.reason}')
+        except urllib.error.URLError as e:
+            wait = min(2 ** attempt, 30)
+            print(f'  network error ({e.reason}); retrying in {wait}s')
+            time.sleep(wait)
+    sys.exit(f'ERROR: gave up on {path} after {MAX_RETRIES} attempts.')
+
+
+def fetch_all(key, client_id, since=None, until=None):
+    """Cursor-paginate /occupations. Returns the full list of records."""
+    out, cursor, page = [], None, 0
+    while True:
+        page += 1
+        payload = get('/occupations', {
+            'Limit': PAGE_LIMIT,
+            'Cursor': cursor,
+            'Filter.LastUpdatedAfter': since,
+            'Filter.LastUpdatedBefore': until,
+        }, key, client_id)
+        batch = payload.get('data') or []
+        out.extend(batch)
+        total = payload.get('totalCount')
+        print(f'  page {page:>3}: +{len(batch):>3} records  (total so far {len(out)}'
+              + (f' of {total}' if total else '') + ')')
+        cursor = payload.get('nextCursor')
+        if not cursor or not batch:
+            break
+        time.sleep(THROTTLE_S)
+    return out
+
+
+# ---------------- flattening ----------------
+def txt(v):
+    """Fields may arrive as a string or a list of strings; normalise to text."""
+    if v is None:
+        return ''
+    if isinstance(v, list):
+        return ' | '.join(str(x).strip() for x in v if x is not None)
+    return str(v).strip()
+
+
+def pay(rec):
+    """Live API returns 'remuneration' (correct spelling).
+
+    The published OpenAPI spec and docs say 'renumeration' -- the SPEC IS WRONG.
+    Verified against a real response 2026-12-08. Both are accepted in case TEC
+    ever "fixes" the API to match its own spec.
+    """
+    return rec.get('remuneration') or rec.get('renumeration') or {}
+
+
+def as_list(v):
+    """Fields may arrive as a list or a single string; always return a list."""
+    if v is None:
+        return []
+    if isinstance(v, list):
+        return [str(x).strip() for x in v if x is not None and str(x).strip()]
+    t = str(v).strip()
+    return [t] if t else []
+
+
+def flatten(records):
+    occ, groups, tasks, activities = [], [], [], []
+    for r in records:
+        code = r.get('occupationCode', '')
+        er = r.get('entryRequirements') or {}
+        p = pay(r)
+        ra = r.get('registrationAuthority') or {}
+        for i, act in enumerate(as_list(r.get('detailedWorkActivitiesEnglish')), 1):
+            activities.append({'occupation_code': code, 'seq': i, 'activity': act})
+        occ.append({
+            'occupation_code': code,
+            'title_en': txt(r.get('titleEnglish')),
+            'title_mi': txt(r.get('titleMaori')),
+            'title_plural_en': txt(r.get('titlePluralEnglish')),
+            'alt_titles_en': txt(r.get('altJobTitlesEnglish')),
+            'description_en': txt(r.get('descriptionEnglish')),
+            'kaupapa_en': txt(r.get('kaupapaDescriptionEnglish')),
+            'detailed_work_activities_en': txt(r.get('detailedWorkActivitiesEnglish')),
+            'life_on_the_job_en': txt(r.get('lifeOnTheJobEnglish')),
+            'training_duration': txt(r.get('trainingDuration')),
+            'entry_summary_en': txt(er.get('entrySummaryEnglish')),
+            'entry_in_school_en': txt(er.get('entryInSchoolEnglish')),
+            'entry_you_need_en': txt(er.get('entryYouNeedEnglish')),
+            'entry_you_may_need_en': txt(er.get('entryYouMayNeedEnglish')),
+            'has_pay': int(bool(p)),
+            'pay_lower': p.get('payLowerBound', ''),
+            'pay_mid_lower': p.get('payMidLowerBound', ''),
+            'pay_mid_upper': p.get('payMidUpperBound', ''),
+            'pay_upper': p.get('payUpperBound', ''),
+            'registration_authority': txt(ra.get('nameEnglish')),
+            'registration_url': txt(ra.get('websiteUrl')),
+            'last_updated': txt(r.get('lastUpdatedDate')),
+        })
+        for mg in (r.get('minorGroups') or []):
+            minor = mg.get('minorGroup') or {}
+            majors = minor.get('majorGroups') or mg.get('majorGroups') or []
+            if not majors:
+                majors = [{}]
+            for mj in majors:
+                major = mj.get('majorGroup') or {}
+                groups.append({
+                    'occupation_code': code,
+                    'minor_relation': mg.get('minorGroupRelationType', ''),
+                    'minor_code': minor.get('code', ''),
+                    'minor_name_en': txt(minor.get('nameEnglish')),
+                    'major_relation': mj.get('majorGroupRelationType', ''),
+                    'major_code': major.get('code', ''),
+                    'major_name_en': txt(major.get('nameEnglish')),
+                })
+            for t in (minor.get('tasks') or []):
+                tasks.append({
+                    'occupation_code': code,
+                    'minor_code': minor.get('code', ''),
+                    'task': txt(t if not isinstance(t, dict)
+                                else t.get('taskEnglish') or t.get('nameEnglish') or t),
+                })
+    return occ, groups, tasks, activities
+
+
+def write_csv(path, rows, name):
+    if not rows:
+        print(f'  (no rows for {name}, skipped)')
+        return
+    keys = list(rows[0].keys())
+    with open(path, 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, fieldnames=keys, extrasaction='ignore')
+        w.writeheader()
+        w.writerows(rows)
+    print(f'  wrote {name:34} {len(rows):>6} rows')
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('out_dir')
+    ap.add_argument('--since', help='ISO UTC, e.g. 2026-01-01T00:00:00Z (incremental pull)')
+    ap.add_argument('--until', help='ISO UTC')
+    ap.add_argument('--refresh', action='store_true', help='ignore the raw JSON cache')
+    ap.add_argument('--modifier', default='[your name]', help='name for the attribution string')
+    a = ap.parse_args()
+
+    os.makedirs(a.out_dir, exist_ok=True)
+    raw_path = os.path.join(a.out_dir, 'raw_occupations.json')
+
+    if os.path.exists(raw_path) and not a.refresh and not a.since:
+        print(f'Using cached {raw_path} (pass --refresh to re-fetch)')
+        records = json.load(open(raw_path, encoding='utf-8'))
+    else:
+        key, client_id = creds()
+        print('Fetching from Tahatu Occupations API...')
+        records = fetch_all(key, client_id, a.since, a.until)
+        with open(raw_path, 'w', encoding='utf-8') as f:
+            json.dump(records, f, ensure_ascii=False, indent=1)
+        print(f'  cached raw JSON -> {raw_path}')
+
+    print(f'\n{len(records)} occupation records. Flattening...')
+    occ, groups, tasks, activities = flatten(records)
+    write_csv(os.path.join(a.out_dir, 'dim_tahatu_occupation.csv'), occ, 'dim_tahatu_occupation.csv')
+    write_csv(os.path.join(a.out_dir, 'bridge_occupation_group.csv'), groups, 'bridge_occupation_group.csv')
+    write_csv(os.path.join(a.out_dir, 'fact_occupation_task.csv'), tasks, 'fact_occupation_task.csv')
+    write_csv(os.path.join(a.out_dir, 'fact_occupation_activity.csv'), activities,
+              'fact_occupation_activity.csv')
+
+    write_attribution(a.out_dir, a.modifier)
+
+    # ---- what we most need to know: is there any ANZSCO hook? ----
+    print('\n--- schema reconnaissance (paste this back, it contains no credentials) ---')
+    if records:
+        all_keys = sorted({k for r in records for k in r.keys()})
+        print('top-level keys:', all_keys)
+        HOOKS = ('anzsco', 'nol', 'onet', 'soc', 'isco', 'classification', 'occupationgroup')
+        anz = [k for k in all_keys if any(h in k.lower() for h in HOOKS)]
+        print('classification-code-looking keys:', anz or 'NONE FOUND')
+        # also look one level down, inside nested objects
+        nested = set()
+        for r in records[:50]:
+            for k, v in r.items():
+                if isinstance(v, dict):
+                    nested |= {f'{k}.{kk}' for kk in v
+                               if any(h in kk.lower() for h in HOOKS)}
+        print('nested classification-code-looking keys:', sorted(nested) or 'NONE FOUND')
+        majors = sorted({(g['major_code'], g['major_name_en']) for g in groups if g['major_code']})
+        print(f'major groups ({len(majors)}):')
+        for c, n in majors:
+            print(f'   {c:>5}  {n}')
+        pays = [o for o in occ if o['pay_lower'] not in ('', None)]
+        print(f'pay data present on {len(pays)}/{len(occ)} occupations')
+        dwa = [o for o in occ if o['detailed_work_activities_en']]
+        print(f'detailed work activities present on {len(dwa)}/{len(occ)} occupations')
+        print(f'activity rows: {len(activities)}  '
+              f'(avg {len(activities)/max(len(dwa),1):.1f} per occupation with activities)')
+        print(f'pay object key seen: '
+              f'{sorted({k for r in records for k in r if "numerat" in k or "munerat" in k})}')
+        print('sample record (one, English fields only):')
+        s = occ[0]
+        for k in ('occupation_code', 'title_en', 'training_duration', 'pay_lower', 'pay_upper'):
+            print(f'   {k} = {s.get(k)!r}')
+        print(f'   detailed_work_activities_en[:200] = {s.get("detailed_work_activities_en", "")[:200]!r}')
+    print('--- end reconnaissance ---')
+
+
+if __name__ == '__main__':
+    main()

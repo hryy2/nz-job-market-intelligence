@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""
+NZ Job Market Intelligence -- ETL for MBIE Jobs Online public data.
+
+Usage:
+    python3 -I etl_jobs_online.py <data_dir> <out_dir>
+
+Reads three MBIE Jobs Online releases (the 4th source file, the
+"vacancies by skills" xlsx, is provably redundant -- see README) and emits
+tidy long-format tables plus a data dictionary.
+"""
+import csv, json, sys, os, datetime, collections
+
+# ---------- dimension vocabularies (from MBIE Jobs Online) ----------
+REGIONS_10 = {
+    'Auckland', 'Bay of Plenty', 'Canterbury', 'Gisborne/Hawkes Bay',
+    'Manawatu-Whanganui/Taranaki', 'Northland', 'Otago/Southland',
+    'Tasman/Nelson/Marlborough/West Coast', 'Waikato', 'Wellington',
+}
+REGIONS_5 = {'Auckland', 'Wellington', 'North Island Other', 'Canterbury', 'South Island Other'}
+INDUSTRIES = {
+    'Business services', 'Construction', 'Education', 'Health care', 'Hospitality',
+    'IT', 'Manufacturing', 'Primary', 'Sales', 'Other',
+}
+OCCUPATIONS = {
+    'Managers', 'Professionals', 'Technicians and Trades Workers',
+    'Community and Personal Service Workers', 'Clerical and Administrative Workers',
+    'Sales Workers', 'Machinery Operators and Drivers', 'Labourers',
+}
+SKILL_LEVELS = {'Highly-Skilled', 'Skilled', 'Semi-Skilled', 'Low-Skilled', 'Unskilled'}
+COMPOSITES = {'SkilledIndex', 'UnskilledIndex', 'TotalsIndex', 'TOTALS'}
+
+SKILL_ORDER = ['Highly-Skilled', 'Skilled', 'Semi-Skilled', 'Low-Skilled', 'Unskilled']
+
+REGION_CODE = {
+    'Auckland': 'AKL', 'Bay of Plenty': 'BOP', 'Canterbury': 'CAN',
+    'Gisborne/Hawkes Bay': 'GIS', 'Manawatu-Whanganui/Taranaki': 'MWT',
+    'Northland': 'NTL', 'Otago/Southland': 'OTG',
+    'Tasman/Nelson/Marlborough/West Coast': 'TNM', 'Waikato': 'WKO', 'Wellington': 'WGN',
+}
+REGION_ISLAND = {
+    'Auckland': 'North', 'Bay of Plenty': 'North', 'Gisborne/Hawkes Bay': 'North',
+    'Manawatu-Whanganui/Taranaki': 'North', 'Northland': 'North', 'Waikato': 'North',
+    'Wellington': 'North', 'Canterbury': 'South', 'Otago/Southland': 'South',
+    'Tasman/Nelson/Marlborough/West Coast': 'South',
+}
+ANZSCO_MAJOR = {
+    '1': 'Managers', '2': 'Professionals', '3': 'Technicians and Trades Workers',
+    '4': 'Community and Personal Service Workers', '5': 'Clerical and Administrative Workers',
+    '6': 'Sales Workers', '7': 'Machinery Operators and Drivers', '8': 'Labourers',
+}
+
+
+def classify(value, region_set):
+    if value in region_set:        return 'region'
+    if value in INDUSTRIES:        return 'industry'
+    if value in OCCUPATIONS:       return 'occupation_group'
+    if value in SKILL_LEVELS:      return 'skill_level'
+    if value in COMPOSITES:        return 'composite'
+    return 'unknown'
+
+
+def parse_dmy(s):
+    """MBIE writes d/mm/yyyy; the day is always 1 and marks the period START."""
+    d, m, y = s.strip().split('/')
+    return datetime.date(int(y), int(m), int(d))
+
+
+def quarter_label(d):
+    return f'{d.year}Q{(d.month - 1) // 3 + 1}'
+
+
+def read_csv(path):
+    with open(path, newline='', encoding='utf-8-sig') as f:
+        return list(csv.DictReader(f))
+
+
+def write_csv(path, fieldnames, rows):
+    with open(path, 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames)
+        w.writeheader()
+        w.writerows(rows)
+    print(f'  wrote {os.path.basename(path):42} {len(rows):>7} rows')
+    return len(rows)
+
+
+# ------------------------------------------------------------------ #
+def build_quarterly(path):
+    """Consolidated quarterly index: KEYA x KEYBB long table.
+
+    AVI_SUM is an INDEX, independently rebased so that the quarter ending
+    Dec 2010 == 100 for every single series. Verified against the monthly
+    file: each quarterly value is the 3-month mean of the monthly series,
+    rebased on the Oct-Dec 2010 mean.
+    """
+    rows = read_csv(path)
+    out, unknown = [], collections.Counter()
+    for r in rows:
+        d = parse_dmy(r['ACTUAL_DATE'])
+        keya, keybb = r['KEYA'].strip(), r['KEYBB'].strip()
+        dim_type = classify(keybb, REGIONS_10)
+        if dim_type == 'unknown':
+            unknown[keybb] += 1
+            continue
+        # KEYA is the geographic scope; 'Totals' means national.
+        if keya == 'Totals':
+            scope, scope_code = 'National', 'NZ'
+        else:
+            scope, scope_code = keya, REGION_CODE.get(keya, '')
+        out.append({
+            'period_start': d.isoformat(),
+            'quarter': quarter_label(d),
+            'scope': scope,
+            'scope_code': scope_code,
+            'dim_type': dim_type,
+            'dim_value': keybb,
+            'index_value': float(r['AVI_SUM']),
+        })
+    if unknown:
+        print('  !! unclassified KEYBB values:', dict(unknown))
+
+    # year-on-year % change = 4 quarters back, within each series
+    series = collections.defaultdict(dict)
+    for r in out:
+        series[(r['scope'], r['dim_type'], r['dim_value'])][r['period_start']] = r['index_value']
+    for r in out:
+        s = series[(r['scope'], r['dim_type'], r['dim_value'])]
+        d = datetime.date.fromisoformat(r['period_start'])
+        prev = datetime.date(d.year - 1, d.month, 1).isoformat()
+        base = s.get(prev)
+        r['yoy_pct'] = round((r['index_value'] / base - 1) * 100, 1) if base else ''
+    out.sort(key=lambda r: (r['scope'], r['dim_type'], r['dim_value'], r['period_start']))
+    return out
+
+
+def build_monthly(path):
+    """Monthly national series, wide -> long. Base: May 2007 == 100.
+
+    Note the monthly release uses only 5 broad regions, not the 10 of the
+    quarterly release. ANNUAL_CHANGE is a percentage, not an index, so it
+    is split into its own table.
+    """
+    rows = read_csv(path)
+    header = [h for h in rows[0].keys() if h != 'ACTUAL_DATE']
+    index_rows, change_rows, unknown = [], [], collections.Counter()
+    for r in rows:
+        d = parse_dmy(r['ACTUAL_DATE'])
+        for col in header:
+            raw = (r[col] or '').strip()
+            if raw == '':
+                continue
+            val = float(raw)
+            if col == 'ANNUAL_CHANGE':
+                change_rows.append({'period_start': d.isoformat(), 'annual_pct_change': val})
+                continue
+            dim_type = classify(col, REGIONS_5)
+            if dim_type == 'unknown':
+                unknown[col] += 1
+                continue
+            index_rows.append({
+                'period_start': d.isoformat(),
+                'dim_type': dim_type,
+                'dim_value': 'All vacancies' if col == 'TOTALS' else col,
+                'index_value': val,
+            })
+    if unknown:
+        print('  !! unclassified monthly columns:', dict(unknown))
+    index_rows.sort(key=lambda r: (r['dim_type'], r['dim_value'], r['period_start']))
+    change_rows.sort(key=lambda r: r['period_start'])
+    return index_rows, change_rows
+
+
+def build_occupational(path):
+    """ANZSCO 4-digit annual % change, plus an occupation dimension table.
+
+    Coverage varies by quarter (MBIE suppresses occupations with too few
+    ads), so an occupation missing from a quarter means SUPPRESSED, not zero.
+    """
+    rows = read_csv(path)
+    facts, titles = [], {}
+    for r in rows:
+        d = parse_dmy(r['ACTUAL_DATE'])
+        code = r['ANZSCO_CODE'].strip()
+        titles[code] = r['ANZSCO_TITLE'].strip()
+        facts.append({
+            'period_start': d.isoformat(),
+            'quarter': quarter_label(d),
+            'anzsco_code': code,
+            'annual_pct_change': float(r['ANNUAL_PERCENTAGE_CHANGE']),
+        })
+    dim = [{
+        'anzsco_code': c,
+        'anzsco_title': t,
+        'major_group_code': c[0],
+        'major_group_name': ANZSCO_MAJOR.get(c[0], ''),
+    } for c, t in sorted(titles.items())]
+
+    # how many quarters each occupation actually appears in -> reliability flag
+    seen = collections.Counter(f['anzsco_code'] for f in facts)
+    n_q = len({f['period_start'] for f in facts})
+    for row in dim:
+        row['quarters_present'] = seen[row['anzsco_code']]
+        row['coverage_pct'] = round(seen[row['anzsco_code']] / n_q * 100, 1)
+    facts.sort(key=lambda r: (r['anzsco_code'], r['period_start']))
+    return facts, dim, n_q
+
+
+def build_dims():
+    regions = [{
+        'region': r, 'region_code': REGION_CODE[r], 'island': REGION_ISLAND[r],
+    } for r in sorted(REGIONS_10)]
+    skills = [{'skill_level': s, 'rank': i + 1} for i, s in enumerate(SKILL_ORDER)]
+    return regions, skills
+
+
+# ------------------------------------------------------------------ #
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    data_dir, out_dir = sys.argv[1], sys.argv[2]
+    os.makedirs(out_dir, exist_ok=True)
+    p = lambda name: os.path.join(data_dir, name)
+    o = lambda name: os.path.join(out_dir, name)
+    counts = {}
+
+    print('[1/4] consolidated quarterly index')
+    q = build_quarterly(p('consolidated_quarterly.csv'))
+    counts['fact_vacancy_index_quarterly'] = write_csv(
+        o('fact_vacancy_index_quarterly.csv'),
+        ['period_start', 'quarter', 'scope', 'scope_code', 'dim_type', 'dim_value',
+         'index_value', 'yoy_pct'], q)
+
+    print('[2/4] monthly national series')
+    mi, mc = build_monthly(p('monthly_series.csv'))
+    counts['fact_vacancy_index_monthly'] = write_csv(
+        o('fact_vacancy_index_monthly.csv'),
+        ['period_start', 'dim_type', 'dim_value', 'index_value'], mi)
+    counts['fact_national_annual_change_monthly'] = write_csv(
+        o('fact_national_annual_change_monthly.csv'),
+        ['period_start', 'annual_pct_change'], mc)
+
+    print('[3/4] detailed occupational data')
+    of, od, n_q = build_occupational(p('detailed_occupational.csv'))
+    counts['fact_occupation_annual_change'] = write_csv(
+        o('fact_occupation_annual_change.csv'),
+        ['period_start', 'quarter', 'anzsco_code', 'annual_pct_change'], of)
+    counts['dim_occupation'] = write_csv(
+        o('dim_occupation.csv'),
+        ['anzsco_code', 'anzsco_title', 'major_group_code', 'major_group_name',
+         'quarters_present', 'coverage_pct'], od)
+
+    print('[4/4] dimension tables')
+    regions, skills = build_dims()
+    counts['dim_region'] = write_csv(o('dim_region.csv'),
+                                     ['region', 'region_code', 'island'], regions)
+    counts['dim_skill_level'] = write_csv(o('dim_skill_level.csv'),
+                                          ['skill_level', 'rank'], skills)
+
+    # ---------- data dictionary / caveats ----------
+    qd = sorted({r['period_start'] for r in q})
+    md = sorted({r['period_start'] for r in mi})
+    meta = {
+        'generated_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+        'source': 'MBIE Jobs Online (public release), New Zealand',
+        'row_counts': counts,
+        'tables': {
+            'fact_vacancy_index_quarterly': {
+                'grain': 'period_start x scope x dim_type x dim_value',
+                'measure': 'index_value',
+                'base_period': '2010-12-01 quarter = 100, rebased INDEPENDENTLY per series',
+                'period_range': [qd[0], qd[-1]],
+                'scope': 'National + 10 regions',
+                'note': 'period_start is the first month of the 3-month window; '
+                        '2026-06-01 means the Apr-Jun 2026 quarter.',
+            },
+            'fact_vacancy_index_monthly': {
+                'grain': 'period_start x dim_type x dim_value',
+                'measure': 'index_value',
+                'base_period': '2007-05-01 = 100',
+                'period_range': [md[0], md[-1]],
+                'scope': 'National only; regions collapsed to 5 broad areas',
+                'note': 'Strongly seasonal -- June peaks, December troughs. '
+                        'Compare year-on-year, never month-on-month.',
+            },
+            'fact_occupation_annual_change': {
+                'grain': 'period_start x anzsco_code',
+                'measure': 'annual_pct_change (percent, already a change)',
+                'note': f'Coverage varies by quarter across {n_q} quarters; an absent '
+                        'occupation is SUPPRESSED (too few ads), not zero demand. '
+                        'Use dim_occupation.coverage_pct to filter thin series.',
+            },
+        },
+        'critical_caveats': [
+            'Every measure is an INDEX or a PERCENTAGE CHANGE. There are no absolute '
+            'vacancy counts anywhere in the public Jobs Online release.',
+            'Because each series is rebased to 100 independently, levels are NOT '
+            'comparable across series. "Auckland IT = 52" and "Northland IT = 52" do '
+            'not mean equal vacancy numbers. Never compute shares or rank regions by level.',
+            'Valid comparisons: change over time within one series, and growth rates '
+            'between series.',
+            'Jobs Online counts online job ADVERTISEMENTS, not vacancies or hires. '
+            'Long-run growth partly reflects the shift of advertising onto the internet.',
+            'SkilledIndex / UnskilledIndex are MBIE composite headline indices and are '
+            'not the sum of the five skill_level series.',
+        ],
+        'redundant_source': {
+            'file': 'jobsonlinevacanciesbyskillsunadjustedquarterlyjune2026.xlsx',
+            'finding': 'All 3,150 data cells (63 quarters x 10 regions x 5 skill levels) '
+                       'match fact_vacancy_index_quarterly exactly; the other 5 sheets are '
+                       'chartsheets with no data. Excluded from the pipeline.',
+        },
+    }
+    with open(o('metadata.json'), 'w', encoding='utf-8') as f:
+        json.dump(meta, f, indent=2, ensure_ascii=False)
+    print(f'  wrote {"metadata.json":42}')
+    print('\nDone. Quarterly range', qd[0], '->', qd[-1], '| Monthly range', md[0], '->', md[-1])
+
+
+if __name__ == '__main__':
+    main()

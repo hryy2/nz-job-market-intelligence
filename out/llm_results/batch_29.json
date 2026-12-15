@@ -1,0 +1,16 @@
+[
+  {"occupation_code": "T00134", "anzsco_code": "2324", "confidence": "high", "reason": "web designers are in 2324"},
+  {"occupation_code": "T00133", "anzsco_code": "2612", "confidence": "high", "reason": "web developers are in 2612"},
+  {"occupation_code": "T00886", "anzsco_code": "3223", "confidence": "high", "reason": "welding trade"},
+  {"occupation_code": "T01020", "anzsco_code": "3992", "confidence": "high", "reason": "gas and petroleum operators are in 3992"},
+  {"occupation_code": "T00652", "anzsco_code": "6113", "confidence": "high", "reason": "wholesale sales representatives are in 6113"},
+  {"occupation_code": "T00070", "anzsco_code": "NONE", "absent_code": "6392", "confidence": "medium", "reason": "retail buyers are 6392, not published"},
+  {"occupation_code": "T00194", "anzsco_code": "2335", "confidence": "medium", "reason": "turbine design is mechanical engineering; 2333 arguable"},
+  {"occupation_code": "T00840", "anzsco_code": "3999", "confidence": "low", "reason": "mixed electrical and mechanical maintenance; no clear group"},
+  {"occupation_code": "T00335", "anzsco_code": "NONE", "absent_code": "2342", "confidence": "high", "reason": "wine makers are 2342, not published"},
+  {"occupation_code": "T00915", "anzsco_code": "7113", "confidence": "high", "reason": "sawmilling operators are in 7113"},
+  {"occupation_code": "T00916", "anzsco_code": "NONE", "absent_code": "3942", "confidence": "medium", "reason": "wood machinists are 3942, not published"},
+  {"occupation_code": "T00719", "anzsco_code": "3999", "confidence": "medium", "reason": "wool classers sit in miscellaneous trades"},
+  {"occupation_code": "T01069", "anzsco_code": "4117", "confidence": "high", "reason": "youth workers are in 4117"},
+  {"occupation_code": "T00220", "anzsco_code": "NONE", "absent_code": "2345", "confidence": "high", "reason": "zoologists are 2345 Life Scientists, not published"}
+]

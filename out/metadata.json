@@ -1,0 +1,53 @@
+{
+  "generated_utc": "2026-11-19T02:19:32+00:00",
+  "source": "MBIE Jobs Online (public release), New Zealand",
+  "row_counts": {
+    "fact_vacancy_index_quarterly": 18018,
+    "fact_vacancy_index_monthly": 7161,
+    "fact_national_annual_change_monthly": 231,
+    "fact_occupation_annual_change": 11507,
+    "dim_occupation": 250,
+    "dim_region": 10,
+    "dim_skill_level": 5
+  },
+  "tables": {
+    "fact_vacancy_index_quarterly": {
+      "grain": "period_start x scope x dim_type x dim_value",
+      "measure": "index_value",
+      "base_period": "2010-12-01 quarter = 100, rebased INDEPENDENTLY per series",
+      "period_range": [
+        "2010-12-01",
+        "2026-06-01"
+      ],
+      "scope": "National + 10 regions",
+      "note": "period_start is the first month of the 3-month window; 2026-06-01 means the Apr-Jun 2026 quarter."
+    },
+    "fact_vacancy_index_monthly": {
+      "grain": "period_start x dim_type x dim_value",
+      "measure": "index_value",
+      "base_period": "2007-05-01 = 100",
+      "period_range": [
+        "2007-05-01",
+        "2026-07-01"
+      ],
+      "scope": "National only; regions collapsed to 5 broad areas",
+      "note": "Strongly seasonal -- June peaks, December troughs. Compare year-on-year, never month-on-month."
+    },
+    "fact_occupation_annual_change": {
+      "grain": "period_start x anzsco_code",
+      "measure": "annual_pct_change (percent, already a change)",
+      "note": "Coverage varies by quarter across 59 quarters; an absent occupation is SUPPRESSED (too few ads), not zero demand. Use dim_occupation.coverage_pct to filter thin series."
+    }
+  },
+  "critical_caveats": [
+    "Every measure is an INDEX or a PERCENTAGE CHANGE. There are no absolute vacancy counts anywhere in the public Jobs Online release.",
+    "Because each series is rebased to 100 independently, levels are NOT comparable across series. \"Auckland IT = 52\" and \"Northland IT = 52\" do not mean equal vacancy numbers. Never compute shares or rank regions by level.",
+    "Valid comparisons: change over time within one series, and growth rates between series.",
+    "Jobs Online counts online job ADVERTISEMENTS, not vacancies or hires. Long-run growth partly reflects the shift of advertising onto the internet.",
+    "SkilledIndex / UnskilledIndex are MBIE composite headline indices and are not the sum of the five skill_level series."
+  ],
+  "redundant_source": {
+    "file": "jobsonlinevacanciesbyskillsunadjustedquarterlyjune2026.xlsx",
+    "finding": "All 3,150 data cells (63 quarters x 10 regions x 5 skill levels) match fact_vacancy_index_quarterly exactly; the other 5 sheets are chartsheets with no data. Excluded from the pipeline."
+  }
+}
