@@ -246,6 +246,19 @@ def main(root):
         if t and split_list(t["detailed_work_activities_en"]) != acts_by.get(c, []):
             errors.append(f"{c}: fact_occupation_activity disagrees with dim_tahatu_occupation")
 
+    # bridge_occupation_group.csv is one row per occupation x minor x MAJOR group:
+    # a minor group filed under two majors has two rows. Anything shown per minor
+    # group (tasks) must collapse those rows first. They may be collapsed only if
+    # they agree on everything that is per minor group; otherwise stop, never pick.
+    minors_by = defaultdict(dict)       # occupation -> minor_code -> per-minor fields
+    for b in bridge:
+        per_minor = {"minor_code": b["minor_code"], "minor_name": b["minor_name_en"],
+                     "relation": b["minor_relation"]}
+        seen = minors_by[b["occupation_code"]].setdefault(b["minor_code"], per_minor)
+        if seen != per_minor:
+            errors.append(f"{b['occupation_code']}: minor group {b['minor_code']} has conflicting "
+                          f"bridge rows {seen} vs {per_minor}; not collapsing")
+
     # ---------------- MBIE: data_as_of per table, family assertions ----------------
     ends = {
         "fact_vacancy_index_quarterly": max(r["period_start"] for r in q_index),
@@ -392,9 +405,10 @@ def main(root):
                 "description": text_or_none(t["description_en"]),
                 "activities": acts_by.get(c, []),
                 "life_on_the_job": split_list(t["life_on_the_job_en"]),
-                "tasks": [{"minor_code": b["minor_code"], "minor_name": b["minor_name_en"],
-                           "relation": b["minor_relation"],
-                           "tasks": tasks_by[c].get(b["minor_code"], [])} for b in groups],
+                # one block per minor group (minors_by), not per bridge row
+                "tasks": [{**m, "tasks": tasks_by[c].get(m["minor_code"], [])}
+                          for m in sorted(minors_by.get(c, {}).values(),
+                                          key=lambda m: (m["relation"] != "Primary", m["minor_code"]))],
             },
             "entry": {
                 "_source": "dim_tahatu_occupation.csv: entry_*, training_duration, registration_*",
@@ -426,7 +440,7 @@ def main(root):
             "last_updated": t["last_updated"],
         }
         primary_majors = []
-        for b in groups:
+        for b in groups:                # major-group grain: bridge rows, deduped by major code
             if b["major_relation"] == "Primary" and b["major_code"] not in [m["code"] for m in primary_majors]:
                 primary_majors.append({"code": b["major_code"], "name": b["major_name_en"]})
         listing.append({
@@ -500,6 +514,10 @@ def main(root):
     if leaks:
         sys.exit("build_data: meta.json would publish internal to-dos at "
                  + ", ".join(leaks) + "; nothing written.")
+    repeated = [c for c, d in details.items()
+                if len({t["minor_code"] for t in d["what"]["tasks"]}) != len(d["what"]["tasks"])]
+    if repeated:
+        sys.exit(f"build_data: what.tasks repeats a minor group in {repeated[:10]}; nothing written.")
 
     # ---------------- write (temp dir, then swap) ----------------
     build = os.path.join(root, "build")

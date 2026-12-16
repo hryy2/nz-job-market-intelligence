@@ -219,10 +219,8 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
             </>
           )}
 
-          {/* A minor group can appear twice when Tahatū files it under two major groups
-              (K00001: 157); its tasks are the same, so show it once. */}
-          {what.tasks.filter((t, i, all) => t.tasks.length > 0 && all.findIndex((u) => u.minor_code === t.minor_code) === i).map((t, ti) => (
-            <div key={`${t.minor_code}-${ti}`}>
+          {what.tasks.filter((t) => t.tasks.length > 0).map((t) => (
+            <div key={t.minor_code}>
               <h3 className="h3-sub">
                 Tasks in the Tahatū group “{t.minor_name}”{t.relation !== 'Primary' ? ` (${t.relation.toLowerCase()})` : ''}
               </h3>

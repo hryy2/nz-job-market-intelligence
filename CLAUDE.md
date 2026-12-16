@@ -371,8 +371,13 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
    `meta.json` 自身没查 —— 加一条「`meta.json` 任何字段值不得包含 TODO」，并实测它会失败
 
 **之后：**
-3. 修 `build_data.py` 的 K00001 重复：minor code 157 在 `bridge_occupation_group.csv` 里挂在两个 Tahatū 大类（19、15）下，
-   `what.tasks` 写了两遍。在数据层去重；修好后删掉 `web/src/pages/CareerProfilePage.tsx` 里渲染时去重的临时绕法
+3. ~~`what.tasks` 重复~~ **已完成（2026-12-16）**。原先记成「K00001 一条」是错的：
+   实际 **183 个职业、211 个任务块**重复（2026-06 那一期数据构建时数的）。
+   来源是 `build_data.py` 的连接，不是 Tahatū，也不是 ingest：原始响应里同一职业的次要组从不重复，
+   但有 193 条次要组关系挂了不止一个大类；`bridge_occupation_group.csv` 按「职业 × 次要组 × 大类」一行，
+   是忠实记录，`build_data.py` 却按 bridge 行生成任务块。现在先按次要组合并（合并的行在名称、`relation` 上
+   不一致即报错停下，实测会触发），并断言每个职业的 `minor_code` 不重复；前端的临时去重已删。
+   读 bridge 的只有 `build_data.py` 两处：`what.tasks`（已修）和 `tahatu_groups`（大类粒度、按大类码去重，没问题）
 4. `occupations.json` 补字段供 Browse 排序：薪资区间、培训时长、最新一期同比。同比受硬约束一限制，只能是变化率，
    不能是指数水平或职位数量；`unit_unpublished` 等没有最新一期本职业数字的，不要拿大类数字顶上去冒充本职业。
    现在 Browse 只能显示「有无薪资 / 需求模式 / 映射档」
