@@ -1,4 +1,6 @@
-ATTRIBUTION — NZ Job Market Intelligence
+ATTRIBUTION — NZ Job Market Intelligence (internal record)
+The site shows attribution_public.txt, not this file. This file adds the notes
+below each heading; everything else is identical to the public file.
 Wording checked against https://tahatu.govt.nz/our-data and
 https://tahatu.govt.nz/using-our-content on 2026-12-15.
 The TEC paragraph is the fixed wording from the Tahatū API Agreement (Schedule 1)
@@ -7,19 +9,19 @@ and must not be altered. (The website's general-reuse version differs slightly:
 
 == Tertiary Education Commission (Tahatū) ==
 This data is sourced from the Tertiary Education Commission through the Tahatū Career Navigator website (www.tahatu.govt.nz) and used under the CC BY 4.0 licence. All or some of the information has been modified by NZ Job Market Intelligence. TEC has not approved, endorsed or tested these modifications. TEC will not be held accountable for any errors within this data.
-Modifications made in this project: Tahatū content (titles, descriptions,
-work activities, tasks) has been truncated and restructured into tables and
-LLM prompts, and mapped to ANZSCO codes.
+Modifications made in this project: Tahatū content (titles, descriptions, work activities, tasks) has been truncated and restructured into tables and LLM prompts, and mapped to ANZSCO codes.
 
 == O*NET ==
 This project includes information from O*NET OnLine by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was first modified by the Tertiary Education Commission for Tahatū, and has been further modified (truncated and restructured) by NZ Job Market Intelligence. USDOL/ETA has not approved, endorsed, or tested these modifications.
 
 == ANZSCO (ABS / Stats NZ) ==
 TODO: confirm the exact licence and required notice for the 2013 ANZSCO v1.2
-release against an ABS or Stats NZ source. Source and copyright below are from
-this project's records (CROSSWALK_FIX_SPEC.md section 1). ABS and Stats NZ are
-acknowledged as the source.
-This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. Structure (anzsco_v12_occupations.csv, anzsco_v12_unit_groups.csv): not downloaded from the ABS website directly; taken from the open-source nzherald/ANZSCO data package, which bundles the original ABS release file "1220.0 ANZSCO Version 1.2 Structure v3.xls" and a CSV derived from it (provenance and verification: CROSSWALK_FIX_SPEC.md section 1). Title index (anzsco_v12_index.csv): extracted from the ABS release file "12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and Specialisations v3.xls", downloaded from the ABS 1220.0 Version 1.2 page; the original file is not redistributed in this repository. The classification content has not been modified; anzsco_v12_unit_groups.csv is an extraction to one row per unit group, with lower-cased column names and an added in_mbie_menu flag, and anzsco_v12_index.csv separates the index markers (P/A/S/N, Aus/NZ) into their own columns.
+release against an ABS or Stats NZ source. Until then the public text names
+source and copyright and claims no licence. Source and copyright are from
+this project's records (CROSSWALK_FIX_SPEC.md section 1).
+Provenance: Structure (anzsco_v12_occupations.csv, anzsco_v12_unit_groups.csv): not downloaded from the ABS website directly; taken from the open-source nzherald/ANZSCO data package, which bundles the original ABS release file "1220.0 ANZSCO Version 1.2 Structure v3.xls" and a CSV derived from it (provenance and verification: CROSSWALK_FIX_SPEC.md section 1). Title index (anzsco_v12_index.csv): extracted from the ABS release file "12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and Specialisations v3.xls", downloaded from the ABS 1220.0 Version 1.2 page; the original file is not redistributed in this repository. anzsco_v12_unit_groups.csv is an extraction to one row per unit group, with lower-cased column names and an added in_mbie_menu flag, and anzsco_v12_index.csv separates the index markers (P/A/S/N, Aus/NZ) into their own columns.
+
+This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the source. The classification content has not been modified.
 
 == Stats NZ / IDI / Inland Revenue (Tahatū pay data) ==
 Adapted from the Disclaimers on https://tahatu.govt.nz/our-data (checked
@@ -45,7 +47,6 @@ Integrated Data Infrastructure: This project includes Stats NZ data from the Int
 Inland Revenue tax data: Some of the pay information in this project is based in part on tax data supplied by Inland Revenue to Stats NZ under the Tax Administration Act 1994 for statistical purposes. Any discussion of data limitations or weaknesses is in the context of using the IDI for statistical purposes and is not related to the data's ability to support Inland Revenue's core operational requirements.
 
 == Ministry of Business, Innovation and Employment ==
-Job vacancy index data: Jobs Online, Ministry of Business, Innovation and
-Employment (MBIE).
+Job vacancy index data: Jobs Online, Ministry of Business, Innovation and Employment (MBIE).
 
 This project is not affiliated with, approved by, or endorsed by TEC, USDOL/ETA, ABS, Stats NZ or MBIE.

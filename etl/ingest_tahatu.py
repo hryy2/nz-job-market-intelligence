@@ -14,7 +14,7 @@ reused unless --refresh is passed, and --since does an incremental pull.
 
 Per the TEC API Agreement the app must not re-expose this API or its content
 except under the licence, so this ingests into your OWN store. Keep the
-attribution string in ATTRIBUTION wherever the data is displayed.
+attribution (out/attribution_public.txt, from write_attribution) wherever the data is displayed.
 """
 import argparse, csv, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
@@ -45,11 +45,17 @@ ONET_ATTRIBUTION = (
 
 # anzsco_v12_occupations.csv / anzsco_v12_unit_groups.csv (repo root).
 # Provenance and the checks that justify trusting them: CROSSWALK_FIX_SPEC.md §1.
+# Public part: source, copyright, acknowledgement. No licence is claimed until
+# it is confirmed (see the TODO in ATTRIBUTION_FILE).
 ANZSCO_ATTRIBUTION = (
     'This project uses the Australian and New Zealand Standard Classification of '
     'Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau '
     'of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / '
-    '© Crown Copyright New Zealand 2013. '
+    '© Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the '
+    'source. The classification content has not been modified.'
+)
+# Internal record: where the files came from and what was done to them.
+ANZSCO_PROVENANCE = (
     'Structure (anzsco_v12_occupations.csv, anzsco_v12_unit_groups.csv): not '
     'downloaded from the ABS website directly; taken from the open-source '
     'nzherald/ANZSCO data package, which bundles the original ABS release file '
@@ -59,7 +65,7 @@ ANZSCO_ATTRIBUTION = (
     '"12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and '
     'Specialisations v3.xls", downloaded from the ABS 1220.0 Version 1.2 page; the '
     'original file is not redistributed in this repository. '
-    'The classification content has not been modified; anzsco_v12_unit_groups.csv '
+    'anzsco_v12_unit_groups.csv '
     'is an extraction to one row per unit group, with lower-cased column names and '
     'an added in_mbie_menu flag, and anzsco_v12_index.csv separates the index '
     'markers (P/A/S/N, Aus/NZ) into their own columns.'
@@ -108,56 +114,83 @@ Adapted from the Disclaimers on https://tahatu.govt.nz/our-data (checked
 - "Some of the content on this website" -> "Some of the pay information in this
   project"."""
 
-# The whole file is generated here so a re-run can never silently shrink it
-# back to the TEC paragraph alone.
-ATTRIBUTION_FILE = """\
-ATTRIBUTION — NZ Job Market Intelligence
+PROJECT_NAME = 'NZ Job Market Intelligence'   # the one name: attribution, site title, READMEs
+
+TEC_MODIFICATIONS = (
+    'Modifications made in this project: Tahatū content (titles, descriptions, '
+    'work activities, tasks) has been truncated and restructured into tables and '
+    'LLM prompts, and mapped to ANZSCO codes.'
+)
+MBIE_SOURCE = 'Job vacancy index data: Jobs Online, Ministry of Business, Innovation and Employment (MBIE).'
+NOT_AFFILIATED = ('This project is not affiliated with, approved by, or endorsed by TEC, '
+                  'USDOL/ETA, ABS, Stats NZ or MBIE.')
+
+# Two files, built from the same section strings so they cannot drift apart:
+#   attribution_public.txt  what the site shows (build_data.py reads only this)
+#   ATTRIBUTION.txt         the internal record: the public sections plus the
+#                           notes on how the wording was checked and adapted
+# The whole of both is generated here so a re-run can never silently shrink
+# either back to the TEC paragraph alone. To change wording, change this file.
+SECTIONS = [  # (heading, key)
+    ('Tertiary Education Commission (Tahatū)', 'tec'),
+    ('O*NET', 'onet'),
+    ('ANZSCO (ABS / Stats NZ)', 'anzsco'),
+    ('Stats NZ / IDI / Inland Revenue (Tahatū pay data)', 'statsnz'),
+    ('Ministry of Business, Innovation and Employment', 'mbie'),
+]
+
+INTERNAL_HEADER = """\
+ATTRIBUTION — {project} (internal record)
+The site shows attribution_public.txt, not this file. This file adds the notes
+below each heading; everything else is identical to the public file.
 Wording checked against https://tahatu.govt.nz/our-data and
 https://tahatu.govt.nz/using-our-content on 2026-12-15.
 The TEC paragraph is the fixed wording from the Tahatū API Agreement (Schedule 1)
 and must not be altered. (The website's general-reuse version differs slightly:
 "This content ... errors within this content".)
-
-== Tertiary Education Commission (Tahatū) ==
-{tec}
-Modifications made in this project: Tahatū content (titles, descriptions,
-work activities, tasks) has been truncated and restructured into tables and
-LLM prompts, and mapped to ANZSCO codes.
-
-== O*NET ==
-{onet}
-
-== ANZSCO (ABS / Stats NZ) ==
-TODO: confirm the exact licence and required notice for the 2013 ANZSCO v1.2
-release against an ABS or Stats NZ source. Source and copyright below are from
-this project's records (CROSSWALK_FIX_SPEC.md section 1). ABS and Stats NZ are
-acknowledged as the source.
-{anzsco}
-
-== Stats NZ / IDI / Inland Revenue (Tahatū pay data) ==
-{statsnz_note}
-
-{statsnz}
-
-== Ministry of Business, Innovation and Employment ==
-Job vacancy index data: Jobs Online, Ministry of Business, Innovation and
-Employment (MBIE).
-
-This project is not affiliated with, approved by, or endorsed by TEC, USDOL/ETA, ABS, Stats NZ or MBIE.
 """
 
+INTERNAL_NOTES = {
+    'anzsco': ('TODO: confirm the exact licence and required notice for the 2013 ANZSCO v1.2\n'
+               'release against an ABS or Stats NZ source. Until then the public text names\n'
+               'source and copyright and claims no licence. Source and copyright are from\n'
+               "this project's records (CROSSWALK_FIX_SPEC.md section 1).\n"
+               'Provenance: ' + ANZSCO_PROVENANCE),
+    'statsnz': STATSNZ_ADAPTATIONS,
+}
 
-def write_attribution(out_dir, modifier):
-    if modifier == '[your name]':
-        print('WARNING: ATTRIBUTION.txt written with placeholder "[your name]"; '
-              'pass --modifier', file=sys.stderr)
-    text = ATTRIBUTION_FILE.format(tec=ATTRIBUTION.format(modifier=modifier),
-                                   onet=ONET_ATTRIBUTION.format(modifier=modifier),
-                                   anzsco=ANZSCO_ATTRIBUTION,
-                                   statsnz_note=STATSNZ_ADAPTATIONS,
-                                   statsnz=STATSNZ_ATTRIBUTION.format(modifier=modifier))
-    with open(os.path.join(out_dir, 'ATTRIBUTION.txt'), 'w', encoding='utf-8') as f:
-        f.write(text)
+# Strings that belong to the internal record only; their presence in the
+# public file means a note leaked.
+INTERNAL_MARKERS = ('TODO', 'Wording checked', 'Changes:', 'must not be altered',
+                    'CROSSWALK_FIX_SPEC', '.csv', '.xls', 'internal record')
+
+
+def write_attribution(out_dir, modifier=PROJECT_NAME):
+    if modifier != PROJECT_NAME:
+        print(f'WARNING: attribution written with modifier {modifier!r}, '
+              f'not the project name {PROJECT_NAME!r}', file=sys.stderr)
+    body = {
+        'tec': ATTRIBUTION.format(modifier=modifier) + '\n' + TEC_MODIFICATIONS,
+        'onet': ONET_ATTRIBUTION.format(modifier=modifier),
+        'anzsco': ANZSCO_ATTRIBUTION,
+        'statsnz': STATSNZ_ATTRIBUTION.format(modifier=modifier),
+        'mbie': MBIE_SOURCE,
+    }
+    public = '\n\n'.join(f'== {h} ==\n{body[k]}' for h, k in SECTIONS) + '\n\n' + NOT_AFFILIATED + '\n'
+    internal = (INTERNAL_HEADER.format(project=PROJECT_NAME) + '\n'
+                + '\n\n'.join(f'== {h} ==\n' + (INTERNAL_NOTES[k] + '\n\n' if k in INTERNAL_NOTES else '')
+                              + body[k] for h, k in SECTIONS)
+                + '\n\n' + NOT_AFFILIATED + '\n')
+
+    leaked = [m for m in INTERNAL_MARKERS if m in public]
+    assert not leaked, f'internal notes in attribution_public.txt: {leaked}'
+    for k in body:
+        assert body[k] in public and body[k] in internal, k
+    assert NOT_AFFILIATED in public and NOT_AFFILIATED in internal
+
+    for name, text in (('attribution_public.txt', public), ('ATTRIBUTION.txt', internal)):
+        with open(os.path.join(out_dir, name), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text)
 
 
 def load_dotenv(path='.env'):
@@ -351,7 +384,7 @@ def main():
     ap.add_argument('--since', help='ISO UTC, e.g. 2026-01-01T00:00:00Z (incremental pull)')
     ap.add_argument('--until', help='ISO UTC')
     ap.add_argument('--refresh', action='store_true', help='ignore the raw JSON cache')
-    ap.add_argument('--modifier', default='[your name]', help='name for the attribution string')
+    ap.add_argument('--modifier', default=PROJECT_NAME, help='name for the attribution string (default: the project name)')
     a = ap.parse_args()
 
     os.makedirs(a.out_dir, exist_ok=True)

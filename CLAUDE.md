@@ -51,7 +51,7 @@ CROSSWALK_FIX_SPEC.md        # crosswalk 修正规格（§2–§5 已执行）
 data/                        # 原始 MBIE 下载放这里，不入库（.gitignore），见下
 etl/
   etl_jobs_online.py               # MBIE → 7 张长表，已完成且验证过
-  ingest_tahatu.py                 # Tahatū API → raw JSON + 4 张表 + ATTRIBUTION.txt，已对真实 API 跑过
+  ingest_tahatu.py                 # Tahatū API → raw JSON + 4 张表 + 署名两份（公开 / 内部），已对真实 API 跑过
   build_crosswalk_candidates.py    # 早期词法打分（已被确定性匹配器取代，见硬约束二）
   crosswalk_llm.py                 # prepare：生成 LLM 提示词；merge：合并模型输出并校验
   verify_anzsco_occupations.py     # ANZSCO 1,032 表的 5 条断言（其他脚本都先调它）
@@ -69,7 +69,8 @@ out/
   crosswalk_tahatu_anzsco.csv      # 854 条映射，含 27 条 reviewed=true 与 index_agrees，入库
   crosswalk_tahatu_anzsco.pre_fix.csv  # 改动前的唯一记录，入库
   llm_batches/ llm_results/        # 模型提示词与输出各 29 批，不可再生，入库
-  ATTRIBUTION.txt                  # 由 write_attribution() 生成，入库
+  attribution_public.txt           # 网站显示的署名，由 write_attribution() 生成，入库
+  ATTRIBUTION.txt                  # 署名内部记录（核对日期、改动清单、TODO），同上生成，入库，不发布
   Tahatū 派生表 / raw JSON / 检查报告  # 不入库，见 .gitignore 与硬约束三
 ```
 
@@ -360,7 +361,7 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
      需求图的其余规则见 `build_data.py` docstring 的 DATA CONTRACT（也在 `meta.json` 的 `contract`）：
      `unit_unpublished` 的线在最后有数据的季度结束，不跨 null 连线、不补零；
      `major_fallback` / `unit_sparse` 的横幅放在图表标题位置而非脚注
-  3. **补署名**：现有导出只提到 TEC，缺 O*NET 和 Stats NZ / IDI / Inland Revenue 两段（文本在 `out/ATTRIBUTION.txt`，
+  3. **补署名**：现有导出只提到 TEC，缺 O*NET 和 Stats NZ / IDI / Inland Revenue 两段（文本在 `out/attribution_public.txt`，
      运行时从 `meta.json` 的 `attribution_text` 读）。薪资提示要换成 Tahatū 原文逐字版 ——
      在 `meta.json` 的 `pay_disclaimer`（每个 `pay` 块里也有），来源是 `build_data.py` 的 `PAY_DISCLAIMER`；
      现有导出的 "Pay figures cannot be used for salary negotiation or visa applications." 是我们改错的措辞
@@ -470,9 +471,18 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
 - **不做公开的 API 代理端点** —— 协议 3(c) 禁止转交 API 或其内容 → 架构上必须抓取入库、提供加工后的视图
 - **不拉 Tahatū 的 logo、照片、视频** —— 不在 CC BY 4.0 范围内
 - 展示 Tahatū 数据处必须带固定措辞署名，措辞不能改。
-  署名文本由 `ingest_tahatu.py` 的 `write_attribution()` 生成到 `out/ATTRIBUTION.txt`（已存在并入库）。
-  文件含 TEC 段（协议 Schedule 1 固定措辞，不能改）、O*NET 段、ANZSCO 段、Stats NZ / IDI / IRD 段、MBIE 来源；
+  署名文本由 `ingest_tahatu.py` 的 `write_attribution()` 生成**两份**（都入库）：
+  - `out/attribution_public.txt` —— 网站显示的唯一版本，`build_data.py` 只读这份写进 `meta.json` 的 `attribution_text`。
+    含 TEC 段（协议 Schedule 1 固定措辞，不能改）+ 修改说明、O*NET 段、ANZSCO 段（来源 + 版权 + 致谢，**不声明许可版本**）、
+    Stats NZ / IDI / IRD 段、MBIE 来源、"not affiliated" 一行
+  - `out/ATTRIBUTION.txt` —— 内部记录：公开各段原样 + 措辞核对日期、`STATSNZ_ADAPTATIONS` 改动清单、ANZSCO 文件来历与许可 TODO。不发布
+  两份由同一组段落字符串拼出，脚本断言公开段落逐字出现在两份里、内部标记（TODO、`Changes:` 等）不出现在公开版；
+  `build_data.py` 遇到公开版含 TODO 直接报错。**拆分在生成端做，不要在 build 端按分隔符解析。**
   **整份文件由脚本生成，要改署名就改脚本，不要手改 txt**，否则重跑会静默覆盖。
+  只重写署名、不碰 4 张表：`python -I -c "import sys; sys.path.insert(0,'etl'); import ingest_tahatu as t; t.write_attribution('out')"`
+- **项目名只有一个：`NZ Job Market Intelligence`**（2026-12-16 定）—— 署名、网站标题、README、`package.json` 都用它，
+  `ingest_tahatu.py` 的 `PROJECT_NAME` 也是 `--modifier` 的默认值。`Mahi Tirohanga` 已全部移除；
+  以后可能作为副标题回来，但要先找人核过 te reo 用法
   Stats NZ / IDI / IRD 段（2026-12-16 加入）：协议 Schedule 1 指向 Terms and Conditions 页和 Our Data 页
   取各来源的署名，所以用 Our Data 页 Disclaimers 的措辞，改成两层修改（先经 Tahatū、再经本项目，同 O*NET 段）。
   每一处改动列在文件里（`STATSNZ_ADAPTATIONS`）；"TEC takes full responsibility for this content" 删去，因为那是替 TEC 表态
@@ -498,7 +508,7 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
 
 `build_data.py` 已把薪资写进 `occupation/{T码}.json` 的 `pay` 块。下面两条**都满足之前，薪资不得出现在公开站点上**：
 
-1. `ATTRIBUTION.txt` 含 Stats NZ / IDI / Inland Revenue 段，含「IDI 衍生结果不是官方统计」的声明。
+1. `attribution_public.txt`（网站显示的那份）含 Stats NZ / IDI / Inland Revenue 段，含「IDI 衍生结果不是官方统计」的声明。
    —— **2026-12-16 已满足**（见硬约束三）。以后改要改 `ingest_tahatu.py` 的 `write_attribution()`，不要手改 txt
 2. `build_data.py` 里的 `PAY_DISCLAIMER` 是 Tahatū 原文逐字引用，带出处与核对日期。
    —— **2026-12-16 已满足**：https://tahatu.govt.nz/our-data 「Pay data」三句原文

@@ -24,7 +24,6 @@ export type Meta = {
   demand_modes: Record<DemandMode, number>;
   pay_disclaimer: PayDisclaimer;
   attribution_text: string;
-  attribution_todos: string[];
   contract: string[];
   demand_rules: { min_own_quarters: number; modes: Record<DemandMode, string> };
 };

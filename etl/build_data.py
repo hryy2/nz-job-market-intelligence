@@ -5,7 +5,7 @@ Output (build/data/ is gitignored: it carries Tahatu content, see CLAUDE.md
 hard constraint 3):
 
   meta.json                 counts (record vs published), data_as_of per table,
-                            attribution text, contract, TODOs
+                            public attribution text, contract
   occupations.json          browse/search list, one entry per published occupation
   occupation/{code}.json    detail page: what / entry / pay / mapping
   demand/unit/{anzsco}.json MBIE annual % change for one ANZSCO 4-digit group
@@ -138,8 +138,17 @@ def main(root):
     occ_change = rd(os.path.join(out, "fact_occupation_annual_change.csv"))
     m_index = rd(os.path.join(out, "fact_vacancy_index_monthly.csv"))
     m_nat = rd(os.path.join(out, "fact_national_annual_change_monthly.csv"))
-    with open(os.path.join(out, "ATTRIBUTION.txt"), encoding="utf-8") as f:
+    # The site shows the public attribution only. ATTRIBUTION.txt is the internal
+    # record (wording checks, adaptations, TODOs): read here only to warn about
+    # its TODOs, never published. Both files are written by write_attribution()
+    # in ingest_tahatu.py; the split is made there, not parsed here.
+    with open(os.path.join(out, "attribution_public.txt"), encoding="utf-8") as f:
         attribution = f.read()
+    with open(os.path.join(out, "ATTRIBUTION.txt"), encoding="utf-8") as f:
+        attribution_internal = f.read()
+    if "TODO" in attribution:
+        errors.append("attribution_public.txt contains a TODO: internal notes belong in "
+                      "ATTRIBUTION.txt. Fix write_attribution() in ingest_tahatu.py and re-run it.")
 
     # ---------------- record layer: crosswalk (854) ----------------
     codes = [r["occupation_code"] for r in cw]
@@ -419,7 +428,7 @@ def main(root):
             "demand_mode": details[c]["mapping"]["demand"]["mode"],
         })
 
-    attribution_todos = [ln.strip() for ln in attribution.splitlines() if ln.strip().startswith("TODO")]
+    attribution_todos = [ln.strip() for ln in attribution_internal.splitlines() if ln.strip().startswith("TODO")]
     meta = {
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "counts": {
@@ -447,7 +456,6 @@ def main(root):
         "demand_modes": dict(Counter(o["demand_mode"] for o in listing)),
         "pay_disclaimer": PAY_DISCLAIMER,
         "attribution_text": attribution,
-        "attribution_todos": attribution_todos,
         "contract": [
             "demand is never rendered without mapping (tier_label shown; reason available verbatim).",
             "mapping.demand.banner, when not null, is shown at chart-title level above the chart, "
@@ -540,7 +548,7 @@ def main(root):
     print(f"wrote {final}: meta.json, occupations.json, {len(details)} occupation/, "
           f"{len(demand_unit)} demand/unit/, demand/major.json")
     for todo in attribution_todos:
-        print("WARNING (ATTRIBUTION.txt):", todo, file=sys.stderr)
+        print("WARNING (ATTRIBUTION.txt, not published):", todo, file=sys.stderr)
 
 
 if __name__ == "__main__":

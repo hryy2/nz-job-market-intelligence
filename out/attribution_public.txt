@@ -1,0 +1,23 @@
+== Tertiary Education Commission (Tahatū) ==
+This data is sourced from the Tertiary Education Commission through the Tahatū Career Navigator website (www.tahatu.govt.nz) and used under the CC BY 4.0 licence. All or some of the information has been modified by NZ Job Market Intelligence. TEC has not approved, endorsed or tested these modifications. TEC will not be held accountable for any errors within this data.
+Modifications made in this project: Tahatū content (titles, descriptions, work activities, tasks) has been truncated and restructured into tables and LLM prompts, and mapped to ANZSCO codes.
+
+== O*NET ==
+This project includes information from O*NET OnLine by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was first modified by the Tertiary Education Commission for Tahatū, and has been further modified (truncated and restructured) by NZ Job Market Intelligence. USDOL/ETA has not approved, endorsed, or tested these modifications.
+
+== ANZSCO (ABS / Stats NZ) ==
+This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the source. The classification content has not been modified.
+
+== Stats NZ / IDI / Inland Revenue (Tahatū pay data) ==
+This project includes information sourced from Stats NZ in accordance with the Data and Statistics Act 2022 and used under the CC BY 4.0 license. This information was first modified by the Tertiary Education Commission for Tahatū, and has been further modified (restructured) by NZ Job Market Intelligence. Stats NZ will not be held accountable for any error or inaccurate findings within the content.
+
+Census data: This project includes Census data, via Tahatū. Access to that data was provided by Stats NZ under conditions designed to give effect to the security and confidentiality provisions of the Data and Statistics Act 2022. The pay information is the work of the TEC, not Stats NZ or individual data suppliers.
+
+Integrated Data Infrastructure: This project includes Stats NZ data from the Integrated Data Infrastructure (IDI), via Tahatū. That data is not official statistics. The data has been created for research purposes from IDI which is carefully managed by Stats NZ.
+
+Inland Revenue tax data: Some of the pay information in this project is based in part on tax data supplied by Inland Revenue to Stats NZ under the Tax Administration Act 1994 for statistical purposes. Any discussion of data limitations or weaknesses is in the context of using the IDI for statistical purposes and is not related to the data's ability to support Inland Revenue's core operational requirements.
+
+== Ministry of Business, Innovation and Employment ==
+Job vacancy index data: Jobs Online, Ministry of Business, Innovation and Employment (MBIE).
+
+This project is not affiliated with, approved by, or endorsed by TEC, USDOL/ETA, ABS, Stats NZ or MBIE.

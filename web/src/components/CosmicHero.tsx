@@ -141,7 +141,7 @@ export function CosmicHero({ site, onNavigate }: CosmicHeroProps) {
 
       <div className="hero-content">
         <div className="page">
-          <span className="hero-kicker">Aotearoa Career Guide · MBIE data to {quarterLabel(asOf)}</span>
+          <span className="hero-kicker">NZ Job Market Intelligence · MBIE data to {quarterLabel(asOf)}</span>
           <h1 id="hero-heading" className="hero-title">
             {meta.counts.published} careers in Aotearoa, one at a time.
           </h1>

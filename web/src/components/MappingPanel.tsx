@@ -12,7 +12,7 @@ const METHOD_TEXT: Record<OccupationDetail['mapping']['method'], string> = {
   llm: 'language-model inference',
 };
 
-const STORE_KEY = 'mahi-tirohanga:mapping-notes';
+const STORE_KEY = 'nz-job-market-intelligence:mapping-notes';
 
 function readNotes(): Record<string, { code: string; note: string; at: string }[]> {
   try {
