@@ -8,6 +8,7 @@ import {
   loadMajorDemand,
   loadOccupation,
   loadUnitDemand,
+  NO_FIELD,
   quarterLabel,
   useAsync,
   type MajorDemand,
@@ -70,7 +71,8 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
   const { what, entry, pay, mapping } = occ;
   const demand = mapping.demand;
   const listingEntry = site.listing.find((o) => o.code === occ.code);
-  const fieldLabel = listingEntry?.tahatu_groups.map((g) => g.name).join(' · ') || 'New Zealand occupation';
+  const fieldLabel = listingEntry?.field?.name ?? NO_FIELD;
+  const relatedFields = listingEntry?.related_fields ?? [];
 
   // Headline demand figure: always says what it is a figure for.
   let demandText = 'No data';
@@ -109,6 +111,11 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
           <div className="eyebrow" style={{ color: 'var(--ink-4)' }}>
             {fieldLabel}
           </div>
+          {relatedFields.length > 0 && (
+            <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--ink-4)' }}>
+              Related fields in Tahatū: {relatedFields.map((f) => f.name).join(', ')}
+            </p>
+          )}
           <h1 className="h1" style={{ marginTop: '12px' }}>
             {occ.title_en}
           </h1>

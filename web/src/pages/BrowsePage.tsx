@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { SiteData } from '../App';
 import { searchListing } from '../components/CosmicHero';
-import { quarterLabel, type DemandMode } from '../data/api';
+import { NO_FIELD, quarterLabel, type DemandMode } from '../data/api';
 
 type BrowsePageProps = {
   site: SiteData;
@@ -29,13 +29,13 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
 
   const fieldChips = useMemo(() => {
     const names = new Map<string, string>();
-    for (const o of listing) for (const g of o.tahatu_groups) names.set(g.code, g.name);
+    for (const o of listing) if (o.field) names.set(o.field.code, o.field.name);
     return ['All fields', ...[...names.entries()].sort((a, b) => a[0].localeCompare(b[0])).map((e) => e[1])];
   }, [listing]);
 
   const rows = useMemo(() => {
     const inField = listing.filter(
-      (o) => fieldFilter === 'All fields' || o.tahatu_groups.some((g) => g.name === fieldFilter)
+      (o) => fieldFilter === 'All fields' || o.field?.name === fieldFilter
     );
     const found = search.trim() ? searchListing(inField, search) : [...inField].sort((a, b) => a.title_en.localeCompare(b.title_en));
     return found;
@@ -136,7 +136,7 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
                           {o.title_en}
                         </a>
                         <span className="ts">
-                          {[o.title_mi, o.code, o.tahatu_groups.map((g) => g.name).join(', ')].filter(Boolean).join(' · ')}
+                          {[o.title_mi, o.code, o.field?.name ?? NO_FIELD].filter(Boolean).join(' · ')}
                           {!o.has_description && ' · no description in Tahatū'}
                         </span>
                       </td>

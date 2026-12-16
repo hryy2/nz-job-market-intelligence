@@ -32,7 +32,7 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
   const fields = useMemo(() => {
     const m = new Map<string, { code: string; name: string; occs: typeof site.listing }>();
     for (const o of site.listing) {
-      for (const g of o.tahatu_groups) {
+      for (const g of o.field ? [o.field] : []) {
         const e = m.get(g.code) ?? { code: g.code, name: g.name, occs: [] };
         e.occs.push(o);
         m.set(g.code, e);
@@ -40,7 +40,7 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
     }
     return [...m.values()].sort((a, b) => a.code.localeCompare(b.code));
   }, [site.listing]);
-  const ungrouped = site.listing.filter((o) => o.tahatu_groups.length === 0).length;
+  const ungrouped = site.listing.filter((o) => o.field === null).length;
 
   return (
     <main>
@@ -107,8 +107,8 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
             Browse by field
           </h2>
           <p className="lede" style={{ marginTop: '10px' }}>
-            Careers grouped by Tahatū field. An occupation can sit in more than one field
-            {ungrouped > 0 ? `; ${ungrouped} have no field and are listed under Browse all` : ''}.
+            Careers grouped by Tahatū field, each under its one main field
+            {ungrouped > 0 ? `; ${ungrouped} have no field in Tahatū and are listed under Browse all` : ''}.
           </p>
 
           <div className="dom-grid">

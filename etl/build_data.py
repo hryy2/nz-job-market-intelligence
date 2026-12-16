@@ -250,6 +250,9 @@ def main(root):
     # a minor group filed under two majors has two rows. Anything shown per minor
     # group (tasks) must collapse those rows first. They may be collapsed only if
     # they agree on everything that is per minor group; otherwise stop, never pick.
+    bridge_by = defaultdict(list)       # occupation -> bridge rows
+    for b in bridge:
+        bridge_by[b["occupation_code"]].append(b)
     minors_by = defaultdict(dict)       # occupation -> minor_code -> per-minor fields
     for b in bridge:
         per_minor = {"minor_code": b["minor_code"], "minor_name": b["minor_name_en"],
@@ -258,6 +261,28 @@ def main(root):
         if seen != per_minor:
             errors.append(f"{b['occupation_code']}: minor group {b['minor_code']} has conflicting "
                           f"bridge rows {seen} vs {per_minor}; not collapsing")
+
+    # Tahatū field (navigation only, never joined to ANZSCO). An occupation's field
+    # is the Primary major group of its Primary minor group: exactly one for every
+    # occupation with bridge rows, none for the rest, so browse counts never double
+    # up. Primary majors reached through Secondary minor groups are "related
+    # fields", shown apart on the detail page and never used to filter or count.
+    field_of, related_of = {}, {}
+    for c in published:
+        rows = bridge_by.get(c, [])
+        if not rows:
+            continue
+        main = {(b["major_code"], b["major_name_en"]) for b in rows
+                if b["minor_relation"] == "Primary" and b["major_relation"] == "Primary"}
+        if len(main) != 1:
+            errors.append(f"{c}: expected exactly 1 field (Primary major of Primary minor), got {sorted(main)}")
+            continue
+        (code, name), = main
+        field_of[c] = {"code": code, "name": name}
+        related_of[c] = [{"code": k, "name": v} for k, v in sorted(
+            {(b["major_code"], b["major_name_en"]) for b in rows
+             if b["minor_relation"] == "Secondary" and b["major_relation"] == "Primary"
+             and b["major_code"] != code})]
 
     # ---------------- MBIE: data_as_of per table, family assertions ----------------
     ends = {
@@ -341,9 +366,6 @@ def main(root):
 
     # ---------------- build: occupations ----------------
     cw_by = {r["occupation_code"]: r for r in cw}
-    bridge_by = defaultdict(list)
-    for b in bridge:
-        bridge_by[b["occupation_code"]].append(b)
     tasks_by = defaultdict(lambda: defaultdict(list))
     for t in tasks:
         tasks_by[t["occupation_code"]][t["minor_code"]].append(t["task"])
@@ -394,7 +416,6 @@ def main(root):
     for c in published:
         t, r = tah_by[c], cw_by[c]
         title = t["title_en"]
-        groups = sorted(bridge_by.get(c, []), key=lambda b: (b["minor_relation"] != "Primary", b["minor_code"]))
         tier = tier_of(r)
         has_pay = t["has_pay"] == "1"
         details[c] = {
@@ -439,14 +460,12 @@ def main(root):
             },
             "last_updated": t["last_updated"],
         }
-        primary_majors = []
-        for b in groups:                # major-group grain: bridge rows, deduped by major code
-            if b["major_relation"] == "Primary" and b["major_code"] not in [m["code"] for m in primary_majors]:
-                primary_majors.append({"code": b["major_code"], "name": b["major_name_en"]})
         listing.append({
             "code": c, "title_en": title, "title_mi": text_or_none(t["title_mi"]),
             "alt_titles": split_list(t["alt_titles_en"]),
-            "tahatu_groups": primary_majors,      # navigation only; never joined to ANZSCO
+            # Tahatū navigation only; never joined to ANZSCO. field: browse/filter/count.
+            "field": field_of.get(c),
+            "related_fields": related_of.get(c, []),   # detail page only, labelled as related
             "has_description": bool(t["description_en"].strip()),
             "has_pay": has_pay,
             "mapping_tier": tier,
@@ -518,6 +537,13 @@ def main(root):
                 if len({t["minor_code"] for t in d["what"]["tasks"]}) != len(d["what"]["tasks"])]
     if repeated:
         sys.exit(f"build_data: what.tasks repeats a minor group in {repeated[:10]}; nothing written.")
+    field_counts = Counter(o["field"]["code"] for o in listing if o["field"])
+    grouped = sum(1 for c in published if bridge_by.get(c))
+    no_field = sum(1 for o in listing if o["field"] is None)
+    if sum(field_counts.values()) != grouped or no_field != len(published) - grouped:
+        sys.exit(f"build_data: field members {sum(field_counts.values())} vs occupations with bridge "
+                 f"rows {grouped}; no field {no_field} vs without bridge rows "
+                 f"{len(published) - grouped}; nothing written.")
 
     # ---------------- write (temp dir, then swap) ----------------
     build = os.path.join(root, "build")
@@ -574,6 +600,8 @@ def main(root):
     print(f"records {RECORD_COUNT}, published {len(published)}, excluded {sorted(EXCLUDED)}")
     print("data_as_of:", {t: v["period_end"] for t, v in meta["data_as_of"].items()})
     print("mapping tiers:", {k: v["count"] for k, v in meta["mapping_tiers"].items()})
+    print(f"Tahatū fields: {grouped} with a field, {no_field} without (no bridge rows);",
+          dict(sorted(field_counts.items())))
     print(f"demand modes (min_own_quarters={MIN_OWN_QUARTERS}):",
           {k: meta["demand_modes"].get(k, 0)
            for k in ("unit", "unit_unpublished", "unit_sparse", "major_fallback", "none")})

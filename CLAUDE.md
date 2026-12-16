@@ -442,6 +442,12 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 - 17 条 Tahatū 记录是空壳（无描述、无活动、无薪资，只有标题、培训时长、入门概述），
   其中 16 条没有分组。它们是真实职业，照常发布，`occupations.json` 用 `has_description` 标出
 
+### 待查：K 码职业（上线前单独看一眼）
+
+Tahatū 职业码大多是 `T` 开头，另有 `K` 开头的。已发布的 11 条 K 码里 10 条带 Secondary 次要组；
+T 码是 842 条里 61 条（2026-12-16 从 `bridge_occupation_group.csv` 数的，换数据后重数）。
+只是观察，**原因未查、不要推断**。上线前查清 K 码在 Tahatū 里是什么，再决定界面要不要区别对待。
+
 ### TODO：下次换 MBIE 数据时
 
 - `metadata.json` 缺 `fact_occupation_annual_change` 和 `fact_national_annual_change_monthly` 的
@@ -468,6 +474,19 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
 > ANZSCO 的 8 个大类是按**职业性质与技能层级**分的（管理者、专业人员、技术与技工…）。
 > 两者切分维度不同，大类对大类的映射不成立。
 > Tahatū 大类只用于前端浏览导航，不参与任何数据对接。
+
+### Tahatū 领域怎么算（2026-12-16 定）
+
+- **所属领域 = Primary 次要组下的 Primary 大类**，每个有 bridge 行的职业恰好一个（`occupations.json` 的 `field`）。
+  浏览、筛选、计数**只用它**，所以各领域成员数之和等于有分组的职业数，不重复计数
+- 经由 Secondary 次要组到达的 Primary 大类 = **相关领域**（`related_fields`），只在详情页单独一行、标明 related，
+  不进筛选和计数
+- 没有 bridge 行的职业（空壳）没有领域：`field` 为 null，界面写 `no field in Tahatū`（与 `no description in Tahatū` 同口径），
+  搜索和「All fields」照常可见，按领域筛选时不出现
+- 依据：`relation` 在原始响应里分两级 —— 职业→次要组（`minorGroupRelationType`，同一次要组在不同职业里可 Primary 可 Secondary）、
+  次要组→大类（`majorGroupRelationType`，是次要组本身的属性）。旧做法只看第二级，把 Secondary 次要组的主大类也算成领域
+- `build_data.py` 断言：每个有 bridge 行的已发布职业恰好 1 个领域；领域成员数之和 == 有 bridge 行的职业数；
+  无领域职业数 == 无 bridge 行职业数。都从数据算，不写死数字
 
 ---
 

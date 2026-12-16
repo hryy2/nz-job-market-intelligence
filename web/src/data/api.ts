@@ -35,7 +35,10 @@ export type ListingEntry = {
   title_en: string;
   title_mi: string | null;
   alt_titles: string[];
-  tahatu_groups: { code: string; name: string }[]; // navigation only; never joined to ANZSCO
+  // Tahatū navigation only; never joined to ANZSCO. field = Primary major of the Primary minor group
+  // (null when Tahatū gives no group). Browse, filters and counts use field only.
+  field: { code: string; name: string } | null;
+  related_fields: { code: string; name: string }[]; // via Secondary minor groups; detail page, labelled as related
   has_description: boolean;
   has_pay: boolean;
   mapping_tier: 1 | 2 | 3;
@@ -144,6 +147,9 @@ function getJSON<T>(path: string): Promise<T> {
   }
   return p as Promise<T>;
 }
+
+// Shown wherever an occupation has no field: says where the gap is, like 'no description in Tahatū'.
+export const NO_FIELD = 'no field in Tahatū';
 
 export const loadMeta = () => getJSON<Meta>('meta.json');
 export const loadListing = () => getJSON<ListingEntry[]>('occupations.json');
