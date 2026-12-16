@@ -63,6 +63,7 @@ etl/
   apply_index_fixes.py             # 索引层 12 条决定：9 查表 + 3 判断（可重跑）
   build_data.py                    # out/ 的 CSV → build/data/ 静态 JSON（含数据契约与发布层排除表）
 build/data/                        # 前端用 JSON，不入库（含 Tahatū 内容，同硬约束三）
+web/                               # 前端 React 源码（AI Studio 导出，本仓库是唯一副本），见「下一步」
 out/
   MBIE 7 张表 + metadata.json      # 成品，入库
   crosswalk_tahatu_anzsco.csv      # 854 条映射，含 27 条 reviewed=true 与 index_agrees，入库
@@ -89,7 +90,7 @@ out/
 
 **依赖：Python 3 标准库，没有第三方包。** 不需要 pandas、openpyxl 或 xlrd：
 MBIE 唯一的 xlsx 源文件已排除；ABS 的 .xls 由 `etl/xls_reader.py` 用 `struct` 直接解析。
-运行一律 `python3 -I`。前端未定；前端的输入是 `build_data.py` 产出的 `build/data/`（见硬约束二末尾「下一步」）。
+运行一律 `python3 -I`。前端在 `web/`（React），输入是 `build_data.py` 产出的 `build/data/`（见硬约束二末尾「下一步」）。
 
 ---
 
@@ -142,6 +143,20 @@ MBIE 重做了 Jobs Online 的数据处理管线（2024 年 7 月），官网明
 - 但**历史数值可能在新管线下被微调过**。不要在代码或文档里硬编码任何具体数字
   （「18,018 行」「IT 同比 +7.6%」这类），重下之后可能对不上。要显示就从数据里算
 - `metadata.json` 每次 ETL 运行都会重写，里面的 `period_range` 是数据真实截止点，以它为准
+- **一致性比对时排除 `generated_utc`**：它是 `metadata.json` 里唯一预期每次都会变的字段。
+  2026-12-16 用 june2026 / july2026 源文件重跑 ETL，7 张表逐字节一致，`metadata.json` 只有这一项不同（commit `73a2bed`）
+
+### ⚠️ 当前数据落后一期（2026-12-16）
+
+MBIE 已发布 **2026Q3 季度**数据和截至 **2026-11** 的月度序列；仓库用的仍是 june2026（季度、详细职业）/ july2026（月度）。
+
+- **上线前必须刷新**。刷新后要重算、不能沿用的：
+  - `index_agrees`（MBIE 的 250 码菜单可能变，`anzsco_code` / `absent_code` 的划分跟着变）→ 重跑 `build_crosswalk_index_match.py`
+  - 需求模式分档（`unit` / `unit_unpublished` / `unit_sparse` …，`build_data.py` 构建时打印）
+  - README 里的覆盖数字（每季有数字的码数，见「README 要用的事实」）
+- **待办，在上线前夜之前做**：先用 2026Q3 的三个文件把 ETL 跑到**临时目录**
+  （`python3 -I etl/etl_jobs_online.py <临时data目录> <临时out目录>`），只验证新一期能被正确读进来 ——
+  MBIE 改过管线，列名或格式可能变。**不动 `data/` 和 `out/` 里已提交的数据**；能吃进去之后再正式刷新
 
 ### 发布日历
 
@@ -151,7 +166,8 @@ MBIE 有公开的发布日历（Jobs Online → Release calendar）。季度报�
 ### UI 必须显示「数据截至」
 
 这不是修饰，是正确性要求。「IT 需求同比 +7.6%」这句话脱离时间就是错的。
-每个图表或页面要标出数据截止季度，值从 `metadata.json` 的 `period_range` 读，不要手写。
+每个图表或页面要标出数据截止季度，不要手写。前端从 `build/data/meta.json` 的 `data_as_of` 读
+（按表分别给出，由 `build_data.py` 从数据算出；`metadata.json` 并不覆盖全部四张表的 `period_range`）。
 
 ### 不要做自动化定时刷新
 
@@ -327,6 +343,39 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 - 它**不等于描述印证过**，只是标题一致。**不可据此把 `method` 改成 `deterministic`**
   —— 那是伪造来源。它比任何一边单独强的理由：同名不同工按定义会让标题和模型指向不同的码，
   所以"一致"本身排除了大部分假朋友；但不是证明
+
+### 下一步（2026-12-16 交接）
+
+- `build_data.py` 已完成（产出在 `build/data/`，未入库），细节见下一小节
+- **当前任务：前端。** AI Studio 导出的 React 源码已放在 `web/`，源码从此以**唯一副本**存在于本仓库 ——
+  **不要再回 AI Studio 迭代**，否则导出会覆盖本地改动
+- 前端要做的四件事，按顺序：
+  1. **接真数据**：把硬编码的样例职业换成读 `build/data/`（853 条）。
+     ⚠️ **整份删掉 `web/src/data/mockData.ts`，不要按 T 码合并**：12 条样例里只有 T00048 是真记录
+     （代码里 `REAL_OCCUPATION_CODES` 就只有它），另外 11 条的 T 码在 Tahatū 里属于**别的职业**
+     （T00412 标成 Software developer，真实是 Journalist；T00189 Carpenter → 真实 Mechatronics engineer；
+     T00315 在 Tahatū 里不存在）。按码合并会把别人的内容静默贴上去。T00048 的样例映射也是旧的
+     （1419，现为 NONE + `absent_code` 1413）
+  2. **落实显示规则**：来源三档（本文件「界面显示规则」一节）必须和需求图一起显示；
+     需求图的其余规则见 `build_data.py` docstring 的 DATA CONTRACT（也在 `meta.json` 的 `contract`）：
+     `unit_unpublished` 的线在最后有数据的季度结束，不跨 null 连线、不补零；
+     `major_fallback` / `unit_sparse` 的横幅放在图表标题位置而非脚注
+  3. **补署名**：现有导出只提到 TEC，缺 O*NET 和 Stats NZ / IDI / Inland Revenue 两段（文本在 `out/ATTRIBUTION.txt`，
+     运行时从 `meta.json` 的 `attribution_text` 读）。薪资提示要换成 Tahatū 原文逐字版 ——
+     在 `meta.json` 的 `pay_disclaimer`（每个 `pay` 块里也有），来源是 `build_data.py` 的 `PAY_DISCLAIMER`；
+     现有导出的 "Pay figures cannot be used for salary negotiation or visa applications." 是我们改错的措辞
+  4. **视觉升级**：提高信息密度（大数字主导、排名带进度条、小图表并排），避免千篇一律的圆角卡片堆叠。
+     ⚠️ 硬约束一仍然有效：排名和进度条只能用**变化率**（`yoy_pct` / `annual_pct_change`），
+     **不能按指数水平排名**；「大数字」不能是职位数量
+- 已知现状（2026-12-16 核对）：
+  - `web/public/mahi-tirohanga.html` 是压缩成品（约 328 KB、105 行）。没有任何数据加载代码：
+    `fetch(` 调用 0 次（字符串 `fetch` 出现的 15 次全是 React 内部的 `fetchPriority` / `prefetchDNS`），`.json` 0 次
+  - 硬编码的是 **12 条职业**（`title_en` 字符串出现 28 次，是同 12 条的重复引用），源码在 `web/src/data/mockData.ts`
+  - 布局修复已包含（交接时由用户确认，本次未逐项核对）
+  - `web/` 尚未入库。入库前先看：`web/.aistudio/` 是 AI Studio 的工作日志与产物；
+    `package.json` 依赖里有 `@google/genai` 和 `express`（AI Studio 模板带的），前端是否需要待定；
+    `.env.example` 只有变量名，`web/.gitignore` 已忽略 `.env*`
+  - `web/src/pages/MatchSkillsPage.tsx` 是技能匹配页，属于「暂不做」，接真数据时不要接它
 
 ### `build_data.py`（2026-12-16 完成）
 
