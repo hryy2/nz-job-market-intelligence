@@ -347,38 +347,36 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 
 ### 下一步（2026-12-16 交接）
 
-- `build_data.py` 已完成（产出在 `build/data/`，未入库），细节见下一小节
-- **当前任务：前端。** AI Studio 导出的 React 源码已放在 `web/`，源码从此以**唯一副本**存在于本仓库 ——
-  **不要再回 AI Studio 迭代**，否则导出会覆盖本地改动
-- 前端要做的四件事，按顺序：
-  1. **接真数据**：把硬编码的样例职业换成读 `build/data/`（853 条）。
-     ⚠️ **整份删掉 `web/src/data/mockData.ts`，不要按 T 码合并**：12 条样例里只有 T00048 是真记录
-     （代码里 `REAL_OCCUPATION_CODES` 就只有它），另外 11 条的 T 码在 Tahatū 里属于**别的职业**
-     （T00412 标成 Software developer，真实是 Journalist；T00189 Carpenter → 真实 Mechatronics engineer；
-     T00315 在 Tahatū 里不存在）。按码合并会把别人的内容静默贴上去。T00048 的样例映射也是旧的
-     （1419，现为 NONE + `absent_code` 1413）
-  2. **落实显示规则**：来源三档（本文件「界面显示规则」一节）必须和需求图一起显示；
-     需求图的其余规则见 `build_data.py` docstring 的 DATA CONTRACT（也在 `meta.json` 的 `contract`）：
-     `unit_unpublished` 的线在最后有数据的季度结束，不跨 null 连线、不补零；
-     `major_fallback` / `unit_sparse` 的横幅放在图表标题位置而非脚注
-  3. **补署名**：现有导出只提到 TEC，缺 O*NET 和 Stats NZ / IDI / Inland Revenue 两段（文本在 `out/attribution_public.txt`，
-     运行时从 `meta.json` 的 `attribution_text` 读）。薪资提示要换成 Tahatū 原文逐字版 ——
-     在 `meta.json` 的 `pay_disclaimer`（每个 `pay` 块里也有），来源是 `build_data.py` 的 `PAY_DISCLAIMER`；
-     现有导出的 "Pay figures cannot be used for salary negotiation or visa applications." 是我们改错的措辞
-  4. **视觉升级**：提高信息密度（大数字主导、排名带进度条、小图表并排），避免千篇一律的圆角卡片堆叠。
-     ⚠️ 硬约束一仍然有效：排名和进度条只能用**变化率**（`yoy_pct` / `annual_pct_change`），
-     **不能按指数水平排名**；「大数字」不能是职位数量
-- 已知现状（2026-12-16 核对）：
-  - ~~`web/public/mahi-tirohanga.html` 是压缩成品~~ 已删除（2026-12-16），连同 `web/public/assets/aistudio/`：
-    两者都是假数据构建版，留在 `public/` 会被公开访问。原文件在 baseline commit `d2da045` 里
-  - 硬编码的是 **12 条职业**（`title_en` 字符串出现 28 次，是同 12 条的重复引用），源码在 `web/src/data/mockData.ts`
-  - 布局修复已包含（交接时由用户确认，本次未逐项核对）
-  - AI Studio 模板残留已清掉（2026-12-16）：`web/.aistudio/`（只有一份 61 KB 的 html，与已删的
-    `public/assets/aistudio/` 那份逐字节相同，扫过无凭证）、`metadata.json`、`.env.example`、
-    AI Studio 版 README、`vite.config.ts` 的 `DISABLE_HMR` 与 `src/assets` 复制插件、`@` 路径别名，
-    以及未被 import 的依赖（`@google/genai`、`express`、`dotenv`、`@types/express`、`tsx`、`motion`、
-    `tailwindcss`、`@tailwindcss/vite`、`autoprefixer`、`esbuild`）。前端是纯静态站点，不需要服务端或 API key
-  - `web/src/pages/MatchSkillsPage.tsx` 是技能匹配页，属于「暂不做」，接真数据时不要接它
+**已完成：前端第 1–3 步**（commit `fc7163a` 起，到 `e12b4b7`）
+- 接真数据：`web/` 只读 `build/data/`（Vite 插件开发时直接服务、构建时复制进 `dist/data/`，运行方式见 `web/README.md`）；
+  `mockData.ts` 已整份删除（12 条样例里 11 条 T 码配错了职业，从未按码合并）
+- 显示规则：五种需求模式都按 DATA CONTRACT 落实，已在浏览器逐一核对（来源档 + `reason` 原文、横幅在标题层级、
+  null 断线不补零、`unit_unpublished` 端点标记 + 次要大类对照线、`data_as_of` 从 `meta.json` 读）
+- 署名与项目名：页面显示 `attribution_public.txt` 全文与 Tahatū 薪资原文；项目名统一（见硬约束三）
+- 顺带：`public/` 里两份假数据构建版已删、AI Studio 模板残留已清（原样在 baseline `d2da045` / `0e19ec6`）；
+  `MatchSkillsPage.tsx` 属「暂不做」，未接路由并排除在 `tsconfig` 外
+- 源码以 `web/` 为唯一副本，**不要回 AI Studio 迭代**
+
+**下一个 session 先做这两处修正：**
+1. **公开署名的修改说明会被误读。** `attribution_public.txt` TEC 段后那句
+   `truncated and restructured into tables and LLM prompts, and mapped to ANZSCO codes` 会被读成「页面文字是 LLM 生成的」；
+   实际页面展示的是 TEC 原文，LLM 只用在 ANZSCO 映射那一步。拆成两句：修改的事实一条不能少说，
+   但不能让人以为展示内容是生成的。改在 `ingest_tahatu.py` 的 `TEC_MODIFICATIONS`，重跑 `write_attribution()` 与 `build_data.py`
+2. **`meta.json` 的 `todo` 字段移走**（`contract`、`data_as_of_note` 保留，它们是给读数据的人看的）。
+   `/data/meta.json` 上线后公开可访问。ANZSCO 许可未核实，改成面向读者的陈述写进 README 方法论一节；
+   内部待办只留在本文件和 `ATTRIBUTION.txt`。同时补守卫缺口：现在 `build_data.py` 只查公开署名文件含不含 TODO，
+   `meta.json` 自身没查 —— 加一条「`meta.json` 任何字段值不得包含 TODO」，并实测它会失败
+
+**之后：**
+3. 修 `build_data.py` 的 K00001 重复：minor code 157 在 `bridge_occupation_group.csv` 里挂在两个 Tahatū 大类（19、15）下，
+   `what.tasks` 写了两遍。在数据层去重；修好后删掉 `web/src/pages/CareerProfilePage.tsx` 里渲染时去重的临时绕法
+4. `occupations.json` 补字段供 Browse 排序：薪资区间、培训时长、最新一期同比。同比受硬约束一限制，只能是变化率，
+   不能是指数水平或职位数量；`unit_unpublished` 等没有最新一期本职业数字的，不要拿大类数字顶上去冒充本职业。
+   现在 Browse 只能显示「有无薪资 / 需求模式 / 映射档」
+5. 第 4 步视觉升级 —— **未开始**，方向要先和 chat 这边定。约束：排名和进度条只能用变化率
+   （`yoy_pct` / `annual_pct_change`），不能按指数水平排名，「大数字」不能是职位数量
+
+本机注意：Windows 上 `python3` 指向 Microsoft Store 占位程序，用 `python -I` 运行脚本
 
 ### `build_data.py`（2026-12-16 完成）
 
