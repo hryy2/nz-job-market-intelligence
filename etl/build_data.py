@@ -16,8 +16,8 @@ DATA CONTRACT -- the frontend must honour these; they are not decoration:
   1. demand is never rendered without mapping. It lives at
      occupation.mapping.demand on purpose. Any chart drawn from demand/*.json
      for an occupation must show mapping.tier_label next to it and make
-     mapping.reason available verbatim. 537 of the mappings are model-inferred;
-     a demand curve shown alone loses that.
+     mapping.reason available verbatim. A demand curve shown alone hides how
+     its mapping was made (tier counts: printed at build time, meta.json).
   2. mapping.demand.banner, when not null, is shown at chart-title level, above
      the chart, at the same size as a title -- never as a footnote. The chart
      title itself must name what is plotted (the major group), not the
@@ -92,6 +92,17 @@ FAMILIES = {
     "quarterly": ["fact_vacancy_index_quarterly", "fact_occupation_annual_change"],
     "monthly": ["fact_vacancy_index_monthly", "fact_national_annual_change_monthly"],
 }
+
+
+def todo_markers(obj, path="meta"):
+    """Paths in obj where a key is named like 'todo' or a string value contains 'TODO'."""
+    if isinstance(obj, dict):
+        return [p for k, v in obj.items()
+                for p in ([f"{path}.{k}"] if "todo" in str(k).lower() else [])
+                + todo_markers(v, f"{path}.{k}")]
+    if isinstance(obj, list):
+        return [p for i, v in enumerate(obj) for p in todo_markers(v, f"{path}[{i}]")]
+    return [path] if isinstance(obj, str) and "TODO" in obj else []
 
 
 def rd(path):
@@ -482,10 +493,13 @@ def main(root):
                 "none": "no ANZSCO group: no demand chart",
             },
         },
-        "todo": ["metadata.json has no period_range for fact_occupation_annual_change and "
-                 "fact_national_annual_change_monthly; push into etl_jobs_online.py at the next "
-                 "MBIE refresh. Until then data_as_of here is computed from the tables."],
     }
+    # meta.json is public (/data/meta.json). Internal to-dos live in CLAUDE.md and
+    # ATTRIBUTION.txt, never here.
+    leaks = todo_markers(meta)
+    if leaks:
+        sys.exit("build_data: meta.json would publish internal to-dos at "
+                 + ", ".join(leaks) + "; nothing written.")
 
     # ---------------- write (temp dir, then swap) ----------------
     build = os.path.join(root, "build")

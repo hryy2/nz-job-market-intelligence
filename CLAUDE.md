@@ -362,7 +362,10 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
    分别说明「展示的是 Tahatū 原文」和「LLM 只用于 ANZSCO 映射，输入是截短的摘录」；O*NET 段的 "truncated"
    也改成只指映射用的摘录。映射复核流程（各档条数）**不写进署名**：那是映射流程，不是对 TEC 内容的修改，
    页面上每条已有来源档和 `reason`，而且条数是会过期的硬编码数字
-2. **`meta.json` 的 `todo` 字段移走**（`contract`、`data_as_of_note` 保留，它们是给读数据的人看的）。
+2. ~~`meta.json` 的 `todo` 字段移走~~ **已完成（2026-12-16）**：字段已删（内容是 `period_range` 待办，原样在下文「TODO：下次换 MBIE 数据时」）；
+   `build_data.py` 加 `todo_markers()` 守卫（key 名含 todo 或字符串值含 TODO 即退出 1、不写入），两种注入都实测会失败。
+   **未做**：README 方法论一节的 ANZSCO 许可陈述 —— 仓库根目录还没有 README。下面是原始说明：
+   **`meta.json` 的 `todo` 字段移走**（`contract`、`data_as_of_note` 保留，它们是给读数据的人看的）。
    `/data/meta.json` 上线后公开可访问。ANZSCO 许可未核实，改成面向读者的陈述写进 README 方法论一节；
    内部待办只留在本文件和 `ATTRIBUTION.txt`。同时补守卫缺口：现在 `build_data.py` 只查公开署名文件含不含 TODO，
    `meta.json` 自身没查 —— 加一条「`meta.json` 任何字段值不得包含 TODO」，并实测它会失败
