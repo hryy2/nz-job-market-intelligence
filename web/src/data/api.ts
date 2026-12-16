@@ -41,6 +41,11 @@ export type ListingEntry = {
   related_fields: { code: string; name: string }[]; // via Secondary minor groups; detail page, labelled as related
   has_description: boolean;
   has_pay: boolean;
+  pay: { lower: number; mid_lower: number; mid_upper: number; upper: number } | null; // NZD a year (Tahatū)
+  // Parsed in build_data.py. "No specific training" has no years: never treat it as 0.
+  training: { text: string; min_years: number | null; max_years: number | null; no_specific_training: boolean };
+  // Own ANZSCO group, latest quarter. null = MBIE published no figure (or no own group); never 0, never the major group.
+  latest_annual_pct_change: number | null;
   mapping_tier: 1 | 2 | 3;
   demand_mode: DemandMode;
 };

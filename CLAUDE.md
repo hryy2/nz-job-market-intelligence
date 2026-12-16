@@ -377,10 +377,15 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
    但有 193 条次要组关系挂了不止一个大类；`bridge_occupation_group.csv` 按「职业 × 次要组 × 大类」一行，
    是忠实记录，`build_data.py` 却按 bridge 行生成任务块。现在先按次要组合并（合并的行在名称、`relation` 上
    不一致即报错停下，实测会触发），并断言每个职业的 `minor_code` 不重复；前端的临时去重已删。
-   读 bridge 的只有 `build_data.py` 两处：`what.tasks`（已修）和 `tahatu_groups`（大类粒度、按大类码去重，没问题）
-4. `occupations.json` 补字段供 Browse 排序：薪资区间、培训时长、最新一期同比。同比受硬约束一限制，只能是变化率，
-   不能是指数水平或职位数量；`unit_unpublished` 等没有最新一期本职业数字的，不要拿大类数字顶上去冒充本职业。
-   现在 Browse 只能显示「有无薪资 / 需求模式 / 映射档」
+   读 bridge 的只有 `build_data.py` 两处：`what.tasks`（已修）和领域（大类粒度；`tahatu_groups` 后已换成 `field` / `related_fields`，见「Tahatū 领域怎么算」）
+4. ~~`occupations.json` 补排序字段~~ **已完成（2026-12-16）**：`pay`（四点或 null）、`training`（Tahatū 原文 +
+   `build_data.py` 解析出的 `min_years` / `max_years`；"No specific training" 无年数、`no_specific_training=true`，不当 0）、
+   `latest_annual_pct_change`（本职业 ANZSCO 组最新一季，无则 null，不拿大类顶替）。
+   解析只认 `a-b years` / `n year(s)` / `No specific training`，其他取值构建报错，不猜。
+   断言：同比非空条数 == `unit` 模式条数；四点齐全条数 == `has_pay` 条数（都从数据算）。
+   Browse 规则：每个排序标签写明排哪个数（薪资分 lower / upper 两个榜；培训按区间下限）；
+   无值的行（无薪资、无同比、No specific training）一律排在有值行之后、分隔行下面，显示原文或 `—`，不当 0；
+   表格上方图例说明 `—` 不是零增长
 5. 第 4 步视觉升级 —— **未开始**，方向要先和 chat 这边定。约束：排名和进度条只能用变化率
    （`yoy_pct` / `annual_pct_change`），不能按指数水平排名，「大数字」不能是职位数量
 

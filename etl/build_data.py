@@ -46,6 +46,7 @@ Usage: python3 -I etl/build_data.py [project_root]
 import csv
 import json
 import os
+import re
 import shutil
 import sys
 from collections import Counter, defaultdict
@@ -92,6 +93,26 @@ FAMILIES = {
     "quarterly": ["fact_vacancy_index_quarterly", "fact_occupation_annual_change"],
     "monthly": ["fact_vacancy_index_monthly", "fact_national_annual_change_monthly"],
 }
+
+
+# Tahatū training_duration is one of two shapes; anything else stops the build
+# rather than being guessed at. "No specific training" is not 0 years: Tahatū
+# does not say so, so it gets no numbers and sorts as its own group.
+TRAINING_RE = re.compile(r"(\d+)(?:-(\d+))? years?|(No specific training)\.?")
+
+
+def parse_training(text):
+    """'0-3 years' -> {text, min_years: 0, max_years: 3, no_specific_training: False}; None if unrecognised."""
+    m = TRAINING_RE.fullmatch(text.strip())
+    if not m:
+        return None
+    if m.group(3):
+        return {"text": text.strip(), "min_years": None, "max_years": None, "no_specific_training": True}
+    lo = int(m.group(1))
+    hi = int(m.group(2)) if m.group(2) else lo
+    if hi < lo:
+        return None
+    return {"text": text.strip(), "min_years": lo, "max_years": hi, "no_specific_training": False}
 
 
 def todo_markers(obj, path="meta"):
@@ -237,6 +258,9 @@ def main(root):
                 errors.append(f"{c}: pay points out of order {pay}")
         elif t["has_pay"] != "0" or any(p.strip() for p in pay):
             errors.append(f"{c}: has_pay={t['has_pay']!r} with pay fields {pay}")
+        if parse_training(t["training_duration"]) is None:
+            errors.append(f"{c}: training_duration {t['training_duration']!r} is not '<a>[-<b>] year(s)' "
+                          f"or 'No specific training'; extend parse_training, do not guess")
 
     acts_by = defaultdict(list)
     for a in sorted(acts, key=lambda a: (a["occupation_code"], int(a["seq"]))):
@@ -468,6 +492,13 @@ def main(root):
             "related_fields": related_of.get(c, []),   # detail page only, labelled as related
             "has_description": bool(t["description_en"].strip()),
             "has_pay": has_pay,
+            "pay": ({k: details[c]["pay"][k] for k in ("lower", "mid_lower", "mid_upper", "upper")}
+                    if has_pay else None),
+            "training": parse_training(t["training_duration"]),
+            # This occupation's own ANZSCO group in the latest quarter; null when MBIE
+            # published no figure for it or there is no own group. Never the major group.
+            "latest_annual_pct_change": (demand_unit[r["anzsco_code"]]["series"][-1]["annual_pct_change"]
+                                         if r["anzsco_code"] else None),
             "mapping_tier": tier,
             "demand_mode": details[c]["mapping"]["demand"]["mode"],
         })
@@ -537,6 +568,13 @@ def main(root):
                 if len({t["minor_code"] for t in d["what"]["tasks"]}) != len(d["what"]["tasks"])]
     if repeated:
         sys.exit(f"build_data: what.tasks repeats a minor group in {repeated[:10]}; nothing written.")
+    with_yoy = sum(1 for o in listing if o["latest_annual_pct_change"] is not None)
+    unit_mode = sum(1 for o in listing if o["demand_mode"] == "unit")
+    full_pay = sum(1 for o in listing if o["pay"] and all(v is not None for v in o["pay"].values()))
+    if with_yoy != unit_mode or full_pay != sum(1 for o in listing if o["has_pay"]):
+        sys.exit(f"build_data: latest annual change set for {with_yoy} occupations vs {unit_mode} in "
+                 f"mode unit; full pay for {full_pay} vs has_pay "
+                 f"{sum(1 for o in listing if o['has_pay'])}; nothing written.")
     field_counts = Counter(o["field"]["code"] for o in listing if o["field"])
     grouped = sum(1 for c in published if bridge_by.get(c))
     no_field = sum(1 for o in listing if o["field"] is None)
