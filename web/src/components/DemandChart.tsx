@@ -1,384 +1,272 @@
-import { useState } from 'react';
-import { DATASET_META } from '../data/mockData';
-import type { DemandResolution, Occupation } from '../types/careers';
-import { formatQuarterShort, formatSignedPct } from '../utils/demand';
+import { useMemo, useState } from 'react';
+import {
+  formatSignedPct,
+  quarterLabel,
+  type MajorDemand,
+  type Meta,
+  type OccupationDetail,
+  type UnitDemand,
+} from '../data/api';
+import { MappingPanel } from './MappingPanel';
 
-type DemandChartProps = {
-  occupation: Occupation;
-  resolution: DemandResolution;
-  isSample: boolean;
+// Renders occupation.mapping.demand under the DATA CONTRACT in etl/build_data.py:
+//  1. never without mapping: MappingPanel (tier_label + reason verbatim) is part of this component
+//  2. banner at chart-title level, above the chart; the title names what is plotted
+//  5. data_as_of from meta.json
+//  6. a line never crosses null, no zero fill, no interpolation; own line ends at its
+//     last non-null quarter with an end-point marker, blank after it
+//  7. unit_unpublished: own series is the chart; major group only as a secondary line
+
+type Props = {
+  occupation: OccupationDetail;
+  unit: UnitDemand | null;
+  major: MajorDemand | null;
+  meta: Meta;
 };
 
-type PlotPoint = {
-  quarter: string;
-  value: number;
-  indexValue?: number;
-};
+type Row = { quarter: string; primary: number | null; compare: number | null };
 
-export function DemandChart({ occupation, resolution, isSample }: DemandChartProps) {
-  const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
-  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+const RECENT = 20; // default window: five years of quarters
 
-  if (resolution.state === 'no_data') {
-    return (
-      <div style={{ marginTop: '18px' }}>
-        <div className="callout-navy">
-          <b>Official employment demand statistics do not cover this occupation.</b>{' '}
-          {resolution.reason} This absence means Jobs Online does not track a separate series for{' '}
-          {occupation.title_en.toLowerCase()} — it does not mean there is no demand for the work.
+export function DemandChart({ occupation, unit, major, meta }: Props) {
+  const { mapping } = occupation;
+  const demand = mapping.demand;
+  const [view, setView] = useState<'chart' | 'table'>('chart');
+  const [range, setRange] = useState<'recent' | 'all'>('recent');
+  const [hover, setHover] = useState<number | null>(null);
+  const [showCompare, setShowCompare] = useState(demand.mode === 'unit_unpublished');
+
+  const majorGroup = demand.major && major ? major.groups[demand.major.code] : null;
+  const ownSeries = demand.mode === 'unit' || demand.mode === 'unit_unpublished';
+
+  const rows: Row[] = useMemo(() => {
+    const majorBy = new Map((majorGroup?.series ?? []).map((p) => [p.quarter, p.yoy_pct]));
+    if (ownSeries && unit) {
+      return unit.series.map((p) => ({
+        quarter: p.quarter,
+        primary: p.annual_pct_change,
+        compare: majorBy.get(p.quarter) ?? null,
+      }));
+    }
+    if (majorGroup) {
+      // drop the leading base quarters that have no year-earlier figure
+      const s = majorGroup.series;
+      const first = s.findIndex((p) => p.yoy_pct !== null);
+      return s.slice(Math.max(0, first)).map((p) => ({ quarter: p.quarter, primary: p.yoy_pct, compare: null }));
+    }
+    return [];
+  }, [ownSeries, unit, majorGroup]);
+
+  const asOfTable = ownSeries ? 'fact_occupation_annual_change' : 'fact_vacancy_index_quarterly';
+  const asOf = meta.data_as_of[asOfTable]?.quarter;
+
+  const title = ownSeries && unit
+    ? `ANZSCO ${unit.anzsco_code} ${unit.anzsco_title}`
+    : demand.major
+      ? `${demand.major.name} — whole ANZSCO major group ${demand.major.code} (${demand.major.anzsco_unit_groups} unit groups combined)`
+      : null;
+
+  const header = (
+    <>
+      {demand.banner && (
+        <p className="demand-banner" role="note">
+          {demand.banner}
+        </p>
+      )}
+      {title && <h3 className="demand-title">{title}</h3>}
+      {title && (
+        <div className="mono demand-sub">
+          Annual % change in online job advertising, each quarter vs the same quarter a year
+          earlier · MBIE Jobs Online, data to {quarterLabel(asOf)}
         </div>
-      </div>
-    );
+      )}
+      <MappingPanel occupation={occupation} />
+    </>
+  );
+
+  if (demand.mode === 'none' || rows.length === 0) {
+    return <div className="demand-block">{header}</div>;
   }
 
-  let points: PlotPoint[] = [];
-  let seriesLabel = '';
+  // ---- window ----
+  const lastOwn = (() => {
+    for (let i = rows.length - 1; i >= 0; i--) if (rows[i].primary !== null) return i;
+    return -1;
+  })();
+  const startIdx =
+    range === 'all' ? 0 : Math.max(0, Math.min(rows.length - RECENT, lastOwn - 8));
+  const vis = rows.slice(startIdx);
+  const lastVis = lastOwn - startIdx;
 
-  if (resolution.state === 'own') {
-    points = resolution.series.map((s) => ({
-      quarter: s.quarter,
-      value: s.annual_pct_change,
-    }));
-    seriesLabel = `ANZSCO ${resolution.anzsco_code} (${resolution.anzsco_title})`;
-  } else if (resolution.state === 'industry_fallback') {
-    points = resolution.series
-      .filter((s) => s.yoy_pct !== null)
-      .map((s) => ({
-        quarter: s.quarter,
-        value: s.yoy_pct as number,
-        indexValue: s.index_value,
-      }));
-    seriesLabel = resolution.industry;
-  } else if (resolution.state === 'major_group') {
-    points = resolution.series
-      .filter((s) => s.yoy_pct !== null)
-      .map((s) => ({
-        quarter: s.quarter,
-        value: s.yoy_pct as number,
-        indexValue: s.index_value,
-      }));
-    seriesLabel = resolution.major_group_label;
-  }
-
-  if (points.length === 0) {
-    return (
-      <div style={{ marginTop: '18px' }}>
-        <div className="callout-navy">Demand series to load.</div>
-      </div>
-    );
-  }
-
+  // ---- geometry ----
   const plotW = 820;
-  const topY = 12;
-  const bottomY = 248;
-  const minVal = Math.min(-45, ...points.map((p) => p.value)) - 5;
-  const maxVal = Math.max(25, ...points.map((p) => p.value)) + 5;
-  const span = Math.max(20, maxVal - minVal);
+  const topY = 16;
+  const bottomY = 250;
+  const useCompare = showCompare && ownSeries;
+  const vals = vis.flatMap((r) => [r.primary, useCompare ? r.compare : null]).filter((v): v is number => v !== null);
+  const rawMin = Math.min(0, ...vals);
+  const rawMax = Math.max(0, ...vals);
+  const step = niceStep((rawMax - rawMin) / 5);
+  const yMin = Math.floor(rawMin / step) * step;
+  const yMax = Math.ceil(rawMax / step) * step || step;
+  const ticks: number[] = [];
+  for (let t = yMin; t <= yMax + 1e-9; t += step) ticks.push(Math.round(t));
+  const x = (i: number) => (vis.length <= 1 ? plotW / 2 : (i / (vis.length - 1)) * plotW);
+  const y = (v: number) => bottomY - ((v - yMin) / Math.max(1e-9, yMax - yMin)) * (bottomY - topY);
 
-  const xFor = (idx: number) =>
-    points.length <= 1 ? plotW / 2 : (idx / (points.length - 1)) * plotW;
-  const yFor = (val: number) => bottomY - ((val - minVal) / span) * (bottomY - topY);
+  const segments = (key: 'primary' | 'compare') => {
+    const segs: { d: string; isolated: [number, number] | null }[] = [];
+    let cur: [number, number][] = [];
+    const flush = () => {
+      if (cur.length === 1) segs.push({ d: '', isolated: cur[0] });
+      else if (cur.length > 1) segs.push({ d: 'M' + cur.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' L'), isolated: null });
+      cur = [];
+    };
+    vis.forEach((r, i) => {
+      const v = r[key];
+      if (v === null) flush(); // break: never draw across an unpublished quarter
+      else cur.push([x(i), y(v)]);
+    });
+    flush();
+    return segs;
+  };
 
-  const yZero = yFor(0);
-  const polyPoints = points
-    .map((p, idx) => `${xFor(idx).toFixed(1)},${yFor(p.value).toFixed(1)}`)
-    .join(' ');
-  const areaPoints = `0,${yZero.toFixed(1)} ${polyPoints} ${plotW},${yZero.toFixed(1)}`;
-
-  let troughIdx = 0;
-  let peakIdx = 0;
-  points.forEach((p, idx) => {
-    if (p.value < points[troughIdx].value) troughIdx = idx;
-    if (p.value > points[peakIdx].value) peakIdx = idx;
-  });
-
-  const lastIdx = points.length - 1;
-  const latestPt = points[lastIdx];
-  const latestIsUp = latestPt.value >= 0;
-  const strokeColor = latestIsUp ? '#15614B' : '#B93815';
-
-  const priorOwn =
-    resolution.state === 'industry_fallback' && resolution.priorOwnSeries
-      ? resolution.priorOwnSeries
-      : [];
-  const priorCoords = priorOwn
-    .map((po) => {
-      const idx = points.findIndex((p) => p.quarter === po.quarter);
-      if (idx === -1) return null;
-      return {
-        x: xFor(idx),
-        y: yFor(po.annual_pct_change),
-        quarter: po.quarter,
-        val: po.annual_pct_change,
-      };
-    })
-    .filter((x): x is NonNullable<typeof x> => x !== null);
-
-  const activeIdx = hoverIdx !== null ? hoverIdx : null;
-  const activePt = activeIdx !== null ? points[activeIdx] : null;
-  const yTicks = [-40, -20, 0, 20].filter((t) => t >= minVal && t <= maxVal);
+  const primarySegs = segments('primary');
+  const compareSegs = useCompare ? segments('compare') : [];
+  const active = hover !== null ? vis[hover] : null;
+  const endRow = lastVis >= 0 ? vis[lastVis] : null;
+  const endsEarly = ownSeries && endRow !== null && lastVis < vis.length - 1;
+  const primaryName = ownSeries && unit ? `ANZSCO ${unit.anzsco_code}` : demand.major?.name ?? '';
+  const compareName = demand.major ? `${demand.major.name} (major group)` : '';
 
   return (
-    <div>
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          marginTop: '12px',
-        }}
-      >
-        <div
-          className="mono num"
-          style={{ fontSize: '13px', color: 'var(--fern)' }}
-          aria-live="polite"
-        >
-          {activePt
-            ? `${formatQuarterShort(activePt.quarter)}: ${seriesLabel} ${formatSignedPct(
-                activePt.value
-              )}${
-                activePt.indexValue !== undefined
-                  ? ` (Index ${activePt.indexValue}, Dec 2010 = 100)`
-                  : ''
-              }`
-            : `Hover chart to inspect quarter · ${DATASET_META.data_to_label}${
-                isSample ? ' · Sample demand series' : ''
-              }`}
-        </div>
+    <div className="demand-block">
+      {header}
 
-        <div className="g-tabs" role="tablist" aria-label="Demand view">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'chart'}
-            className={`g-tab ${viewMode === 'chart' ? 'on' : ''}`}
-            onClick={() => setViewMode('chart')}
-          >
-            Chart
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'table'}
-            className={`g-tab ${viewMode === 'table' ? 'on' : ''}`}
-            onClick={() => setViewMode('table')}
-          >
-            Table
-          </button>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px 12px', marginTop: '14px' }}>
+        <div className="mono num" style={{ fontSize: '13px', color: 'var(--ink-2)', minHeight: '1.4em' }} aria-live="polite">
+          {active
+            ? `${quarterLabel(active.quarter)}: ${primaryName} ${active.primary === null ? 'no figure published' : formatSignedPct(active.primary)}${
+                useCompare ? ` · ${compareName} ${formatSignedPct(active.compare)}` : ''
+              }`
+            : 'Hover the chart to read a quarter'}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+          {ownSeries && demand.major && (
+            <label style={{ fontSize: '13px', color: 'var(--ink-3)', display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+              <input type="checkbox" checked={showCompare} onChange={(e) => setShowCompare(e.target.checked)} />
+              Compare with major group
+            </label>
+          )}
+          <div className="g-tabs" role="group" aria-label="Time range">
+            <button type="button" className={`g-tab ${range === 'recent' ? 'on' : ''}`} onClick={() => setRange('recent')}>
+              Recent
+            </button>
+            <button type="button" className={`g-tab ${range === 'all' ? 'on' : ''}`} onClick={() => setRange('all')}>
+              All since {rows[0].quarter.slice(0, 4)}
+            </button>
+          </div>
+          <div className="g-tabs" role="tablist" aria-label="Demand view">
+            <button type="button" role="tab" aria-selected={view === 'chart'} className={`g-tab ${view === 'chart' ? 'on' : ''}`} onClick={() => setView('chart')}>
+              Chart
+            </button>
+            <button type="button" role="tab" aria-selected={view === 'table'} className={`g-tab ${view === 'table' ? 'on' : ''}`} onClick={() => setView('table')}>
+              Table
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="chart-card" style={{ marginTop: '18px' }}>
-        {viewMode === 'chart' ? (
+      <div className="chart-card" style={{ marginTop: '12px' }}>
+        {view === 'chart' ? (
           <div className="chart-scroll">
             <svg
-              viewBox="-56 -28 940 318"
+              viewBox="-56 -10 940 300"
               style={{ width: '100%', height: 'auto', display: 'block', cursor: 'crosshair' }}
               role="img"
-              aria-label={`Hiring demand chart for ${occupation.title_en}: latest ${formatQuarterShort(
-                latestPt.quarter
-              )} is ${formatSignedPct(latestPt.value)}.`}
-              onMouseLeave={() => setHoverIdx(null)}
+              aria-label={`${title}: annual percentage change by quarter.${
+                endRow ? ` Last published ${quarterLabel(endRow.quarter)}, ${formatSignedPct(endRow.primary)}.` : ''
+              }`}
+              onMouseLeave={() => setHover(null)}
             >
-              {yTicks.map((t) => {
-                const y = yFor(t);
-                const isZero = t === 0;
-                return (
-                  <g key={t}>
-                    <line
-                      x1={0}
-                      y1={y}
-                      x2={plotW}
-                      y2={y}
-                      stroke={isZero ? '#0B2545' : '#E2E8F0'}
-                      strokeWidth={isZero ? 1.5 : 1}
-                    />
-                    <text
-                      x={-10}
-                      y={y + 4}
-                      textAnchor="end"
-                      fontFamily="IBM Plex Mono, monospace"
-                      fontSize="12"
-                      fill={isZero ? '#0B2545' : '#64748B'}
-                    >
-                      {t > 0 ? `+${t}%` : `${t}%`}
-                    </text>
-                  </g>
-                );
-              })}
-
-              <polygon points={areaPoints} fill={strokeColor} fillOpacity="0.08" />
-
-              <polyline
-                points={polyPoints}
-                fill="none"
-                stroke={strokeColor}
-                strokeWidth="2.6"
-                strokeLinejoin="round"
-              />
-
-              {priorCoords.length > 0 && (
-                <g>
-                  <polyline
-                    points={priorCoords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
-                    fill="none"
-                    stroke="#0B2545"
-                    strokeWidth="2.5"
-                    strokeDasharray="6 4"
-                  />
-                  {(() => {
-                    const end = priorCoords[priorCoords.length - 1];
-                    return (
-                      <>
-                        <circle
-                          cx={end.x}
-                          cy={end.y}
-                          r="4.5"
-                          fill="#FFFFFF"
-                          stroke="#0B2545"
-                          strokeWidth="2.5"
-                        />
-                        <line
-                          x1={end.x}
-                          y1={end.y}
-                          x2={end.x + 26}
-                          y2={end.y - 30}
-                          stroke="#64748B"
-                          strokeWidth="1"
-                        />
-                        <text
-                          x={end.x + 32}
-                          y={end.y - 32}
-                          fontFamily="IBM Plex Sans, sans-serif"
-                          fontSize="13"
-                          fontWeight="600"
-                          fill="#0B2545"
-                        >
-                          This occupation&apos;s own series stops here
-                        </text>
-                        <text
-                          x={end.x + 32}
-                          y={end.y - 15}
-                          fontFamily="IBM Plex Sans, sans-serif"
-                          fontSize="12.5"
-                          fill="#475569"
-                        >
-                          too few ads to publish after {formatQuarterShort(end.quarter)}
-                        </text>
-                      </>
-                    );
-                  })()}
+              {ticks.map((t) => (
+                <g key={t}>
+                  <line x1={0} y1={y(t)} x2={plotW} y2={y(t)} stroke={t === 0 ? '#0B2545' : '#E2E8F0'} strokeWidth={t === 0 ? 1.5 : 1} />
+                  <text x={-10} y={y(t) + 4} textAnchor="end" fontFamily="IBM Plex Mono, monospace" fontSize="12" fill={t === 0 ? '#0B2545' : '#64748B'}>
+                    {t > 0 ? `+${t}%` : `${t}%`}
+                  </text>
                 </g>
+              ))}
+
+              {vis.map((r, i) =>
+                r.quarter.endsWith('Q1') ? (
+                  <text key={r.quarter} x={x(i)} y={272} textAnchor="middle" fontFamily="IBM Plex Mono, monospace" fontSize="12" fill="#64748B">
+                    {r.quarter.slice(0, 4)}
+                  </text>
+                ) : null
               )}
 
-              {troughIdx !== lastIdx && points[troughIdx].value < 0 && (
+              {/* secondary comparison: thin, grey, dashed */}
+              {compareSegs.map((s, k) =>
+                s.isolated ? (
+                  <circle key={`c${k}`} cx={s.isolated[0]} cy={s.isolated[1]} r={2} fill="#94A3B8" />
+                ) : (
+                  <path key={`c${k}`} d={s.d} fill="none" stroke="#94A3B8" strokeWidth={1.4} strokeDasharray="4 3" />
+                )
+              )}
+
+              {primarySegs.map((s, k) =>
+                s.isolated ? (
+                  <circle key={`p${k}`} cx={s.isolated[0]} cy={s.isolated[1]} r={3} fill="#0B2545" />
+                ) : (
+                  <path key={`p${k}`} d={s.d} fill="none" stroke="#0B2545" strokeWidth={2.4} strokeLinejoin="round" />
+                )
+              )}
+
+              {endRow && endRow.primary !== null && (
                 <g>
-                  <circle
-                    cx={xFor(troughIdx)}
-                    cy={yFor(points[troughIdx].value)}
-                    r="4"
-                    fill="#B93815"
-                  />
+                  <circle cx={x(lastVis)} cy={y(endRow.primary)} r={5} fill="#FFFFFF" stroke="#0B2545" strokeWidth={2.5} />
                   <text
-                    x={xFor(troughIdx) + 12}
-                    y={Math.min(258, yFor(points[troughIdx].value) + 18)}
-                    fontFamily="IBM Plex Sans, sans-serif"
+                    // latest quarter: label in the right margin; earlier end: beside the marker
+                    x={x(lastVis) + (!endsEarly ? 9 : lastVis > vis.length * 0.7 ? -10 : 10)}
+                    y={y(endRow.primary) + (!endsEarly ? 4 : -12)}
+                    textAnchor={!endsEarly || lastVis <= vis.length * 0.7 ? 'start' : 'end'}
+                    fontFamily="IBM Plex Mono, monospace"
                     fontSize="13"
                     fontWeight="600"
-                    fill="#B93815"
+                    fill="#0B2545"
+                    stroke="#F8FAFC"
+                    strokeWidth={4}
+                    paintOrder="stroke"
                   >
-                    {formatSignedPct(points[troughIdx].value)}, lowest quarter (
-                    {formatQuarterShort(points[troughIdx].quarter)})
+                    {endsEarly ? `Last published ${quarterLabel(endRow.quarter)}: ` : ''}
+                    {formatSignedPct(endRow.primary)}
                   </text>
                 </g>
               )}
 
-              {peakIdx !== lastIdx && points[peakIdx].value > 0 && priorCoords.length === 0 && (
-                <g>
-                  <circle
-                    cx={xFor(peakIdx)}
-                    cy={yFor(points[peakIdx].value)}
-                    r="4"
-                    fill="#15614B"
-                  />
-                  <text
-                    x={xFor(peakIdx)}
-                    y={Math.max(-6, yFor(points[peakIdx].value) - 10)}
-                    textAnchor={peakIdx < 2 ? 'start' : 'middle'}
-                    fontFamily="IBM Plex Sans, sans-serif"
-                    fontSize="12.5"
-                    fontWeight="600"
-                    fill="#15614B"
-                  >
-                    Peak {formatSignedPct(points[peakIdx].value)} (
-                    {formatQuarterShort(points[peakIdx].quarter)})
-                  </text>
-                </g>
+              {hover !== null && (
+                <line x1={x(hover)} y1={topY} x2={x(hover)} y2={bottomY} stroke="#0B2545" strokeWidth={1} strokeDasharray="3 3" />
               )}
 
-              <circle cx={xFor(lastIdx)} cy={yFor(latestPt.value)} r="5" fill={strokeColor} />
-              <text
-                x={xFor(lastIdx) - 10}
-                y={yFor(latestPt.value) - 14}
-                textAnchor="end"
-                fontFamily="IBM Plex Mono, monospace"
-                fontSize="15"
-                fontWeight="600"
-                fill={strokeColor}
-              >
-                {latestIsUp ? '↗' : '↘'} {formatSignedPct(latestPt.value)}
-              </text>
-
-              {activeIdx !== null && activePt && (
-                <g>
-                  <line
-                    x1={xFor(activeIdx)}
-                    y1={10}
-                    x2={xFor(activeIdx)}
-                    y2={256}
-                    stroke="#0B2545"
-                    strokeWidth="1"
-                    strokeDasharray="3 3"
-                  />
-                  <circle cx={xFor(activeIdx)} cy={yFor(activePt.value)} r="4.5" fill="#0B2545" />
-                </g>
-              )}
-
-              {points.map((p, idx) => {
-                if (!p.quarter.endsWith('Q1')) return null;
-                return (
-                  <text
-                    key={p.quarter}
-                    x={xFor(idx)}
-                    y={274}
-                    textAnchor="middle"
-                    fontFamily="IBM Plex Mono, monospace"
-                    fontSize="12"
-                    fill="#64748B"
-                  >
-                    {p.quarter.slice(0, 4)}
-                  </text>
-                );
-              })}
-
-              {points.map((p, idx) => (
+              {vis.map((r, i) => (
                 <rect
-                  key={p.quarter}
-                  x={xFor(idx) - plotW / (points.length * 2)}
+                  key={r.quarter}
+                  x={x(i) - plotW / (vis.length * 2)}
                   y={topY}
-                  width={plotW / points.length}
+                  width={plotW / vis.length}
                   height={bottomY - topY + 12}
                   fill="transparent"
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${formatQuarterShort(p.quarter)}: ${formatSignedPct(p.value)}`}
-                  onMouseEnter={() => setHoverIdx(idx)}
-                  onFocus={() => setHoverIdx(idx)}
+                  onMouseEnter={() => setHover(i)}
                 />
               ))}
             </svg>
+            {useCompare && (
+              <div className="mono" style={{ fontSize: '12.5px', color: 'var(--ink-3)', display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '6px' }}>
+                <span><span style={{ display: 'inline-block', width: 18, borderTop: '2.4px solid #0B2545', verticalAlign: 'middle' }} /> {primaryName}</span>
+                <span><span style={{ display: 'inline-block', width: 18, borderTop: '1.4px dashed #94A3B8', verticalAlign: 'middle' }} /> {compareName}</span>
+              </div>
+            )}
           </div>
         ) : (
           <div className="chart-scroll">
@@ -386,66 +274,32 @@ export function DemandChart({ occupation, resolution, isSample }: DemandChartPro
               <thead>
                 <tr>
                   <th>Quarter</th>
-                  {resolution.state === 'industry_fallback' && (
-                    <th>ANZSCO {resolution.suppressed_anzsco_code}</th>
-                  )}
-                  <th>{seriesLabel} (YoY)</th>
+                  <th>{primaryName}</th>
+                  {useCompare && <th>{compareName}</th>}
                 </tr>
               </thead>
               <tbody>
-                {points.map((p) => {
-                  const ownMatch = priorOwn.find((o) => o.quarter === p.quarter);
-                  return (
-                    <tr key={p.quarter}>
-                      <td className="num">{formatQuarterShort(p.quarter)}</td>
-                      {resolution.state === 'industry_fallback' && (
-                        <td
-                          className="num"
-                          style={{ color: ownMatch ? 'var(--navy)' : 'var(--ink-4)' }}
-                        >
-                          {ownMatch
-                            ? formatSignedPct(ownMatch.annual_pct_change)
-                            : 'Suppressed (low volume)'}
-                        </td>
-                      )}
-                      <td
-                        className="num"
-                        style={{
-                          color: p.value >= 0 ? 'var(--fern)' : 'var(--terra)',
-                          fontWeight: 500,
-                        }}
-                      >
-                        {formatSignedPct(p.value)}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {[...vis].reverse().map((r) => (
+                  <tr key={r.quarter}>
+                    <td className="num">{quarterLabel(r.quarter)}</td>
+                    <td className="num" style={{ color: r.primary === null ? 'var(--ink-4)' : undefined }}>
+                      {r.primary === null ? 'No figure published' : formatSignedPct(r.primary)}
+                    </td>
+                    {useCompare && <td className="num">{formatSignedPct(r.compare)}</td>}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         )}
       </div>
-
-      {resolution.state === 'industry_fallback' && (
-        <div className="callout-terra">
-          <b>Why the occupation series falls back:</b> ANZSCO {resolution.suppressed_anzsco_code}{' '}
-          ({resolution.suppressed_anzsco_title}) has carried too few advertisements to publish
-          {priorCoords.length > 0
-            ? ` since ${formatQuarterShort(priorCoords[priorCoords.length - 1].quarter)}`
-            : ' this quarter'}
-          , so the chart shows the <b>{resolution.industry}</b> industry series instead. That is a
-          gap in the statistics, not an absence of jobs.
-        </div>
-      )}
-
-      {resolution.state === 'major_group' && (
-        <div className="callout-navy">
-          <b>Broad ANZSCO major-group fallback:</b> No single ANZSCO unit code applies to{' '}
-          {occupation.title_en.toLowerCase()} (closest reference group: ANZSCO{' '}
-          {resolution.absent_code}). The chart shows the broad <b>{resolution.major_group_label}</b>{' '}
-          trend instead.
-        </div>
-      )}
     </div>
   );
+}
+
+function niceStep(raw: number): number {
+  if (raw <= 0) return 10;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 5, 10]) if (m * p >= raw) return m * p;
+  return 10 * p;
 }

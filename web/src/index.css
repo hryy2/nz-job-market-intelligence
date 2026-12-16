@@ -1261,3 +1261,136 @@ svg {
   font-family: var(--font-mono);
   color: var(--ink-3);
 }
+
+/* ---- demand block (DATA CONTRACT in etl/build_data.py) ---- */
+.demand-block {
+  margin-top: 16px;
+}
+/* banner sits at chart-title level: same size and weight as .demand-title, never a footnote */
+.demand-banner,
+.demand-title {
+  margin: 0;
+  font: 600 20px / 1.3 var(--font-serif);
+  color: var(--navy);
+  text-wrap: pretty;
+  max-width: 62rem;
+}
+.demand-banner {
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border-left: 4px solid var(--terra);
+  background: var(--terra-bg);
+}
+.demand-sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--ink-4);
+}
+
+.mapping {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--fog);
+  font-size: 14px;
+}
+.mapping__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: baseline;
+}
+.mapping__tier {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--fog-2);
+  color: var(--ink-2);
+}
+.mapping--t1 .mapping__tier {
+  background: var(--fern-tint);
+  color: var(--fern);
+}
+.mapping--t3 .mapping__tier {
+  background: var(--terra-bg);
+  color: var(--terra);
+}
+.mapping__target {
+  color: var(--ink-2);
+}
+.mapping__why {
+  margin-top: 6px;
+}
+.mapping__why summary {
+  cursor: pointer;
+  color: var(--navy);
+  font-weight: 500;
+}
+.mapping__why dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 10px 0;
+}
+.mapping__why dt {
+  color: var(--ink-4);
+}
+.mapping__why dd {
+  margin: 0;
+}
+.mapping__reason {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.h3-sub {
+  margin: 22px 0 8px;
+  font: 600 16px / 1.35 var(--font-sans);
+  color: var(--navy);
+}
+.plain-list {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.plain-list li {
+  margin: 2px 0;
+}
+
+.attribution {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.attribution__h {
+  margin: 0 0 10px;
+  font: 600 16px / 1.3 var(--font-sans);
+  color: var(--ink-2);
+}
+/* verbatim: keep the file's own line breaks and headings */
+.attribution__text {
+  white-space: pre-wrap;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-3);
+  max-width: 62rem;
+}
+.pay-disclaimer {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--ink-5);
+  background: var(--fog);
+  font-size: 14px;
+  color: var(--ink-2);
+  max-width: 62rem;
+}
+.pay-disclaimer cite {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--ink-4);
+}

@@ -1,0 +1,198 @@
+// The only data source for the site: the static JSON that etl/build_data.py writes
+// to build/data/ (served at /data/ by the vite plugin in vite.config.ts).
+// Shapes below mirror build_data.py; if it changes, change these.
+import { useEffect, useState } from 'react';
+
+export type DataAsOf = {
+  family: 'quarterly' | 'monthly';
+  period_end: string;
+  quarter?: string;
+  month?: string;
+};
+
+export type Meta = {
+  generated_utc: string;
+  counts: {
+    records: number;
+    published: number;
+    excluded: { code: string; title: string; reason: string }[];
+    note: string;
+  };
+  data_as_of: Record<string, DataAsOf>;
+  data_as_of_note: string;
+  mapping_tiers: Record<string, { label: string; count: number }>;
+  demand_modes: Record<DemandMode, number>;
+  pay_disclaimer: PayDisclaimer;
+  attribution_text: string;
+  attribution_todos: string[];
+  contract: string[];
+  demand_rules: { min_own_quarters: number; modes: Record<DemandMode, string> };
+};
+
+export type DemandMode = 'unit' | 'unit_unpublished' | 'unit_sparse' | 'major_fallback' | 'none';
+
+export type ListingEntry = {
+  code: string;
+  title_en: string;
+  title_mi: string | null;
+  alt_titles: string[];
+  tahatu_groups: { code: string; name: string }[]; // navigation only; never joined to ANZSCO
+  has_description: boolean;
+  has_pay: boolean;
+  mapping_tier: 1 | 2 | 3;
+  demand_mode: DemandMode;
+};
+
+export type PayDisclaimer = { text: string; source: string; checked: string };
+
+export type MajorRef = {
+  code: string;
+  name: string;
+  anzsco_unit_groups: number;
+  file: string;
+};
+
+export type Demand = {
+  mode: DemandMode;
+  unit: { anzsco_code: string; file: string } | null;
+  major: MajorRef | null;
+  banner: string | null;
+};
+
+export type Mapping = {
+  tier: 1 | 2 | 3;
+  tier_label: string;
+  method: 'deterministic' | 'manual' | 'llm';
+  index_agrees: boolean;
+  reviewed: boolean;
+  reason: string;
+  anzsco_code: string | null;
+  anzsco_title: string | null;
+  absent_code: string | null;
+  demand: Demand;
+};
+
+export type OccupationDetail = {
+  code: string;
+  title_en: string;
+  title_mi: string | null;
+  alt_titles: string[];
+  what: {
+    description: string | null;
+    activities: string[];
+    life_on_the_job: string[];
+    tasks: { minor_code: string; minor_name: string; relation: string; tasks: string[] }[];
+  };
+  entry: {
+    summary: string | null;
+    in_school: string | null;
+    you_need: string[];
+    you_may_need: string[];
+    training_duration: string | null;
+    registration: { authority: string; url: string | null } | null;
+  };
+  pay: {
+    unit: string;
+    lower: number;
+    mid_lower: number;
+    mid_upper: number;
+    upper: number;
+    disclaimer: PayDisclaimer;
+  } | null;
+  mapping: Mapping;
+  last_updated: string;
+};
+
+export type UnitDemand = {
+  anzsco_code: string;
+  anzsco_title: string;
+  major_group: string;
+  coverage_pct: number;
+  quarters_present: number;
+  quarters_total: number;
+  last_period: string | null;
+  last_quarter: string | null;
+  quarters_since_last: number | null;
+  present_in_latest: boolean;
+  data_as_of: string;
+  series: { period_start: string; quarter: string; annual_pct_change: number | null }[];
+};
+
+export type MajorPoint = {
+  period_start: string;
+  quarter: string;
+  index_value: number | null;
+  yoy_pct: number | null;
+};
+
+export type MajorDemand = {
+  _note: string;
+  data_as_of: string;
+  groups: Record<string, { name: string; anzsco_unit_groups: number; series: MajorPoint[] }>;
+};
+
+const cache = new Map<string, Promise<unknown>>();
+
+function getJSON<T>(path: string): Promise<T> {
+  let p = cache.get(path);
+  if (!p) {
+    p = fetch(`/data/${path}`).then((r) => {
+      if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+      return r.json();
+    });
+    p.catch(() => cache.delete(path));
+    cache.set(path, p);
+  }
+  return p as Promise<T>;
+}
+
+export const loadMeta = () => getJSON<Meta>('meta.json');
+export const loadListing = () => getJSON<ListingEntry[]>('occupations.json');
+export const loadOccupation = (code: string) => {
+  if (!/^[A-Z]\d{5}$/.test(code)) return Promise.reject(new Error(`Not an occupation code: ${code}`));
+  return getJSON<OccupationDetail>(`occupation/${code}.json`);
+};
+// `file` comes from the occupation's mapping.demand (e.g. "demand/unit/3322.json").
+export const loadUnitDemand = (file: string) => getJSON<UnitDemand>(file);
+export const loadMajorDemand = () => getJSON<MajorDemand>('demand/major.json');
+
+export type Async<T> = { status: 'loading' } | { status: 'error'; error: string } | { status: 'ok'; data: T };
+
+export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): Async<T> {
+  const [state, setState] = useState<Async<T>>({ status: 'loading' });
+  useEffect(() => {
+    let live = true;
+    setState({ status: 'loading' });
+    fn().then(
+      (data) => live && setState({ status: 'ok', data }),
+      (e: unknown) => live && setState({ status: 'error', error: String(e instanceof Error ? e.message : e) })
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return state;
+}
+
+// "2026Q2" -> "Apr–Jun 2026". The quarter column comes from the MBIE files themselves.
+export function quarterLabel(q: string | null | undefined): string {
+  const m = /^(\d{4})Q([1-4])$/.exec(q ?? '');
+  if (!m) return q ?? '—';
+  const months = ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'][Number(m[2]) - 1];
+  return `${months} ${m[1]}`;
+}
+
+export function formatSignedPct(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+  return `${sign}${Math.abs(value).toFixed(1)}%`;
+}
+
+export function formatNZD(value: number): string {
+  return new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD', maximumFractionDigits: 0 }).format(value);
+}
+
+export function formatNZDCompact(value: number): string {
+  return `$${Math.round(value / 1000)}k`;
+}

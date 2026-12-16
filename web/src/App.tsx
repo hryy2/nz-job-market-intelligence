@@ -4,47 +4,38 @@ import { Header, type RouteView } from './components/Header';
 import { BrowsePage } from './pages/BrowsePage';
 import { CareerProfilePage } from './pages/CareerProfilePage';
 import { HomePage } from './pages/HomePage';
-import { MatchSkillsPage } from './pages/MatchSkillsPage';
-import type { CorrectionSuggestion } from './types/careers';
+import { loadListing, loadMeta, useAsync, type ListingEntry, type Meta } from './data/api';
 
-type ParsedRoute = {
-  view: RouteView;
-  occupationCode: string;
-};
+// MatchSkillsPage.tsx is out of scope (CLAUDE.md 暂不做) and is not routed.
+
+type ParsedRoute = { view: RouteView; occupationCode: string | null };
 
 function parseHash(hash: string): ParsedRoute {
   const cleaned = hash.replace(/^#/, '') || '/';
-  if (cleaned === '/' || cleaned === '') {
-    return { view: 'home', occupationCode: 'T00048' };
-  }
-  if (cleaned.startsWith('/browse')) {
-    return { view: 'browse', occupationCode: 'T00048' };
-  }
-  if (cleaned.startsWith('/match')) {
-    return { view: 'match', occupationCode: 'T00048' };
-  }
+  if (cleaned.startsWith('/browse')) return { view: 'browse', occupationCode: null };
   if (cleaned.startsWith('/occupation/')) {
-    const code = cleaned.replace('/occupation/', '').split(/[/?#]/)[0] || 'T00048';
-    return { view: 'profile', occupationCode: code };
+    const code = cleaned.replace('/occupation/', '').split(/[/?#]/)[0];
+    return { view: 'profile', occupationCode: code || null };
   }
-  return { view: 'home', occupationCode: 'T00048' };
+  return { view: 'home', occupationCode: null };
 }
+
+export type SiteData = { meta: Meta; listing: ListingEntry[] };
 
 export default function App() {
   const [route, setRoute] = useState<ParsedRoute>(() => parseHash(window.location.hash));
-  const [lastOccupationCode, setLastOccupationCode] = useState<string>('T00048');
+  const [lastOccupationCode, setLastOccupationCode] = useState<string | null>(route.occupationCode);
   const [browseFieldFilter, setBrowseFieldFilter] = useState<string>('all');
-  const [suggestionsByCode, setSuggestionsByCode] = useState<
-    Record<string, CorrectionSuggestion[]>
-  >({});
+  const site = useAsync<SiteData>(
+    () => Promise.all([loadMeta(), loadListing()]).then(([meta, listing]) => ({ meta, listing })),
+    []
+  );
 
   useEffect(() => {
     const onHashChange = () => {
       const next = parseHash(window.location.hash);
       setRoute(next);
-      if (next.view === 'profile') {
-        setLastOccupationCode(next.occupationCode);
-      }
+      if (next.view === 'profile') setLastOccupationCode(next.occupationCode);
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('hashchange', onHashChange);
@@ -52,14 +43,11 @@ export default function App() {
   }, []);
 
   const navigate = (hash: string) => {
-    if (hash === '#/browse') {
-      setBrowseFieldFilter('all');
-    }
+    if (hash === '#/browse') setBrowseFieldFilter('all');
     if (window.location.hash !== hash) {
       window.location.hash = hash;
     } else {
-      const next = parseHash(hash);
-      setRoute(next);
+      setRoute(parseHash(hash));
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   };
@@ -69,61 +57,48 @@ export default function App() {
     window.location.hash = '#/browse';
   };
 
-  const handleAddSuggestion = (
-    occupationCode: string,
-    suggestedAnzsco: string,
-    note: string
-  ) => {
-    setSuggestionsByCode((prev) => {
-      const existing = prev[occupationCode] ?? [];
-      return {
-        ...prev,
-        [occupationCode]: [
-          ...existing,
-          {
-            id: `${occupationCode}-${Date.now()}`,
-            occupation_code: occupationCode,
-            suggested_anzsco: suggestedAnzsco,
-            note,
-            submitted_at: new Date().toISOString(),
-          },
-        ],
-      };
-    });
-  };
+  if (site.status !== 'ok') {
+    return (
+      <main className="page" style={{ padding: '64px 0' }}>
+        {site.status === 'loading' ? (
+          <p className="lede">Loading…</p>
+        ) : (
+          <div className="callout-terra" role="alert">
+            <b>Could not load the data.</b> {site.error}
+          </div>
+        )}
+      </main>
+    );
+  }
+  const data = site.data;
 
   return (
     <div>
       <Header
+        meta={data.meta}
         currentView={route.view}
         activeOccupationCode={lastOccupationCode}
         onNavigate={navigate}
       />
 
       {route.view === 'home' && (
-        <HomePage onNavigate={navigate} onBrowseField={handleBrowseField} />
+        <HomePage site={data} onNavigate={navigate} onBrowseField={handleBrowseField} />
       )}
 
       {route.view === 'browse' && (
         <BrowsePage
           key={browseFieldFilter}
+          site={data}
           initialFieldFilter={browseFieldFilter}
           onNavigate={navigate}
         />
       )}
 
-      {route.view === 'match' && <MatchSkillsPage onNavigate={navigate} />}
-
       {route.view === 'profile' && (
-        <CareerProfilePage
-          occupationCode={route.occupationCode}
-          suggestionsByCode={suggestionsByCode}
-          onAddSuggestion={handleAddSuggestion}
-          onNavigate={navigate}
-        />
+        <CareerProfilePage site={data} occupationCode={route.occupationCode} onNavigate={navigate} />
       )}
 
-      <Footer />
+      <Footer meta={data.meta} />
     </div>
   );
 }

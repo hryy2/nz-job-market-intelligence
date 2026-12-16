@@ -1,20 +1,21 @@
-import { DATASET_META } from '../data/mockData';
+import { quarterLabel, type Meta } from '../data/api';
 
-export type RouteView = 'home' | 'browse' | 'match' | 'profile';
+export type RouteView = 'home' | 'browse' | 'profile';
 
 type HeaderProps = {
+  meta: Meta;
   currentView: RouteView;
-  activeOccupationCode: string;
+  activeOccupationCode: string | null;
   onNavigate: (hash: string) => void;
 };
 
-export function Header({ currentView, activeOccupationCode, onNavigate }: HeaderProps) {
-  const profileHash = `#/occupation/${activeOccupationCode || 'T00048'}`;
-
+export function Header({ meta, currentView, activeOccupationCode, onNavigate }: HeaderProps) {
   const handleNav = (e: React.MouseEvent<HTMLAnchorElement>, hash: string) => {
     e.preventDefault();
     onNavigate(hash);
   };
+  const profileHash = activeOccupationCode ? `#/occupation/${activeOccupationCode}` : null;
+  const asOf = meta.data_as_of.fact_occupation_annual_change?.quarter;
 
   return (
     <header className="bar">
@@ -32,14 +33,16 @@ export function Header({ currentView, activeOccupationCode, onNavigate }: Header
           >
             Home
           </a>
-          <a
-            href={profileHash}
-            className={`tab ${currentView === 'profile' ? 'on' : ''}`}
-            aria-current={currentView === 'profile' ? 'page' : undefined}
-            onClick={(e) => handleNav(e, profileHash)}
-          >
-            Career profile
-          </a>
+          {profileHash && (
+            <a
+              href={profileHash}
+              className={`tab ${currentView === 'profile' ? 'on' : ''}`}
+              aria-current={currentView === 'profile' ? 'page' : undefined}
+              onClick={(e) => handleNav(e, profileHash)}
+            >
+              Career profile
+            </a>
+          )}
           <a
             href="#/browse"
             className={`tab ${currentView === 'browse' ? 'on' : ''}`}
@@ -48,17 +51,9 @@ export function Header({ currentView, activeOccupationCode, onNavigate }: Header
           >
             Browse all
           </a>
-          <a
-            href="#/match"
-            className={`tab ${currentView === 'match' ? 'on' : ''}`}
-            aria-current={currentView === 'match' ? 'page' : undefined}
-            onClick={(e) => handleNav(e, '#/match')}
-          >
-            Match my skills
-          </a>
         </nav>
 
-        <span className="bar__meta">{DATASET_META.data_to_label} · MBIE &amp; Tahatū</span>
+        <span className="bar__meta">MBIE data to {quarterLabel(asOf)} · MBIE &amp; Tahatū</span>
       </div>
     </header>
   );
