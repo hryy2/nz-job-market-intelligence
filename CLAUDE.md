@@ -372,9 +372,11 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
     两者都是假数据构建版，留在 `public/` 会被公开访问。原文件在 baseline commit `d2da045` 里
   - 硬编码的是 **12 条职业**（`title_en` 字符串出现 28 次，是同 12 条的重复引用），源码在 `web/src/data/mockData.ts`
   - 布局修复已包含（交接时由用户确认，本次未逐项核对）
-  - `web/` 尚未入库。入库前先看：`web/.aistudio/` 是 AI Studio 的工作日志与产物；
-    `package.json` 依赖里有 `@google/genai` 和 `express`（AI Studio 模板带的），前端是否需要待定；
-    `.env.example` 只有变量名，`web/.gitignore` 已忽略 `.env*`
+  - AI Studio 模板残留已清掉（2026-12-16）：`web/.aistudio/`（只有一份 61 KB 的 html，与已删的
+    `public/assets/aistudio/` 那份逐字节相同，扫过无凭证）、`metadata.json`、`.env.example`、
+    AI Studio 版 README、`vite.config.ts` 的 `DISABLE_HMR` 与 `src/assets` 复制插件、`@` 路径别名，
+    以及未被 import 的依赖（`@google/genai`、`express`、`dotenv`、`@types/express`、`tsx`、`motion`、
+    `tailwindcss`、`@tailwindcss/vite`、`autoprefixer`、`esbuild`）。前端是纯静态站点，不需要服务端或 API key
   - `web/src/pages/MatchSkillsPage.tsx` 是技能匹配页，属于「暂不做」，接真数据时不要接它
 
 ### `build_data.py`（2026-12-16 完成）

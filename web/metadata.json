@@ -1,6 +1,0 @@
-{
-  "name": "Mahi Tirohanga",
-  "description": "A New Zealand careers and employment demand reference tool combining Tahatū Career Navigator and MBIE Jobs Online.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

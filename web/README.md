@@ -1,20 +1,24 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# NZ Job Market Intelligence — frontend
 
-# Run and deploy your AI Studio app
+Static React site (Vite). No server, no API keys: its only input is the JSON
+that `etl/build_data.py` writes to `build/data/` at the repo root. See the
+repo's `CLAUDE.md` for the data contract the pages follow.
 
-This contains everything you need to run your app locally.
+## Run locally
 
-View your app in AI Studio: https://ai.studio/apps/6e7bb5e9-5db4-478d-8be4-0208eaf5a426
+From the repo root, build the data first (it is gitignored, so a fresh clone
+has none):
 
-## Run Locally
+```
+python3 -I etl/build_data.py
+```
 
-**Prerequisites:**  Node.js
+Then:
 
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```
+cd web
+npm install
+npm run dev        # http://localhost:3000, serves ../build/data at /data/
+npm run build      # dist/, with build/data copied into dist/data/
+npm run lint       # type-check
+```
