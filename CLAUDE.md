@@ -368,8 +368,8 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
      ⚠️ 硬约束一仍然有效：排名和进度条只能用**变化率**（`yoy_pct` / `annual_pct_change`），
      **不能按指数水平排名**；「大数字」不能是职位数量
 - 已知现状（2026-12-16 核对）：
-  - `web/public/mahi-tirohanga.html` 是压缩成品（约 328 KB、105 行）。没有任何数据加载代码：
-    `fetch(` 调用 0 次（字符串 `fetch` 出现的 15 次全是 React 内部的 `fetchPriority` / `prefetchDNS`），`.json` 0 次
+  - ~~`web/public/mahi-tirohanga.html` 是压缩成品~~ 已删除（2026-12-16），连同 `web/public/assets/aistudio/`：
+    两者都是假数据构建版，留在 `public/` 会被公开访问。原文件在 baseline commit `d2da045` 里
   - 硬编码的是 **12 条职业**（`title_en` 字符串出现 28 次，是同 12 条的重复引用），源码在 `web/src/data/mockData.ts`
   - 布局修复已包含（交接时由用户确认，本次未逐项核对）
   - `web/` 尚未入库。入库前先看：`web/.aistudio/` 是 AI Studio 的工作日志与产物；
