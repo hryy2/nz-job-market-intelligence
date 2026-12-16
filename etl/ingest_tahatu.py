@@ -65,6 +65,49 @@ ANZSCO_ATTRIBUTION = (
     'markers (P/A/S/N, Aus/NZ) into their own columns.'
 )
 
+# Tahatū pay data comes from Stats NZ Census, the IDI and Inland Revenue data.
+# API Agreement Schedule 1 points to the Terms and Conditions and Our Data
+# pages for the attribution each source needs. Wording below is the Disclaimers
+# section of https://tahatu.govt.nz/our-data (checked 2026-12-16), adapted as
+# listed in STATSNZ_ADAPTATIONS -- nothing else is changed.
+STATSNZ_ATTRIBUTION = (
+    'This project includes information sourced from Stats NZ in accordance with '
+    'the Data and Statistics Act 2022 and used under the CC BY 4.0 license. This '
+    'information was first modified by the Tertiary Education Commission for '
+    'Tahatū, and has been further modified (restructured) by {modifier}. Stats NZ '
+    'will not be held accountable for any error or inaccurate findings within the '
+    'content.\n\n'
+    'Census data: This project includes Census data, via Tahatū. Access to that '
+    'data was provided by Stats NZ under conditions designed to give effect to the '
+    'security and confidentiality provisions of the Data and Statistics Act 2022. '
+    'The pay information is the work of the TEC, not Stats NZ or individual data '
+    'suppliers.\n\n'
+    'Integrated Data Infrastructure: This project includes Stats NZ data from the '
+    'Integrated Data Infrastructure (IDI), via Tahatū. That data is not official '
+    'statistics. The data has been created for research purposes from IDI which is '
+    'carefully managed by Stats NZ.\n\n'
+    'Inland Revenue tax data: Some of the pay information in this project is based '
+    'in part on tax data supplied by Inland Revenue to Stats NZ under the Tax '
+    'Administration Act 1994 for statistical purposes. Any discussion of data '
+    'limitations or weaknesses is in the context of using the IDI for statistical '
+    'purposes and is not related to the data\'s ability to support Inland '
+    'Revenue\'s core operational requirements.'
+)
+STATSNZ_ADAPTATIONS = """\
+Adapted from the Disclaimers on https://tahatu.govt.nz/our-data (checked
+2026-12-16), which the Tahatū API Agreement (Schedule 1) points to. Changes:
+- "Tahatū content includes" / "This website includes" -> "This project includes"
+  (Census and IDI paragraphs also add "via Tahatū").
+- "All or some of the information has been modified by Tahatū" -> two layers
+  (TEC for Tahatū, then this project), as in the O*NET paragraph.
+- "TEC takes full responsibility for this content" omitted: it is TEC's
+  statement about its own site; this project cannot make it for TEC about our
+  modifications.
+- "The content of this website is the work of the TEC" -> "The pay information
+  is the work of the TEC", for the same reason.
+- "Some of the content on this website" -> "Some of the pay information in this
+  project"."""
+
 # The whole file is generated here so a re-run can never silently shrink it
 # back to the TEC paragraph alone.
 ATTRIBUTION_FILE = """\
@@ -91,15 +134,16 @@ this project's records (CROSSWALK_FIX_SPEC.md section 1). ABS and Stats NZ are
 acknowledged as the source.
 {anzsco}
 
+== Stats NZ / IDI / Inland Revenue (Tahatū pay data) ==
+{statsnz_note}
+
+{statsnz}
+
 == Ministry of Business, Innovation and Employment ==
 Job vacancy index data: Jobs Online, Ministry of Business, Innovation and
 Employment (MBIE).
 
 This project is not affiliated with, approved by, or endorsed by TEC, USDOL/ETA, ABS, Stats NZ or MBIE.
-
-TODO: before adding pay data to this repository or showing pay on the website,
-add the Stats NZ / IDI / Inland Revenue attribution, including the statement
-that IDI-derived results are not official statistics.
 """
 
 
@@ -109,7 +153,9 @@ def write_attribution(out_dir, modifier):
               'pass --modifier', file=sys.stderr)
     text = ATTRIBUTION_FILE.format(tec=ATTRIBUTION.format(modifier=modifier),
                                    onet=ONET_ATTRIBUTION.format(modifier=modifier),
-                                   anzsco=ANZSCO_ATTRIBUTION)
+                                   anzsco=ANZSCO_ATTRIBUTION,
+                                   statsnz_note=STATSNZ_ADAPTATIONS,
+                                   statsnz=STATSNZ_ATTRIBUTION.format(modifier=modifier))
     with open(os.path.join(out_dir, 'ATTRIBUTION.txt'), 'w', encoding='utf-8') as f:
         f.write(text)
 

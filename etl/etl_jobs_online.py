@@ -173,8 +173,9 @@ def build_monthly(path):
 def build_occupational(path):
     """ANZSCO 4-digit annual % change, plus an occupation dimension table.
 
-    Coverage varies by quarter (MBIE suppresses occupations with too few
-    ads), so an occupation missing from a quarter means SUPPRESSED, not zero.
+    Coverage varies by quarter. MBIE does not say why a group has no figure in a
+    quarter, and we do not know. A missing row means only that no figure was
+    published -- not zero demand, not low demand.
     """
     rows = read_csv(path)
     facts, titles = [], {}
@@ -285,9 +286,8 @@ def main():
             'fact_occupation_annual_change': {
                 'grain': 'period_start x anzsco_code',
                 'measure': 'annual_pct_change (percent, already a change)',
-                'note': f'Coverage varies by quarter across {n_q} quarters; an absent '
-                        'occupation is SUPPRESSED (too few ads), not zero demand. '
-                        'Use dim_occupation.coverage_pct to filter thin series.',
+                'note': f'Coverage varies by quarter across {n_q} quarters. '
+                        'MBIE published no figure for an absent occupation that quarter; MBIE does not state why, and we do not know. Do not read absence as zero or low demand. dim_occupation.coverage_pct shows how often each group is published.',
             },
         },
         'critical_caveats': [
@@ -298,10 +298,8 @@ def main():
             'not mean equal vacancy numbers. Never compute shares or rank regions by level.',
             'Valid comparisons: change over time within one series, and growth rates '
             'between series.',
-            'Jobs Online counts online job ADVERTISEMENTS, not vacancies or hires. '
-            'Long-run growth partly reflects the shift of advertising onto the internet.',
-            'SkilledIndex / UnskilledIndex are MBIE composite headline indices and are '
-            'not the sum of the five skill_level series.',
+            'Jobs Online counts online job ADVERTISEMENTS. MBIE: "Jobs Online monitors changes in an index of online job advertisements, not the number of actual online job advertisements." and "Online job advertisements are a proxy for all job advertisements as there are other forms of advertising." (mbie.govt.nz Jobs Online page, About Jobs Online, checked 2026-12-16)',
+            'SkilledIndex / UnskilledIndex are separate series in the source file. Our check (National, 63 quarters, June 2026 download): SkilledIndex never equals the sum of Highly-Skilled + Skilled + Semi-Skilled and lies within their range every quarter; likewise UnskilledIndex vs Low-Skilled + Unskilled. Never add skill_level series together.',
         ],
         'redundant_source': {
             'file': 'jobsonlinevacanciesbyskillsunadjustedquarterlyjune2026.xlsx',

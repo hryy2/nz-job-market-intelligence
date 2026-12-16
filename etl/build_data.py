@@ -33,7 +33,7 @@ DATA CONTRACT -- the frontend must honour these; they are not decoration:
      no line to zero, no zero fill, no interpolation. An occupation's own line
      ends cleanly at its last non-null quarter, with an end-point marker, and
      the axis stays blank after it up to data_as_of.
-  7. In mode unit_suppressed the occupation's own series is the chart; the
+  7. In mode unit_unpublished the occupation's own series is the chart; the
      major-group series may be drawn only as a visually secondary comparison
      line, labelled as the major group.
 
@@ -74,13 +74,17 @@ TIERS = {
 # the page falls back to the major group.
 MIN_OWN_QUARTERS = 5
 
-# Facts only. No "demand fell": coverage also moves with MBIE pipeline changes
-# (README methodology says so once; banners do not repeat it).
-SUPPRESSION_DEFINITION = ("MBIE does not publish an occupation group in a quarter "
-                          "when it has too few job advertisements.")
 
-PAY_DISCLAIMER = ("Pay ranges are indicative. Tahatū advises they must not be used "
-                  "for salary negotiation or visa applications.")
+# Verbatim from Tahatū; do not paraphrase (CLAUDE.md: 不替来源说话).
+PAY_DISCLAIMER = {
+    "text": ("Tahatū provides pay information as a guide for people thinking about entering "
+             "or training for a job. It is an estimate only. Our pay information should not "
+             "be used by employers or contractors to set pay rates or to use in pay "
+             "negotiations or visa applications. Pay decisions depend on skills, experience, "
+             "qualifications and what employers can pay."),
+    "source": "https://tahatu.govt.nz/our-data (Pay data)",
+    "checked": "2026-12-16",
+}
 
 # Tables from the same MBIE download must end on the same period; tables from
 # different downloads may not (quarterly vs monthly releases).
@@ -332,11 +336,11 @@ def main(root):
                 return {"mode": "unit", "unit": unit, "major": m, "banner": None, "_source": src}
             if du["quarters_present"] >= MIN_OWN_QUARTERS:
                 n = du["quarters_since_last"]
-                return {"mode": "unit_suppressed", "unit": unit, "major": m, "_source": src,
-                        "banner": (f"MBIE has not published figures for ANZSCO {code} "
-                                   f"{dim_occ[code]['anzsco_title']} since {du['last_quarter']} "
-                                   f"({n} quarter{'s' if n != 1 else ''} up to {q_end_label}). "
-                                   f"{SUPPRESSION_DEFINITION}")}
+                first_gap = axis[pos[du["last_period"]] + 1][1]
+                # Observation only: MBIE does not say why a group has no figure.
+                return {"mode": "unit_unpublished", "unit": unit, "major": m, "_source": src,
+                        "banner": (f"MBIE published no figure for this group from {first_gap} "
+                                   f"to {q_end_label} ({n} quarter{'s' if n != 1 else ''}).")}
             return {"mode": "unit_sparse", "unit": None, "major": m, "_source": src,
                     "banner": (f"Not data for {title}. MBIE has published ANZSCO {code} "
                                f"{dim_occ[code]['anzsco_title']} in only {du['quarters_present']} "
@@ -384,7 +388,7 @@ def main(root):
                                  if t["registration_authority"].strip() else None),
             },
             "pay": ({"_source": "dim_tahatu_occupation.csv: pay_lower, pay_mid_lower, pay_mid_upper, pay_upper",
-                     "unit": "NZD per year",
+                     "unit": "NZD per year", "unit_source": "Tahatū API spec (annual pay)",
                      "lower": int(t["pay_lower"]), "mid_lower": int(t["pay_mid_lower"]),
                      "mid_upper": int(t["pay_mid_upper"]), "upper": int(t["pay_upper"]),
                      "disclaimer": PAY_DISCLAIMER} if has_pay else None),
@@ -455,15 +459,14 @@ def main(root):
             "gaps are not drops: demand/unit series carry null for unpublished quarters; a line "
             "never crosses null, never goes to zero, is never interpolated; an occupation's own "
             "line ends at its last non-null quarter with an end-point marker, blank after it.",
-            "in mode unit_suppressed the occupation's own series is the chart; the major-group "
+            "in mode unit_unpublished the occupation's own series is the chart; the major-group "
             "series is at most a visually secondary comparison line labelled as the major group.",
         ],
         "demand_rules": {
             "min_own_quarters": MIN_OWN_QUARTERS,
-            "suppression_definition": SUPPRESSION_DEFINITION,
             "modes": {
                 "unit": "published in the latest quarter: own series",
-                "unit_suppressed": f"not published in the latest quarter, published in >= "
+                "unit_unpublished": f"not published in the latest quarter, published in >= "
                                    f"{MIN_OWN_QUARTERS} quarters: own series up to its last quarter",
                 "unit_sparse": f"not published in the latest quarter, published in < "
                                f"{MIN_OWN_QUARTERS} quarters: major group",
@@ -533,7 +536,7 @@ def main(root):
     print("mapping tiers:", {k: v["count"] for k, v in meta["mapping_tiers"].items()})
     print(f"demand modes (min_own_quarters={MIN_OWN_QUARTERS}):",
           {k: meta["demand_modes"].get(k, 0)
-           for k in ("unit", "unit_suppressed", "unit_sparse", "major_fallback", "none")})
+           for k in ("unit", "unit_unpublished", "unit_sparse", "major_fallback", "none")})
     print(f"wrote {final}: meta.json, occupations.json, {len(details)} occupation/, "
           f"{len(demand_unit)} demand/unit/, demand/major.json")
     for todo in attribution_todos:

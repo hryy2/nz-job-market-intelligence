@@ -21,12 +21,31 @@ this project's records (CROSSWALK_FIX_SPEC.md section 1). ABS and Stats NZ are
 acknowledged as the source.
 This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. Structure (anzsco_v12_occupations.csv, anzsco_v12_unit_groups.csv): not downloaded from the ABS website directly; taken from the open-source nzherald/ANZSCO data package, which bundles the original ABS release file "1220.0 ANZSCO Version 1.2 Structure v3.xls" and a CSV derived from it (provenance and verification: CROSSWALK_FIX_SPEC.md section 1). Title index (anzsco_v12_index.csv): extracted from the ABS release file "12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and Specialisations v3.xls", downloaded from the ABS 1220.0 Version 1.2 page; the original file is not redistributed in this repository. The classification content has not been modified; anzsco_v12_unit_groups.csv is an extraction to one row per unit group, with lower-cased column names and an added in_mbie_menu flag, and anzsco_v12_index.csv separates the index markers (P/A/S/N, Aus/NZ) into their own columns.
 
+== Stats NZ / IDI / Inland Revenue (Tahatū pay data) ==
+Adapted from the Disclaimers on https://tahatu.govt.nz/our-data (checked
+2026-12-16), which the Tahatū API Agreement (Schedule 1) points to. Changes:
+- "Tahatū content includes" / "This website includes" -> "This project includes"
+  (Census and IDI paragraphs also add "via Tahatū").
+- "All or some of the information has been modified by Tahatū" -> two layers
+  (TEC for Tahatū, then this project), as in the O*NET paragraph.
+- "TEC takes full responsibility for this content" omitted: it is TEC's
+  statement about its own site; this project cannot make it for TEC about our
+  modifications.
+- "The content of this website is the work of the TEC" -> "The pay information
+  is the work of the TEC", for the same reason.
+- "Some of the content on this website" -> "Some of the pay information in this
+  project".
+
+This project includes information sourced from Stats NZ in accordance with the Data and Statistics Act 2022 and used under the CC BY 4.0 license. This information was first modified by the Tertiary Education Commission for Tahatū, and has been further modified (restructured) by NZ Job Market Intelligence. Stats NZ will not be held accountable for any error or inaccurate findings within the content.
+
+Census data: This project includes Census data, via Tahatū. Access to that data was provided by Stats NZ under conditions designed to give effect to the security and confidentiality provisions of the Data and Statistics Act 2022. The pay information is the work of the TEC, not Stats NZ or individual data suppliers.
+
+Integrated Data Infrastructure: This project includes Stats NZ data from the Integrated Data Infrastructure (IDI), via Tahatū. That data is not official statistics. The data has been created for research purposes from IDI which is carefully managed by Stats NZ.
+
+Inland Revenue tax data: Some of the pay information in this project is based in part on tax data supplied by Inland Revenue to Stats NZ under the Tax Administration Act 1994 for statistical purposes. Any discussion of data limitations or weaknesses is in the context of using the IDI for statistical purposes and is not related to the data's ability to support Inland Revenue's core operational requirements.
+
 == Ministry of Business, Innovation and Employment ==
 Job vacancy index data: Jobs Online, Ministry of Business, Innovation and
 Employment (MBIE).
 
 This project is not affiliated with, approved by, or endorsed by TEC, USDOL/ETA, ABS, Stats NZ or MBIE.
-
-TODO: before adding pay data to this repository or showing pay on the website,
-add the Stats NZ / IDI / Inland Revenue attribution, including the statement
-that IDI-derived results are not official statistics.

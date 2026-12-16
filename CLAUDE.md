@@ -132,8 +132,9 @@ MBIE 唯一的 xlsx 源文件已排除；ABS 的 .xls 由 `etl/xls_reader.py` �
 
 ### ⚠️ MBIE 必须整份重下，不能追加
 
-MBIE 重做了 Jobs Online 的数据处理管线，官网明确建议
-**用户重新下载完整序列，而不是只追加最新的数据点**。
+MBIE 重做了 Jobs Online 的数据处理管线（2024 年 7 月），官网明确建议
+**用户重新下载完整序列，而不是只追加最新的数据点**。原文（Jobs Online 页，2026-12-16 核对）：
+"users are advised to re-download the full data series rather than just appending the latest data point."
 
 对本项目的影响：
 
@@ -180,9 +181,14 @@ MBIE 有公开的发布日历（Jobs Online → Release calendar）。季度报�
 其他会静默出错的坑：
 
 - 月度文件只有 5 个大区，季度文件 10 个区 —— **不能 join 地区维度**
-- 职业覆盖每季 150–237 个（共 250）。某职业某季消失 = **广告量低被压制**，不是需求为零 → 用 `coverage_pct` 过滤
+- 职业覆盖每季 150–237 个（共 250）。某职业某季没有数字，**原因我们不知道**：MBIE 公开材料没有说明
+  （2026-12-16 查过 Jobs Online 页、2026 年 9 月季报、管线说明 PDF、详细职业 CSV）。
+  不能解读成需求为零，也不能解读成需求低 —— 早先 ETL 里「too few ads / 压制」的说法是本项目自己写的，已撤回。
+  `coverage_pct` 只表示该组有数字的季度占比
 - 月度序列季节性极强（6 月峰 / 12 月谷）—— 只能同比，不能环比
-- `SkilledIndex` / `UnskilledIndex` 是 MBIE 综合指数，**不等于**五个技能等级之和
+- `SkilledIndex` / `UnskilledIndex` 是源文件里的独立序列，**不等于**技能等级序列之和 ——
+  **我们算的**（全国，63 季，2026-06 下载）：SkilledIndex 没有一季等于三个 skilled 档之和，且每季落在三档区间内；
+  UnskilledIndex 对两个 unskilled 档同理。「综合指数」这个叫法没有出处，不要用（`dim_type=composite` 只是本项目的分类标签）
 - `period_start` 是窗口起月：`2026-06-01` 指 Apr–Jun 2026 季度
 
 ---
@@ -335,18 +341,18 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
   `mapping.demand.banner` 非空时放在图表标题层级，不能做成脚注；不发布 `confidence`
 - 需求模式五种（`meta.json` 的 `demand_rules` 有定义，构建时打印各档条数）：
   - `unit`：最新一季有数据 → 本职业序列
-  - `unit_suppressed`：最新一季无数据、历史有数据的季度 ≥ `MIN_OWN_QUARTERS`（5）→ **仍画本职业序列**，
-    画到最后有数据的季度为止。横幅只写事实：最后有数据的季度、距今几季、压制的定义（`SUPPRESSION_DEFINITION`）。
-    **不写「需求下降」**；口径变化的告诫只在 README 方法论里写一次。大类序列只作为次要的对照线
+  - `unit_unpublished`：最新一季无数据、历史有数据的季度 ≥ `MIN_OWN_QUARTERS`（5）→ **仍画本职业序列**，
+    画到最后有数据的季度为止。横幅只写观察，不解释原因：
+    `MBIE published no figure for this group from {第一个无数字的季度} to {数据截至季度} ({n} quarters).`
+    大类序列只作为次要的对照线
   - `unit_sparse`：同上但 < 5 季 → 大类兜底
   - `major_fallback`：NONE 且有 `absent_code` → 大类
   - `none`：无 ANZSCO 组
-  - 为什么不是「最新一季被压制就切大类」：2026-12-16 实测 112 条最新一季无数据的职业，
+  - 为什么不是「最新一季无数据就切大类」：2026-12-16 实测 112 条最新一季无数据的职业，
     历史有数据季度中位数 14（四分位 7 / 24），只有 10 条 < 5 季；
     但 93 条最近 8 季一季都没有 —— 是**停发两三年**，不是断一季，所以横幅必须写出最后有数据的季度
 - **断档不是暴跌（契约第 6 条）**：`demand/unit/*.json` 的序列铺满整条季度轴，未发布季度为 `null`。
   前端不得跨 `null` 连线、不得补零、不得插值；本职业的线在最后有数据的季度干净结束，端点加标记，之后留空
-- `SUPPRESSION_DEFINITION` 是对 MBIE 压制口径的转述，**未与 MBIE 原文逐字核对**，上线前要核
 - 大类横幅里的组数用的是
   **ANZSCO 结构里该大类的单元组数（共 358）**，不是 MBIE 菜单的 250 ——
   兜底的那些职业（如 Actor 2111）本来就不在 250 里
@@ -355,14 +361,16 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 
 ### README 要用的事实：MBIE 覆盖逐季变化，不是固定 250
 
-**原本打算在 README 写的「覆盖 250 个单元组」要改写**：250 是 MBIE 历来发布过的码的总数，
-任一季实际发布的码数是变化的。`fact_occupation_annual_change` 每季码数：
+**原本打算在 README 写的「覆盖 250 个单元组」要改写**：250 是至少有一季有数字的码的总数，
+任一季有数字的码数是变化的。`fact_occupation_annual_change` 每季码数：
 2023Q2 为 **236**，降到 2025Q2 的 **190**，2026Q2 为 195；全期最少 150、最多 237。
 
 - 来源与算法：`fact_occupation_annual_change.csv` 按 `quarter` 计数（2026-06 那一期下载，2026-12-16 算）。
   换数据后重算再写，不要照抄这几个数（见「MBIE 必须整份重下」）
-- README 里这样说：覆盖随季度变化；下降与 2023–2025 的招聘降温时间上吻合，
-  但 MBIE 重建过数据处理管线，覆盖变化不一定反映市场 —— 这句告诫只在 README 方法论写一次，不进页面横幅
+- README 里这样说：只陈述这几个数（注明是我们算的），再引用 MBIE 关于管线的原话，**不给因果解释**。
+  早先写过的「MBIE 重建过管线，覆盖变化不一定反映市场」已删除：方向与 MBIE 原话相反
+  （"The switch to the new process has not resulted in any major changes to the Jobs Online data series."），
+  又没有标成推断
 
 ### 记录层 854 / 发布层 853
 
@@ -412,9 +420,11 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
 - **不拉 Tahatū 的 logo、照片、视频** —— 不在 CC BY 4.0 范围内
 - 展示 Tahatū 数据处必须带固定措辞署名，措辞不能改。
   署名文本由 `ingest_tahatu.py` 的 `write_attribution()` 生成到 `out/ATTRIBUTION.txt`（已存在并入库）。
-  文件含 TEC 段（协议 Schedule 1 固定措辞，不能改）、O*NET 段、MBIE 来源，以及薪资数据的待办；
+  文件含 TEC 段（协议 Schedule 1 固定措辞，不能改）、O*NET 段、ANZSCO 段、Stats NZ / IDI / IRD 段、MBIE 来源；
   **整份文件由脚本生成，要改署名就改脚本，不要手改 txt**，否则重跑会静默覆盖。
-  Stats NZ / IDI / IRD 段尚未加入 —— 加入薪资数据或网站展示薪资前必须补上
+  Stats NZ / IDI / IRD 段（2026-12-16 加入）：协议 Schedule 1 指向 Terms and Conditions 页和 Our Data 页
+  取各来源的署名，所以用 Our Data 页 Disclaimers 的措辞，改成两层修改（先经 Tahatū、再经本项目，同 O*NET 段）。
+  每一处改动列在文件里（`STATSNZ_ADAPTATIONS`）；"TEC takes full responsibility for this content" 删去，因为那是替 TEC 表态
 - **Tahatū 派生表暂不入库**（清单见 `.gitignore`，可用 `etl/ingest_tahatu.py` 重新生成）。
   原因是三方署名（TEC / O*NET / Stats NZ-IDI-IRD）尚未定稿；署名完成后再决定是否入库。
   **署名在网站上线前必须到位，与是否入库无关。**
@@ -426,22 +436,23 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
   "12200 ANZSCO Version 1.2 Index of principal titles, alternative titles and specialisations"，
   https://www.abs.gov.au/AUSSTATS/abs@.nsf/DetailsPage/1220.02013,%20Version%201.2?OpenDocument
   （2026-12-16 确认链接可用）。下载后放在项目根目录、保留原文件名，再跑 `build_anzsco_index.py`。
-- 薪资数据**不能用于薪资谈判或签证申请**，这是 Tahatū 官方提示，UI 上要注明
+- 薪资提示用 Tahatū 原文（`build_data.py` 的 `PAY_DISCLAIMER`，带 URL 与核对日期），UI 上要显示。
+  注意原文的对象是雇主和承包方、语气是 should not："Our pay information should not be used by employers
+  or contractors to set pay rates or to use in pay negotiations or visa applications." 不要改写成泛指或 must not
 - MBIE 数据注明来源为 Ministry of Business, Innovation and Employment
 
 ---
 
 ## 薪资数据上线前置条件
 
-`build_data.py` 已把薪资写进 `occupation/{T码}.json` 的 `pay` 块。下面两条**都解决之前，薪资不得出现在公开站点上**：
+`build_data.py` 已把薪资写进 `occupation/{T码}.json` 的 `pay` 块。下面两条**都满足之前，薪资不得出现在公开站点上**：
 
-1. `ATTRIBUTION.txt` 必须补上 Stats NZ / IDI / Inland Revenue 段，含「IDI 衍生结果不是官方统计」的声明。
-   改 `ingest_tahatu.py` 的 `write_attribution()`，不要手改 txt（见硬约束三）
-2. `build_data.py` 里的 `PAY_DISCLAIMER` 必须和 Tahatū 原文逐字核对。现在的文案是本项目自拟的，
-   用 Tahatū 的名义说话却没有出处，等于替 Tahatū 发言
+1. `ATTRIBUTION.txt` 含 Stats NZ / IDI / Inland Revenue 段，含「IDI 衍生结果不是官方统计」的声明。
+   —— **2026-12-16 已满足**（见硬约束三）。以后改要改 `ingest_tahatu.py` 的 `write_attribution()`，不要手改 txt
+2. `build_data.py` 里的 `PAY_DISCLAIMER` 是 Tahatū 原文逐字引用，带出处与核对日期。
+   —— **2026-12-16 已满足**：https://tahatu.govt.nz/our-data 「Pay data」三句原文
 
-`build_data.py` 每次运行会把 `ATTRIBUTION.txt` 里的 TODO 打成警告，第 1 条未解决时会持续出现；
-第 2 条没有自动检查，靠这一节。
+两条都依赖网页原文：Tahatū 改了 Our Data 页，就要重新核对，并更新核对日期。
 
 ---
 
@@ -473,7 +484,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 
 - **薪资字段：实际 API 返回 `remuneration`（正确拼写）。官方 spec 和文档写的 `renumeration` 是错的。**
   实测确认 2026-12-08。代码里两种拼法都接，以防 TEC 哪天把 API 改成和自己的 spec 一致
-- 四点 `payLowerBound` / `payMidLowerBound` / `payMidUpperBound` / `payUpperBound`，年化。
+- 四点 `payLowerBound` / `payMidLowerBound` / `payMidUpperBound` / `payUpperBound`，年化（出处：Tahatū API spec，未在 Tahatū 网页上另行核对）。
   覆盖 837/854（98%），17 个没有 → 用 `has_pay` 列做空状态
 - 四点分布 → **画区间条或箱型图，不要压成一个数字**
 - `detailedWorkActivitiesEnglish` 是**字符串数组**，不是散文 —— O*NET 标准化短语。
@@ -543,6 +554,18 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
   （原先写的「按 confidence 升序」已作废，confidence 实测零信号）。
 
 ---
+
+## 规矩：不替来源说话（2026-12-16 定）
+
+任何陈述某个来源**「说了什么」或「政策是什么」**的文案（界面文字、横幅、`meta.json`、README、
+`metadata.json`、代码常量、本文档），只有两种合法形态：
+
+1. **该来源的逐字原文**，注明出处（URL 或文件名 + 核对日期）
+2. **明确标成我们的转述 / 推断**（例如 "Our reading:"、「未核实的推断」）
+
+不允许用我们自己的话陈述别人的立场而不加标记。
+同样适用于因果解释：观察到的事实（「某季没有数据」）可以直接写；原因（「因为广告量不足」）
+只有来源亲口说过才能写成事实，否则按第 2 种形态标记。
 
 ## 工作方式
 

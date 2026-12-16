@@ -48,23 +48,33 @@ and pay from Tahatū.
 
 ### Other caveats
 
-- Jobs Online counts online **advertisements**, not vacancies or hires. Long-run growth
-  partly reflects advertising moving onto the internet, not just labour demand.
+- Jobs Online counts online **advertisements**. In MBIE's words: "Jobs Online monitors
+  changes in an index of online job advertisements, not the number of actual online job
+  advertisements." and "Online job advertisements are a proxy for all job advertisements
+  as there are other forms of advertising." (MBIE Jobs Online page, About Jobs Online,
+  checked 2026-12-16)
 - The monthly series is strongly seasonal — June peaks, December troughs. Compare
   year-on-year, never month-on-month.
 - The monthly release has only **5 broad regions**; the quarterly has **10**. Don't join them.
 - Occupation coverage is **not a fixed 250**. 250 is the number of ANZSCO 4-digit groups
-  MBIE has ever published; the number published in any one quarter varies (150–237 over
-  the whole series; 236 in the June 2023 quarter, falling to 190 in June 2025, in the
-  June 2026 download — recount with each refresh). A missing occupation is
-  **suppressed for low ad volume**, not zero demand. Filter with `dim_occupation.coverage_pct`.
-- **Coverage changes do not necessarily reflect the market.** The 2023–2025 fall in
-  published groups coincides with a cooling job market, but MBIE has rebuilt its Jobs Online
-  processing pipeline, so a change in coverage may also be a change in method. This caveat
-  is stated here once; the app's per-occupation banners state only facts (last quarter
-  published, quarters since, MBIE's suppression rule) and never "demand fell".
-- `SkilledIndex` / `UnskilledIndex` are MBIE composite headline indices, *not* the sum
-  of the five `skill_level` series. Keep them separate.
+  with a figure in at least one quarter; the number with a figure in any one quarter varies.
+  Our count from `fact_occupation_annual_change.csv` (June 2026 download — recount with
+  each refresh): 150–237 over the whole series, 236 in the June 2023 quarter, 190 in the
+  June 2025 quarter.
+- **Why a group has no figure in a quarter, we do not know.** MBIE's published material
+  (Jobs Online page, the September 2026 quarterly report, the pipeline note) does not say.
+  A missing row means only that no figure was published — not zero demand, not low demand.
+  `dim_occupation.coverage_pct` shows how often each group has a figure. The app's banners
+  state only what is observed (the quarters with no figure, and how many) and give no reason.
+- On the July 2024 pipeline change, MBIE says: "The switch to the new process has not
+  resulted in any major changes to the Jobs Online data series." and that the new fuzzy
+  matching to ANZSCO "has resulted in minor changes to the occupation and skill level
+  series." (Jobs Online page, and "Jobs Online – Information about our new data processing
+  pipeline", July 2024, checked 2026-12-16)
+- `SkilledIndex` / `UnskilledIndex` are separate series in the source file. Our check
+  (National, 63 quarters, June 2026 download): `SkilledIndex` never equals the sum of the
+  three skilled `skill_level` series and lies within their range every quarter; likewise
+  `UnskilledIndex` for the two unskilled levels. Never add `skill_level` series together.
 - `period_start` is the first month of the window: `2026-06-01` = the Apr–Jun 2026 quarter.
 
 ---
@@ -134,8 +144,8 @@ of the model-inferred-only mappings is expected to be wrong (measured error rate
 Demand charts are always shown with their mapping tier, and a major-group fallback is
 labelled at chart-title level as not being the occupation's own data.
 
-**Unpublished quarters are gaps, not drops.** When MBIE stops publishing an occupation's
-group, the page keeps that occupation's own series up to the last quarter it was
+**Unpublished quarters are gaps, not drops.** When an occupation's group has had no figure
+since some quarter, the page keeps that occupation's own series up to the last quarter it was
 published, ends the line there with a marker and leaves the rest of the axis blank —
 no line to zero, no interpolation. Only groups published in fewer than 5 quarters fall
 back to the major group.

@@ -36,15 +36,15 @@
     "fact_occupation_annual_change": {
       "grain": "period_start x anzsco_code",
       "measure": "annual_pct_change (percent, already a change)",
-      "note": "Coverage varies by quarter across 59 quarters; an absent occupation is SUPPRESSED (too few ads), not zero demand. Use dim_occupation.coverage_pct to filter thin series."
+      "note": "Coverage varies by quarter across 59 quarters. MBIE published no figure for an absent occupation that quarter; MBIE does not state why, and we do not know. Do not read absence as zero or low demand. dim_occupation.coverage_pct shows how often each group is published."
     }
   },
   "critical_caveats": [
     "Every measure is an INDEX or a PERCENTAGE CHANGE. There are no absolute vacancy counts anywhere in the public Jobs Online release.",
     "Because each series is rebased to 100 independently, levels are NOT comparable across series. \"Auckland IT = 52\" and \"Northland IT = 52\" do not mean equal vacancy numbers. Never compute shares or rank regions by level.",
     "Valid comparisons: change over time within one series, and growth rates between series.",
-    "Jobs Online counts online job ADVERTISEMENTS, not vacancies or hires. Long-run growth partly reflects the shift of advertising onto the internet.",
-    "SkilledIndex / UnskilledIndex are MBIE composite headline indices and are not the sum of the five skill_level series."
+    "Jobs Online counts online job ADVERTISEMENTS. MBIE: \"Jobs Online monitors changes in an index of online job advertisements, not the number of actual online job advertisements.\" and \"Online job advertisements are a proxy for all job advertisements as there are other forms of advertising.\" (mbie.govt.nz Jobs Online page, About Jobs Online, checked 2026-12-16)",
+    "SkilledIndex / UnskilledIndex are separate series in the source file. Our check (National, 63 quarters, June 2026 download): SkilledIndex never equals the sum of Highly-Skilled + Skilled + Semi-Skilled and lies within their range every quarter; likewise UnskilledIndex vs Low-Skilled + Unskilled. Never add skill_level series together."
   ],
   "redundant_source": {
     "file": "jobsonlinevacanciesbyskillsunadjustedquarterlyjune2026.xlsx",
