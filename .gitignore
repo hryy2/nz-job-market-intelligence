@@ -9,7 +9,7 @@ __pycache__/
 *.pyc
 
 # raw government downloads (re-download from MBIE, see CLAUDE.md)
-data/
+/data/
 
 # raw Tahatu API dump (re-fetch with ingest_tahatu.py)
 out/raw_occupations.json
