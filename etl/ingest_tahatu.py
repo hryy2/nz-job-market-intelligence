@@ -39,7 +39,8 @@ ONET_ATTRIBUTION = (
     'of Labor, Employment and Training Administration (USDOL/ETA), used under the '
     'CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was '
     'first modified by the Tertiary Education Commission for Tahatū, and has been '
-    'further modified (truncated and restructured) by {modifier}. USDOL/ETA has '
+    'further modified (restructured, and shortened only in the excerpts used for '
+    'ANZSCO mapping) by {modifier}. USDOL/ETA has '
     'not approved, endorsed, or tested these modifications.'
 )
 
@@ -116,10 +117,18 @@ Adapted from the Disclaimers on https://tahatu.govt.nz/our-data (checked
 
 PROJECT_NAME = 'NZ Job Market Intelligence'   # the one name: attribution, site title, READMEs
 
+# Two sentences on purpose: the site shows TEC's own text; an LLM was used only
+# for the ANZSCO mapping. One sentence read as "the page text is LLM-generated".
+# Facts behind it: build_data.py publishes the English fields as stored (strip,
+# split into lists); crosswalk_llm.py clips descriptions and activities.
 TEC_MODIFICATIONS = (
-    'Modifications made in this project: Tahatū content (titles, descriptions, '
-    'work activities, tasks) has been truncated and restructured into tables and '
-    'LLM prompts, and mapped to ANZSCO codes.'
+    'Modifications made in this project: Tahatū content has been restructured '
+    'into tables and lists, and only some of its fields are used. The occupation '
+    'text and pay figures shown here are Tahatū\'s own, not rewritten. '
+    'Separately, shortened excerpts of Tahatū titles, descriptions and work '
+    'activities were given to a large language model (LLM) to suggest an ANZSCO '
+    'code for each occupation; the LLM was used only for this mapping to ANZSCO '
+    'codes and wrote none of the occupation text shown.'
 )
 MBIE_SOURCE = 'Job vacancy index data: Jobs Online, Ministry of Business, Innovation and Employment (MBIE).'
 NOT_AFFILIATED = ('This project is not affiliated with, approved by, or endorsed by TEC, '

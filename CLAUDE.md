@@ -358,10 +358,10 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 - 源码以 `web/` 为唯一副本，**不要回 AI Studio 迭代**
 
 **下一个 session 先做这两处修正：**
-1. **公开署名的修改说明会被误读。** `attribution_public.txt` TEC 段后那句
-   `truncated and restructured into tables and LLM prompts, and mapped to ANZSCO codes` 会被读成「页面文字是 LLM 生成的」；
-   实际页面展示的是 TEC 原文，LLM 只用在 ANZSCO 映射那一步。拆成两句：修改的事实一条不能少说，
-   但不能让人以为展示内容是生成的。改在 `ingest_tahatu.py` 的 `TEC_MODIFICATIONS`，重跑 `write_attribution()` 与 `build_data.py`
+1. ~~公开署名的修改说明会被误读~~ **已完成（2026-12-16）**：`TEC_MODIFICATIONS` 拆开写，
+   分别说明「展示的是 Tahatū 原文」和「LLM 只用于 ANZSCO 映射，输入是截短的摘录」；O*NET 段的 "truncated"
+   也改成只指映射用的摘录。映射复核流程（各档条数）**不写进署名**：那是映射流程，不是对 TEC 内容的修改，
+   页面上每条已有来源档和 `reason`，而且条数是会过期的硬编码数字
 2. **`meta.json` 的 `todo` 字段移走**（`contract`、`data_as_of_note` 保留，它们是给读数据的人看的）。
    `/data/meta.json` 上线后公开可访问。ANZSCO 许可未核实，改成面向读者的陈述写进 README 方法论一节；
    内部待办只留在本文件和 `ATTRIBUTION.txt`。同时补守卫缺口：现在 `build_data.py` 只查公开署名文件含不含 TODO，

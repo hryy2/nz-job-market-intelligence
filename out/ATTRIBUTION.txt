@@ -9,10 +9,10 @@ and must not be altered. (The website's general-reuse version differs slightly:
 
 == Tertiary Education Commission (Tahatū) ==
 This data is sourced from the Tertiary Education Commission through the Tahatū Career Navigator website (www.tahatu.govt.nz) and used under the CC BY 4.0 licence. All or some of the information has been modified by NZ Job Market Intelligence. TEC has not approved, endorsed or tested these modifications. TEC will not be held accountable for any errors within this data.
-Modifications made in this project: Tahatū content (titles, descriptions, work activities, tasks) has been truncated and restructured into tables and LLM prompts, and mapped to ANZSCO codes.
+Modifications made in this project: Tahatū content has been restructured into tables and lists, and only some of its fields are used. The occupation text and pay figures shown here are Tahatū's own, not rewritten. Separately, shortened excerpts of Tahatū titles, descriptions and work activities were given to a large language model (LLM) to suggest an ANZSCO code for each occupation; the LLM was used only for this mapping to ANZSCO codes and wrote none of the occupation text shown.
 
 == O*NET ==
-This project includes information from O*NET OnLine by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was first modified by the Tertiary Education Commission for Tahatū, and has been further modified (truncated and restructured) by NZ Job Market Intelligence. USDOL/ETA has not approved, endorsed, or tested these modifications.
+This project includes information from O*NET OnLine by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was first modified by the Tertiary Education Commission for Tahatū, and has been further modified (restructured, and shortened only in the excerpts used for ANZSCO mapping) by NZ Job Market Intelligence. USDOL/ETA has not approved, endorsed, or tested these modifications.
 
 == ANZSCO (ABS / Stats NZ) ==
 TODO: confirm the exact licence and required notice for the 2013 ANZSCO v1.2
