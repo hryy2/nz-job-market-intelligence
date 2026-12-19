@@ -83,14 +83,16 @@ out/
 
   原因有二：都能从各自来源重新取得；committed 的快照会过期，而外表看不出来。
 - **无法复现的工作成果入库**：`crosswalk_tahatu_anzsco.csv`（含 27 条人工复核）、`llm_batches/`、`llm_results/`。
-  `crosswalk_llm.py prepare` 只在输入完全不变时生成同样的批次（2026-12-20 用当前输入在临时目录重跑，29 份逐字一致），
-  而且会覆盖目录里的批次文件（`README.md` 除外）
+  `llm_batches/` 的准确理由：它是当时实际发给模型的内容的记录，与 `llm_results/` 一一对应。
+  输入不变时 `prepare` 能逐字重现（2026-12-20 在临时目录实测，29 份一致），但 Tahatū 数据一旦刷新，
+  重跑就生成不同的文件，当初这一批无法重建。`prepare` 会覆盖目录里的批次文件（`README.md` 除外）
 - **纯派生物不入库**：`build/`、`out/crosswalk_*_check.csv`、`out/crosswalk_candidates.csv`，随时可由入库的文件 + 上面的输入重算
 - 入库文件里有 Tahatū 内容的，署名跟着走：`llm_batches/README.md` 由 `write_attribution()` 与署名同源生成，不手改
-- **待定（2026-12-20 发现，未改）**：这几类入库文件不在上面任何一类里 ——
-  MBIE 7 张表 + `metadata.json`（由 `data/` 的 CSV 派生、可复现，快照也会过期）；
-  `anzsco_v12_occupations.csv` / `anzsco_v12_unit_groups.csv`（第三方打包的 ABS 结构）、
-  `anzsco_v12_index.csv`（由 ABS xls 派生）。它们和惯例的关系还没定，先保持入库
+- **两条有理由的例外**（2026-12-20 定）。它们不属于上面任何一类，是例外，不要为了容纳它们去扩大惯例的定义：
+  - `anzsco_v12_occupations.csv` / `anzsco_v12_unit_groups.csv` / `anzsco_v12_index.csv` 入库：
+    ANZSCO v1.2 是 2013 年冻结的分类，不会过期，「快照过期」的顾虑不适用；而且对照表的可核验性依赖它
+  - MBIE 7 张表 + `metadata.json` 入库：自带时点（`period_range`、`generated_utc`），过期是公开标注的；
+    入库才使「从源文件重跑、逐字节比对」这类验证成为可能（2026-12-16 做过一次，见「MBIE 必须整份重下」）
 
 > ### ⚠️ 新 clone 的 `data/` 是空的，ETL 跑不起来
 >

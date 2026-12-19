@@ -157,10 +157,13 @@ The exact prompts sent to a large language model (LLM) to build
 
 ## Why they are committed
 
-They cannot be reproduced. `python -I etl/crosswalk_llm.py prepare out` writes
-the same files only if every input it reads is unchanged (`dim_occupation.csv`,
+They are the record of what was actually sent to the model, one for one with
+the answers in `out/llm_results/`. `python -I etl/crosswalk_llm.py prepare out`
+does write identical files from unchanged inputs (`dim_occupation.csv`,
 `dim_tahatu_occupation.csv`, `fact_occupation_activity.csv`,
-`crosswalk_candidates.csv`), and it replaces the batch files in this folder.
+`crosswalk_candidates.csv`), but once the Tahatū data is refreshed a re-run
+writes different files, and this batch could no longer be rebuilt. A re-run
+also replaces the batch files in this folder.
 
 ## What is in them
 

@@ -40,3 +40,6 @@ out/fact_occupation_task.csv
 
 # build_data.py output: pure derivative, rebuild with etl/build_data.py
 build/
+
+# local Claude Code / dev-server config for this machine
+.claude/
