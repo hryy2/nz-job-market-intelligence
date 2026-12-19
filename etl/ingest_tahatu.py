@@ -39,8 +39,8 @@ ONET_ATTRIBUTION = (
     'of Labor, Employment and Training Administration (USDOL/ETA), used under the '
     'CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was '
     'first modified by the Tertiary Education Commission for Tahatū, and has been '
-    'further modified (restructured, and shortened only in the excerpts used for '
-    'ANZSCO mapping) by {modifier}. USDOL/ETA has '
+    'further modified (restructured, and shortened or partly left out only in '
+    'the excerpts used for ANZSCO mapping) by {modifier}. USDOL/ETA has '
     'not approved, endorsed, or tested these modifications.'
 )
 
@@ -120,14 +120,20 @@ PROJECT_NAME = 'NZ Job Market Intelligence'   # the one name: attribution, site 
 # Two sentences on purpose: the site shows TEC's own text; an LLM was used only
 # for the ANZSCO mapping. One sentence read as "the page text is LLM-generated".
 # Facts behind it: build_data.py publishes the English fields as stored (strip,
-# split into lists); crosswalk_llm.py clips descriptions and activities.
+# split into lists). crosswalk_llm.py prepare: title in full; description capped
+# at 320 characters, a cap no description reaches (so in full); alternative
+# titles cut at 160; first MAX_ACTIVITIES (8) work activities, each cut at 90,
+# the rest left out. Shortening and leaving out are stated separately: in a
+# licence notice, under-stating what was passed on is the wrong direction.
 TEC_MODIFICATIONS = (
     'Modifications made in this project: Tahatū content has been restructured '
     'into tables and lists, and only some of its fields are used. The occupation '
     'text and pay figures shown here are Tahatū\'s own, not rewritten. '
-    'Separately, shortened excerpts of Tahatū titles, descriptions and work '
-    'activities were given to a large language model (LLM) to suggest an ANZSCO '
-    'code for each occupation; the LLM was used only for this mapping to ANZSCO '
+    'Separately, to suggest an ANZSCO code for each occupation, a large language '
+    'model (LLM) was given the occupation\'s title and description in full, its '
+    'alternative titles cut to at most 160 characters, and the first eight of its '
+    'work activities, each cut to at most 90 characters; any further work '
+    'activities were left out. The LLM was used only for this mapping to ANZSCO '
     'codes and wrote none of the occupation text shown.'
 )
 MBIE_SOURCE = 'Job vacancy index data: Jobs Online, Ministry of Business, Innovation and Employment (MBIE).'

@@ -509,6 +509,10 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
   两份由同一组段落字符串拼出，脚本断言公开段落逐字出现在两份里、内部标记（TODO、`Changes:` 等）不出现在公开版；
   `build_data.py` 遇到公开版含 TODO 直接报错。**拆分在生成端做，不要在 build 端按分隔符解析。**
   **整份文件由脚本生成，要改署名就改脚本，不要手改 txt**，否则重跑会静默覆盖。
+  **修改说明写什么（2026-12-20 定）**：改变了内容说什么、或改变了里面有什么的，都要写
+  （截短、整条省略、只用部分字段、交给 LLM）；截短和省略分开说。属于 "restructured" 范畴的格式规范化
+  （合并空白、拆成列表或表格）不单独写。写规则（"cut to at most 90 characters"），不写条数，免得过期。
+  宁可多说给出去的内容，不可少说
   只重写署名、不碰 4 张表：`python -I -c "import sys; sys.path.insert(0,'etl'); import ingest_tahatu as t; t.write_attribution('out')"`
 - **项目名只有一个：`NZ Job Market Intelligence`**（2026-12-16 定）—— 署名、网站标题、README、`package.json` 都用它，
   `ingest_tahatu.py` 的 `PROJECT_NAME` 也是 `--modifier` 的默认值。`Mahi Tirohanga` 已全部移除；
