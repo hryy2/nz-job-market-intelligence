@@ -8,10 +8,15 @@
 __pycache__/
 *.pyc
 
-# raw government downloads (re-download from MBIE, see CLAUDE.md)
-/data/
+# Repo convention (CLAUDE.md "入库惯例"): inputs fetched from a source are not
+# committed -- they can be fetched again, and a committed snapshot goes stale
+# without looking stale. Work that cannot be reproduced is committed.
 
-# raw Tahatu API dump (re-fetch with ingest_tahatu.py)
+# MBIE downloads (source: MBIE Jobs Online, see data/README.txt and CLAUDE.md)
+/data/*
+!/data/README.txt
+
+# Tahatu API dump (source: Tahatu API, re-fetch with etl/ingest_tahatu.py)
 out/raw_occupations.json
 
 # pure derivatives, regenerable at any time
@@ -23,16 +28,15 @@ out/crosswalk_candidates.csv
 #   crosswalk_index_check.csv         <- etl/build_crosswalk_index_match.py
 out/crosswalk_index_check.csv
 
-# ABS original release file — not redistributed until the ANZSCO licence is
-# confirmed (see CLAUDE.md). anzsco_v12_index.csv, derived from it, is tracked.
+# ABS original release file (source: ABS 1220.0, see CLAUDE.md); also, the
+# ANZSCO licence is not yet confirmed. anzsco_v12_index.csv, derived from it, is tracked.
 12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and Specialisations v3.xls
 
-# Tahatu API-derived tables — re-generate with etl/ingest_tahatu.py
-# (held back until the three-source ATTRIBUTION.txt is finalised)
+# Tahatu tables derived from the API dump -- re-generate with etl/ingest_tahatu.py
 out/dim_tahatu_occupation.csv
 out/bridge_occupation_group.csv
 out/fact_occupation_activity.csv
 out/fact_occupation_task.csv
 
-# build_data.py output — carries Tahatu content, held back with the tables above
+# build_data.py output: pure derivative, rebuild with etl/build_data.py
 build/

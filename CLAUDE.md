@@ -62,20 +62,39 @@ etl/
   apply_crosswalk_fixes.py         # 15 处已确认修正（可重跑）
   apply_index_fixes.py             # 索引层 12 条决定：9 查表 + 3 判断（可重跑）
   build_data.py                    # out/ 的 CSV → build/data/ 静态 JSON（含数据契约与发布层排除表）
-build/data/                        # 前端用 JSON，不入库（含 Tahatū 内容，同硬约束三）
+build/data/                        # 前端用 JSON，纯派生物，不入库（见「入库惯例」）
 web/                               # 前端 React 源码（AI Studio 导出，本仓库是唯一副本），见「下一步」
 out/
   MBIE 7 张表 + metadata.json      # 成品，入库
   crosswalk_tahatu_anzsco.csv      # 854 条映射，含 27 条 reviewed=true 与 index_agrees，入库
   crosswalk_tahatu_anzsco.pre_fix.csv  # 改动前的唯一记录，入库
-  llm_batches/ llm_results/        # 模型提示词与输出各 29 批，不可再生，入库
+  llm_batches/ llm_results/        # 模型提示词与输出各 29 批，不可再生，入库；llm_batches/README.md 是来源与署名
   attribution_public.txt           # 网站显示的署名，由 write_attribution() 生成，入库
   ATTRIBUTION.txt                  # 署名内部记录（核对日期、改动清单、TODO），同上生成，入库，不发布
-  Tahatū 派生表 / raw JSON / 检查报告  # 不入库，见 .gitignore 与硬约束三
+  Tahatū 派生表 / raw JSON / 检查报告  # 不入库，见「入库惯例」
 ```
 
-> ### ⚠️ `data/` 是空的，ETL 现在跑不起来
+### 入库惯例（2026-12-20 定）
+
+- **从来源取回的输入不入库**，本文档写明从哪取：
+  - MBIE 的三个 CSV → `data/`（下面的表格；`data/README.txt` 入库，CSV 不入库）
+  - ABS 的 ANZSCO 索引 xls → 项目根目录（取得方式见硬约束三）
+  - Tahatū 的 `out/raw_occupations.json` 和四张派生表 → `etl/ingest_tahatu.py`（要 API 凭证）
+
+  原因有二：都能从各自来源重新取得；committed 的快照会过期，而外表看不出来。
+- **无法复现的工作成果入库**：`crosswalk_tahatu_anzsco.csv`（含 27 条人工复核）、`llm_batches/`、`llm_results/`。
+  `crosswalk_llm.py prepare` 只在输入完全不变时生成同样的批次（2026-12-20 用当前输入在临时目录重跑，29 份逐字一致），
+  而且会覆盖目录里的批次文件（`README.md` 除外）
+- **纯派生物不入库**：`build/`、`out/crosswalk_*_check.csv`、`out/crosswalk_candidates.csv`，随时可由入库的文件 + 上面的输入重算
+- 入库文件里有 Tahatū 内容的，署名跟着走：`llm_batches/README.md` 由 `write_attribution()` 与署名同源生成，不手改
+- **待定（2026-12-20 发现，未改）**：这几类入库文件不在上面任何一类里 ——
+  MBIE 7 张表 + `metadata.json`（由 `data/` 的 CSV 派生、可复现，快照也会过期）；
+  `anzsco_v12_occupations.csv` / `anzsco_v12_unit_groups.csv`（第三方打包的 ABS 结构）、
+  `anzsco_v12_index.csv`（由 ABS xls 派生）。它们和惯例的关系还没定，先保持入库
+
+> ### ⚠️ 新 clone 的 `data/` 是空的，ETL 跑不起来
 >
+> （CSV 不入库，见「入库惯例」；本机 `data/` 里可能有上次下载的文件。）
 > `out/` 里的 7 张表是**成品**，可以直接拿来开发，不必重跑 ETL。
 > 但如果要重跑（换新一期数据时），必须先从 MBIE 官网下载三个 CSV 放进 `data/`，
 > **并改成脚本期望的文件名**：
@@ -114,7 +133,7 @@ MBIE 唯一的 xlsx 源文件已排除；ABS 的 .xls 由 `etl/xls_reader.py` �
 `ingest_tahatu.py` 已对真实 API 跑过（854 条，2026-12-08），凭证走 `.env` / 环境变量。
 重跑默认用缓存 `out/raw_occupations.json`，`--refresh` 才重新拉取；`--modifier` 填署名里的修改者名称。
 产出 4 张表（`dim_tahatu_occupation`、`bridge_occupation_group`、`fact_occupation_task`、
-`fact_occupation_activity`），暂不入库，原因见硬约束三。
+`fact_occupation_activity`），不入库，原因见「入库惯例」。
 
 ### 进行中：Tahatū → ANZSCO 对照表
 
@@ -520,11 +539,11 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
   Stats NZ / IDI / IRD 段（2026-12-16 加入）：协议 Schedule 1 指向 Terms and Conditions 页和 Our Data 页
   取各来源的署名，所以用 Our Data 页 Disclaimers 的措辞，改成两层修改（先经 Tahatū、再经本项目，同 O*NET 段）。
   每一处改动列在文件里（`STATSNZ_ADAPTATIONS`）；"TEC takes full responsibility for this content" 删去，因为那是替 TEC 表态
-- **Tahatū 派生表暂不入库**（清单见 `.gitignore`，可用 `etl/ingest_tahatu.py` 重新生成）。
-  原因是三方署名（TEC / O*NET / Stats NZ-IDI-IRD）尚未定稿；署名完成后再决定是否入库。
-  **署名在网站上线前必须到位，与是否入库无关。**
+- **Tahatū 派生表不入库**（清单见 `.gitignore`，可用 `etl/ingest_tahatu.py` 重新生成）。
+  原因见「入库惯例」：从来源取回的输入不入库。（旧理由「三方署名未定稿」已不成立：署名已定稿并逐字核过，
+  CC BY 4.0 也准许带署名再分发。）
 - **ABS 原始发布文件 `12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and Specialisations v3.xls` 不入库**（已在 `.gitignore`）。
-  原因：ANZSCO 的许可条款还没核实（`ATTRIBUTION.txt` ANZSCO 段的 TODO）。
+  原因：从来源取回的输入（「入库惯例」）；另外 ANZSCO 的许可条款还没核实（`ATTRIBUTION.txt` ANZSCO 段的 TODO）。
   派生 CSV 加署名入库，和转发 ABS 原始发布文件是两回事；许可定之前不做后一步。
   由它派生的 `anzsco_v12_index.csv` 入库（`etl/build_anzsco_index.py` 生成，含断言）。
   取得方式：ABS 1220.0 ANZSCO Version 1.2（2013-06-26）页面的 Downloads 标签 → Data Cubes →
@@ -668,3 +687,5 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - 小改动优先说明怎么自己改，而不是整份重做
 - README 和申请材料里准确区分：哪些是自己设计的、哪些来自 API、哪些是推测
 - **关键事实落文档**。上一次 spec 只作为下载文件发出、没进 project，隔了三周就找不回来了
+- **提交后立即推送**（2026-12-20 定），除非明确说了先不要推。推远程的目的是备份，未推送的提交不构成备份；
+  这个仓库在 2026-12-20 首次推送之前，只存在于一台机器上（远程：`origin` = GitHub 私有仓库 `hryy2/nz-job-market-intelligence`）

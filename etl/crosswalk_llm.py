@@ -60,7 +60,8 @@ def prepare(d):
     out_dir = os.path.join(d, 'llm_batches')
     os.makedirs(out_dir, exist_ok=True)
     for old in os.listdir(out_dir):
-        os.remove(os.path.join(out_dir, old))
+        if old != 'README.md':      # source/licence note, written by ingest_tahatu.write_attribution()
+            os.remove(os.path.join(out_dir, old))
 
     batches = [tah[i:i + BATCH_SIZE] for i in range(0, len(tah), BATCH_SIZE)]
     for i, batch in enumerate(batches, 1):
