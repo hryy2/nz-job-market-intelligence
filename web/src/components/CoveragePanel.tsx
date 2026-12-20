@@ -6,7 +6,7 @@ import { quarterLabel, type DemandMode, type Meta } from '../data/api';
 const ORDER: DemandMode[] = ['unit', 'unit_unpublished', 'unit_sparse', 'major_fallback', 'none'];
 const COLOUR: Record<DemandMode, string> = {
   unit: '#0B2545',
-  unit_unpublished: '#475569',
+  unit_unpublished: '#526071',
   unit_sparse: '#94A3B8',
   major_fallback: '#CBD5E1',
   none: '#F1F5F9',

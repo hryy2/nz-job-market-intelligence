@@ -3,12 +3,13 @@ import { fitAxis } from './axis';
 
 const WINDOW = 16; // last four years of quarters
 
-type Props = { major: MajorDemand; asOfQuarter: string | undefined };
+// flatBand: |change| below it is drawn as flat (our band, meta.comparisons.demand_direction).
+type Props = { major: MajorDemand; asOfQuarter: string | undefined; flatBand: number };
 
 // Annual % change (yoy_pct) of the 8 ANZSCO major groups as small multiples: 4 x 2
 // cells on one shared y axis, so the cells compare change rates directly. The caption
 // says so (CLAUDE.md hard constraint 1: wherever series sit together, say what is compared).
-export function MajorTrendChart({ major, asOfQuarter }: Props) {
+export function MajorTrendChart({ major, asOfQuarter, flatBand }: Props) {
   const codes = Object.keys(major.groups).sort();
   const full = major.groups[codes[0]].series;
   const start = Math.max(0, full.length - WINDOW);
@@ -46,11 +47,8 @@ export function MajorTrendChart({ major, asOfQuarter }: Props) {
   };
 
   return (
-    <div className="chart-card">
-      <div style={{ fontWeight: 600, fontSize: '15.5px', color: 'var(--navy)' }}>
-        ANZSCO major groups, annual % change
-      </div>
-      <div className="mono" style={{ fontSize: '12.5px', color: 'var(--ink-4)' }}>
+    <div>
+      <div className="sm-cap mono">
         Each quarter vs the same quarter a year earlier · {quarterLabel(quarters[0])} to{' '}
         {quarterLabel(quarters[quarters.length - 1])} · same scale in every cell · MBIE data to {quarterLabel(asOfQuarter)}
       </div>
@@ -60,13 +58,14 @@ export function MajorTrendChart({ major, asOfQuarter }: Props) {
           let last = -1;
           for (let i = s.pts.length - 1; i >= 0; i--) if (s.pts[i] !== null) { last = i; break; }
           const lv = last >= 0 ? (s.pts[last] as number) : null;
-          const tone = lv === null ? 'var(--ink-4)' : lv >= 0 ? 'var(--fern)' : 'var(--terra)';
+          const tone = lv === null || Math.abs(lv) < flatBand ? 'var(--ink-muted)' : lv > 0 ? 'var(--pos)' : 'var(--neg)';
+          const arrow = lv === null ? '' : Math.abs(lv) < flatBand ? '→' : lv > 0 ? '↗' : '↘';
           return (
             <figure key={s.code} className="sm-cell">
               <figcaption className="sm-head">
                 <span className="sm-name">{s.name}</span>
                 <span className="sm-val num" style={{ color: tone }}>
-                  {lv === null ? '—' : `${lv >= 0 ? '↗' : '↘'} ${formatSignedPct(lv)}`}
+                  {lv === null ? '—' : `${arrow} ${formatSignedPct(lv)}`}
                 </span>
               </figcaption>
               <div className="sm-plot">
@@ -90,7 +89,7 @@ export function MajorTrendChart({ major, asOfQuarter }: Props) {
                       y1={y(t)}
                       x2={W}
                       y2={y(t)}
-                      stroke={t === 0 ? '#0B2545' : '#E2E8F0'}
+                      stroke={t === 0 ? '#0B2545' : '#E2E5E9'}
                       strokeWidth={t === 0 ? 1.2 : 1}
                       vectorEffect="non-scaling-stroke"
                     />

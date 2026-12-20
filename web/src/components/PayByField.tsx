@@ -1,213 +1,209 @@
-import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { formatNZDCompact, type ListingEntry } from '../data/api';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { formatNZD, formatNZDCompact, formatNZDk1, type ListingEntry } from '../data/api';
 
-// Home page lead chart. Every published occupation with Tahatū pay is one dot (no
-// aggregation, no sampling), at the midpoint of Tahatū's middle pay band, one row per
-// Tahatū field, on a shared LINEAR dollar axis from $0. Pay is an absolute amount: the
-// skew is part of what the chart says, so no log scale. The axis is cut at AXIS_MAX; an
-// occupation beyond it is still drawn, pinned at the axis end with its name and actual
-// value beside it -- never dropped, never lumped into "other". Occupations with no
-// Tahatū pay are not drawn; the caller says how many.
+// Home page lead chart: one range bar per Tahatū field (plus "All occupations" on top),
+// marked with five numbers computed from the occupations in that row:
+// lowest, 25th percentile, median, 75th percentile, highest.
 //
-// Drawn at the container's own pixel width so text stays legible: wide, row labels sit
-// left of the plot and overflow names in a right gutter; narrow, both go on a line above
-// each row. No animation; hover (or tap) shows the occupation and its pay range.
+// Each occupation's value is the midpoint of Tahatū's middle pay band (our calculation,
+// meta.comparisons.pay_mid_band_midpoint). The five numbers use the NEAREST-RANK method:
+// every one of them is the value of one real occupation in the row. Nothing is
+// interpolated (so the median of an even count is the lower middle value, not an
+// average of two), nothing is estimated, and no mark stands for no occupation.
+//
+// Rows are Tahatū fields (occupations.json `field`), never ANZSCO groups: pay comes from
+// Tahatū, and grouping it by ANZSCO would route it through the model-made mapping.
+//
+// Linear axis from $0, cut at AXIS_MAX. A mark beyond the cut (only ever a row's highest)
+// is pinned at the axis end with its occupation's name and real value. No animation;
+// hover, tap or keyboard focus on a row shows its five numbers and occupation count.
 
-type Props = { listing: ListingEntry[] };
-
-// Set from the measured distribution (2026-12-21, 2026-06 data): 29 occupations
-// above $200k (24 medical specialists tied at $226,680), 4 above $250k. Cutting at
-// $250k keeps the medical cluster on the axis and pins only those 4.
+// Set from the measured distribution (2026-12-21, 2026-06 data): 4 occupations above $250k.
 export const AXIS_MAX = 250000;
 const TICKS = [0, 50000, 100000, 150000, 200000, 250000];
-const FERN = '#15614B';
-const NAVY = '#0B2545';
 
-export function median(xs: number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+export const payValue = (o: ListingEntry) => o.pay_mid_band_midpoint as number;
+
+// Nearest-rank quantile on a sorted array: the ceil(q * n)-th smallest value (1-based),
+// q = 0 gives the smallest. Always an element of the array.
+export function nearestRank(sorted: number[], q: number): number {
+  if (sorted.length === 0) throw new Error('nearestRank of an empty list');
+  const k = Math.max(1, Math.ceil(q * sorted.length));
+  return sorted[k - 1];
 }
 
-// deterministic vertical spread inside a row, so dots stay put between renders
-function jitter(code: string): number {
-  let h = 0;
-  for (const ch of code) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return (h % 1000) / 1000 - 0.5;
+const QS = [0, 0.25, 0.5, 0.75, 1] as const;
+const Q_NAMES = ['Lowest', '25th percentile', 'Median', '75th percentile', 'Highest'];
+
+export type FiveNum = [number, number, number, number, number];
+
+export function fiveNumbers(values: number[]): FiveNum {
+  const s = [...values].sort((a, b) => a - b);
+  const f = QS.map((q) => nearestRank(s, q)) as FiveNum;
+  // every number must be some occupation's own value (holds by construction; checked anyway)
+  for (const v of f) if (!values.includes(v)) throw new Error(`five-number value ${v} is not an occupation's value`);
+  return f;
 }
 
-const mid = (o: ListingEntry) => o.pay_mid_band_midpoint as number;
+type Row = { key: string; name: string; occs: ListingEntry[]; five: FiveNum; maxNames: string[] };
 
-type Dot = { o: ListingEntry; x: number; y: number };
+const LABEL_W = 245;
+const GAP = 20;
+const GUTTER = 190;
+const CHAR = 7.3; // JetBrains Mono at 12px
 
-export function PayByField({ listing }: Props) {
+// Push labels apart so none overlap, keeping their order and staying inside [0, w].
+function spread(centres: number[], widths: number[], w: number, gap = 6): number[] {
+  const left = centres.map((c, i) => c - widths[i] / 2);
+  for (let i = 0; i < left.length; i++) {
+    if (i > 0) left[i] = Math.max(left[i], left[i - 1] + widths[i - 1] + gap);
+    left[i] = Math.max(0, left[i]);
+  }
+  for (let i = left.length - 1; i >= 0; i--) {
+    const maxLeft = i === left.length - 1 ? w - widths[i] : left[i + 1] - gap - widths[i];
+    left[i] = Math.min(left[i], maxLeft);
+  }
+  return left;
+}
+
+export function PayByField({ listing }: { listing: ListingEntry[] }) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(1256);
-  const [hover, setHover] = useState<Dot | null>(null);
+  const [width, setWidth] = useState(1096);
+  const [hover, setHover] = useState<{ key: string; x: number } | null>(null);
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(Math.max(300, Math.round(el.clientWidth))));
+    const measure = () => setWidth(Math.max(280, Math.round(el.clientWidth)));
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    setWidth(Math.max(300, Math.round(el.clientWidth)));
+    measure();
     return () => ro.disconnect();
   }, []);
 
-  const rows = useMemo(() => {
+  const rows: Row[] = useMemo(() => {
     const withPay = listing.filter((o) => o.pay_mid_band_midpoint !== null);
-    const fields = new Map<string, { name: string; occs: ListingEntry[] }>();
+    const byField = new Map<string, { name: string; occs: ListingEntry[] }>();
     for (const o of withPay) {
       if (!o.field) continue;
-      const f = fields.get(o.field.code) ?? { name: o.field.name, occs: [] };
+      const f = byField.get(o.field.code) ?? { name: o.field.name, occs: [] };
       f.occs.push(o);
-      fields.set(o.field.code, f);
+      byField.set(o.field.code, f);
     }
     return [
       { key: 'all', name: 'All occupations', occs: withPay },
-      ...[...fields.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([key, f]) => ({ key, ...f })),
-    ].map((r) => ({
-      ...r,
-      med: median(r.occs.map(mid)),
-      over: r.occs.filter((o) => mid(o) > AXIS_MAX).sort((a, b) => mid(b) - mid(a)),
-    }));
+      ...[...byField.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([key, f]) => ({ key, ...f })),
+    ].map((r) => {
+      const five = fiveNumbers(r.occs.map(payValue));
+      return { ...r, five, maxNames: r.occs.filter((o) => payValue(o) === five[4]).map((o) => o.title_en) };
+    });
   }, [listing]);
 
   const wide = width >= 720;
-  const LABEL = wide ? Math.min(270, Math.round(width * 0.2)) : 0;
-  const GUTTER = wide ? 200 : 14;
-  const ROW = wide ? 40 : 30;
-  const HEAD = wide ? 0 : 18; // narrow: label line above each row
-  const LINE = 15;
-  const plotL = LABEL + 6;
-  const plotEnd = width - GUTTER;
-  const x = (v: number) => plotL + (Math.min(v, AXIS_MAX) / AXIS_MAX) * (plotEnd - plotL);
-
-  let y = 0;
-  const placed = rows.map((r) => {
-    // narrow: one line per pinned occupation under the row label, so no name is cut off
-    const overH = wide ? r.over.length * LINE + 8 : r.over.length * LINE;
-    const top = y;
-    const band = wide ? Math.max(ROW, overH) : ROW;
-    y += (wide ? band : HEAD + overH + ROW) + (r.key === 'all' ? 14 : 0);
-    return { ...r, top, dotTop: top + (wide ? (band - ROW) / 2 : HEAD + overH) };
-  });
-  const plotH = y;
-  const H = plotH + 30;
-
-  // One position per dot, shared by drawing and hover. Wide: a pinned dot sits on its
-  // name's line in the gutter, so marker and label line up.
-  const posOf = (r: (typeof placed)[number], o: ListingEntry) => {
-    const k = r.over.indexOf(o);
-    if (k >= 0 && wide) return { x: plotEnd + 2, y: r.dotTop + (ROW - r.over.length * LINE) / 2 + LINE * k + LINE / 2 };
-    return { x: x(mid(o)) + (k >= 0 ? 2 : 0), y: r.dotTop + ROW / 2 + jitter(o.code) * (ROW - 12) };
-  };
-  const dots: Dot[] = placed.flatMap((r) => r.occs.map((o) => ({ o, ...posOf(r, o) })));
-
-  const onMove = (e: PointerEvent<SVGSVGElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const px = e.clientX - r.left;
-    const py = e.clientY - r.top;
-    let best: Dot | null = null;
-    let bd = 12 * 12;
-    for (const d of dots) {
-      const dd = (d.x - px) ** 2 + (d.y - py) ** 2;
-      if (dd < bd) {
-        bd = dd;
-        best = d;
-      }
-    }
-    setHover(best);
-  };
-
-  const sans = 'Inter, sans-serif';
-  const mono = 'JetBrains Mono, monospace';
+  const anyPinned = rows.some((r) => r.five[4] > AXIS_MAX);
+  const plotW = wide ? width - LABEL_W - GAP - (anyPinned ? GUTTER : 12) : width - 4;
+  const x = (v: number) => (Math.min(v, AXIS_MAX) / AXIS_MAX) * plotW;
+  const H = 62;
+  const CY = 27;
 
   return (
-    <div ref={wrapRef} className="pay-hero-chart">
-      <svg
-        width={width}
-        height={H}
-        viewBox={`0 0 ${width} ${H}`}
-        style={{ display: 'block', touchAction: 'pan-y' }}
-        role="img"
-        aria-label={`Dot plot of pay for ${rows[0].occs.length} occupations by Tahatū field, linear axis from $0 cut at ${formatNZDCompact(AXIS_MAX)}`}
-        onPointerMove={onMove}
-        onPointerDown={onMove}
-        onPointerLeave={() => setHover(null)}
-      >
-        {TICKS.map((t) => (
-          <g key={t}>
-            <line x1={x(t)} y1={0} x2={x(t)} y2={plotH} stroke="#E2E8F0" />
-            <text x={x(t)} y={plotH + 20} textAnchor={wide ? 'middle' : t === 0 ? 'start' : t === AXIS_MAX ? 'end' : 'middle'} fontFamily={mono} fontSize="12" fill="#64748B">
-              {formatNZDCompact(t)}
-            </text>
-          </g>
-        ))}
-        {/* the cut */}
-        <line x1={plotEnd} y1={0} x2={plotEnd} y2={plotH} stroke="#94A3B8" strokeDasharray="3 3" />
-
-        {placed.map((r, i) => {
-          const cy = r.dotTop + ROW / 2;
-          const labelY = wide ? cy + 4 : r.top + 13;
-          return (
-            <g key={r.key}>
-              {i === 1 && <line x1={0} y1={r.top - 7} x2={width} y2={r.top - 7} stroke={NAVY} strokeWidth={1} />}
-              <text x={0} y={labelY} fontFamily={sans} fontSize={wide ? 13.5 : 12.5} fontWeight={i === 0 ? 600 : 400} fill="#334155">
-                {r.name} <tspan fill="#64748B">({r.occs.length})</tspan>
-              </text>
-              {!wide &&
-                r.over.map((o, k) => (
-                  <text key={o.code} x={10} y={labelY + LINE * (k + 1)} fontFamily={sans} fontSize={12} fill="#334155">
-                    ▸ {o.title_en} <tspan fontFamily={mono} fill={FERN}>{formatNZDCompact(mid(o))}</tspan>
-                    <tspan fill="#64748B"> (beyond {formatNZDCompact(AXIS_MAX)})</tspan>
-                  </text>
+    <div ref={wrapRef} className="pf">
+      {rows.map((r, i) => {
+        const [lo, q1, md, q3, hi] = r.five;
+        const pinned = hi > AXIS_MAX;
+        const below = pinned ? [lo, q1, q3] : [lo, q1, q3, hi];
+        const texts = below.map((v) => formatNZDk1(v));
+        const widths = texts.map((t) => t.length * CHAR);
+        const lefts = spread(below.map(x), widths, pinned ? x(AXIS_MAX) - 10 : plotW);
+        const mdText = formatNZDk1(md);
+        const mdW = mdText.length * CHAR + 2;
+        const mdLeft = Math.min(Math.max(0, x(md) - mdW / 2), plotW - mdW);
+        const label = `${r.name}: ${r.occs.length} occupations with Tahatū pay. ${Q_NAMES.map((n, k) => `${n} ${formatNZD(r.five[k])}`).join(', ')} (highest: ${r.maxNames.join(', ')}).`;
+        const on = hover?.key === r.key;
+        return (
+          <div
+            key={r.key}
+            className={`pf-row${i === 0 ? ' pf-row--all' : ''}${on ? ' is-on' : ''}`}
+            tabIndex={0}
+            aria-label={label}
+            onPointerMove={(e) => {
+              const box = (e.currentTarget.querySelector('.pf-plot') as HTMLElement).getBoundingClientRect();
+              setHover({ key: r.key, x: Math.min(Math.max(e.clientX - box.left, 0), plotW) });
+            }}
+            onPointerLeave={() => setHover(null)}
+            onFocus={() => setHover({ key: r.key, x: x(md) })}
+            onBlur={() => setHover(null)}
+          >
+            <div className="pf-label">
+              {r.name} <span className="pf-n num">({r.occs.length})</span>
+            </div>
+            <div className="pf-plot">
+              <svg width={plotW} height={H} viewBox={`0 0 ${plotW} ${H}`} aria-hidden="true" style={{ overflow: 'visible' }}>
+                {TICKS.map((t) => (
+                  <line key={t} x1={x(t)} x2={x(t)} y1={0} y2={H} className="pf-grid" />
                 ))}
-              {r.occs
-                .filter((o) => mid(o) <= AXIS_MAX)
-                .map((o) => (
-                  <circle key={o.code} cx={x(mid(o))} cy={cy + jitter(o.code) * (ROW - 12)} r={wide ? 3 : 2.4} fill={FERN} fillOpacity={i === 0 ? 0.2 : 0.42} />
-                ))}
-              {r.over.map((o) => {
-                const { y: py } = posOf(r, o);
-                const ly = py;
-                return (
-                  <g key={o.code}>
-                    <path d={`M ${plotEnd - 1} ${py - 4} L ${plotEnd + 5} ${py} L ${plotEnd - 1} ${py + 4} Z`} fill={FERN} />
-                    {wide && (
-                      <text x={plotEnd + 12} y={ly + 4} fontFamily={sans} fontSize="12" fill="#334155">
-                        {o.title_en} <tspan fontFamily={mono} fill={FERN}>{formatNZDCompact(mid(o))}</tspan>
+                <line x1={x(AXIS_MAX)} x2={x(AXIS_MAX)} y1={0} y2={H} className="pf-cut" />
+                {/* lowest to highest */}
+                <line x1={x(lo)} x2={x(hi)} y1={CY} y2={CY} className="pf-rail" />
+                <line x1={x(lo)} x2={x(lo)} y1={CY - 7} y2={CY + 7} className="pf-end" />
+                {pinned ? (
+                  <path d={`M ${x(AXIS_MAX) - 1} ${CY - 6} L ${x(AXIS_MAX) + 7} ${CY} L ${x(AXIS_MAX) - 1} ${CY + 6} Z`} className="pf-pin" />
+                ) : (
+                  <line x1={x(hi)} x2={x(hi)} y1={CY - 7} y2={CY + 7} className="pf-end" />
+                )}
+                {/* 25th to 75th percentile */}
+                <rect x={x(q1)} y={CY - 8} width={Math.max(1, x(q3) - x(q1))} height={16} rx={2} className="pf-box" />
+                {/* median */}
+                <line x1={x(md)} x2={x(md)} y1={CY - 12} y2={CY + 12} className="pf-med" />
+                <text x={mdLeft + mdW / 2} y={10} textAnchor="middle" className="pf-mdt">
+                  {mdText}
+                </text>
+                {below.map((v, k) => {
+                  const cx = lefts[k] + widths[k] / 2;
+                  const moved = Math.abs(cx - x(v)) > 3;
+                  return (
+                    <g key={k}>
+                      {moved && <line x1={x(v)} x2={cx} y1={CY + 9} y2={CY + 15} className="pf-leader" />}
+                      <text x={cx} y={CY + 28} textAnchor="middle" className="pf-t">
+                        {texts[k]}
                       </text>
-                    )}
-                  </g>
-                );
-              })}
-              <line x1={x(r.med)} y1={cy - ROW / 2 + 4} x2={x(r.med)} y2={cy + ROW / 2 - 4} stroke={NAVY} strokeWidth={2.4} />
-            </g>
-          );
-        })}
-
-        {hover && <circle cx={hover.x} cy={hover.y} r={6} fill="none" stroke={NAVY} strokeWidth={2} pointerEvents="none" />}
-      </svg>
-
-      {hover && hover.o.pay && (
-        <div
-          className="pay-tip"
-          role="status"
-          style={{
-            left: Math.min(Math.max(hover.x, 110), width - 110),
-            top: hover.y,
-          }}
-        >
-          <div className="pay-tip__t">{hover.o.title_en}</div>
-          <div className="pay-tip__v">
-            {formatNZDCompact(hover.o.pay.lower)} – {formatNZDCompact(hover.o.pay.upper)} a year
+                    </g>
+                  );
+                })}
+              </svg>
+              {on && hover && (
+                <div className="pf-tip" role="status" style={{ left: Math.min(Math.max(hover.x, 120), Math.max(120, plotW - 120)) }}>
+                  <div className="pf-tip__t">{r.name}</div>
+                  <div className="pf-tip__s">{r.occs.length} occupations with Tahatū pay</div>
+                  <dl>
+                    {Q_NAMES.map((n, k) => (
+                      <div key={n}>
+                        <dt>{n}</dt>
+                        <dd className="num">{formatNZD(r.five[k])}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+            </div>
+            {pinned && (
+              <div className="pf-pinned">
+                ▸ {r.maxNames.join(', ')} <span className="num">{formatNZDk1(hi)}</span>
+                {!wide && <span className="pf-pinned__note"> (highest, beyond {formatNZDCompact(AXIS_MAX)})</span>}
+              </div>
+            )}
           </div>
-          <div className="pay-tip__s">
-            middle band {formatNZDCompact(hover.o.pay.mid_lower)} – {formatNZDCompact(hover.o.pay.mid_upper)} · Tahatū
-          </div>
+        );
+      })}
+      <div className="pf-axis" aria-hidden="true">
+        <div style={{ width: plotW }}>
+          {TICKS.map((t) => (
+            <span key={t} style={{ left: x(t) }} className={t === 0 ? 'is-first' : t === AXIS_MAX ? 'is-last' : ''}>
+              {formatNZDCompact(t)}
+            </span>
+          ))}
         </div>
-      )}
+      </div>
     </div>
   );
 }

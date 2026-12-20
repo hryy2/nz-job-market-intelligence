@@ -43,3 +43,6 @@ build/
 
 # local Claude Code / dev-server config for this machine
 .claude/
+
+# screenshots: regenerable, kept local
+design/screenshots/

@@ -1,11 +1,20 @@
 import { useMemo } from 'react';
 import type { SiteData } from '../App';
 import { CoveragePanel } from '../components/CoveragePanel';
+import { HomeSearch } from '../components/HomeSearch';
 import { MajorTrendChart } from '../components/MajorTrendChart';
-import { AXIS_MAX, median, PayByField } from '../components/PayByField';
+import { AXIS_MAX, fiveNumbers, PayByField, payValue } from '../components/PayByField';
 import { PayDisclaimer } from '../components/PayDisclaimer';
 import { spaLinkClick } from '../spaLink';
-import { formatNZDCompact, formatNZDk1, formatSignedPct, loadMajorDemand, quarterLabel, useAsync } from '../data/api';
+import {
+  flatBandNote,
+  formatNZDCompact,
+  formatNZDk1,
+  formatSignedPct,
+  loadMajorDemand,
+  quarterLabel,
+  useAsync,
+} from '../data/api';
 
 type HomePageProps = {
   site: SiteData;
@@ -14,8 +23,10 @@ type HomePageProps = {
 };
 
 export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
+  const { meta, listing } = site;
   const major = useAsync(loadMajorDemand, []);
-  const asOf = site.meta.data_as_of.fact_vacancy_index_quarterly?.quarter;
+  const asOf = meta.data_as_of.fact_vacancy_index_quarterly?.quarter;
+  const flatBand = meta.comparisons.demand_direction.flat_band_pct;
 
   // Latest-quarter annual % change per major group, ranked by that change rate
   // (never by index level: CLAUDE.md hard constraint 1).
@@ -26,183 +37,243 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
         const last = g.series[g.series.length - 1];
         return { code, name: g.name, pct: last.yoy_pct, quarter: last.quarter };
       })
-      .filter((b): b is typeof b & { pct: number } => b.pct !== null)
-      .sort((a, b) => b.pct - a.pct);
+      .sort((a, b) => (b.pct ?? -Infinity) - (a.pct ?? -Infinity));
   }, [major]);
-  const maxAbs = Math.max(1, ...bars.map((b) => Math.abs(b.pct)));
+  const vals = bars.map((b) => b.pct).filter((v): v is number => v !== null);
+  // the zero line sits where the data puts it; the ±band is always inside the track
+  const negMax = Math.max(flatBand, ...vals.map((v) => -v));
+  const posMax = Math.max(flatBand, ...vals);
+  const span = negMax + posMax;
+  const pctX = (v: number) => ((v + negMax) / span) * 100;
 
-  // Facts for the lead chart's sentence, computed from the data, never written in.
+  // Facts for the pay chart's sentences, computed from the data, never written in.
   const payStats = useMemo(() => {
-    const vals = site.listing.map((o) => o.pay_mid_band_midpoint).filter((v): v is number => v !== null);
+    const withPay = listing.filter((o) => o.pay_mid_band_midpoint !== null);
+    const values = withPay.map(payValue);
+    const over = withPay.filter((o) => payValue(o) > AXIS_MAX).sort((a, b) => payValue(b) - payValue(a));
     return {
-      n: vals.length,
-      median: median(vals),
-      over: vals.filter((v) => v > AXIS_MAX).length,
-      noPay: site.listing.length - vals.length,
+      n: values.length,
+      median: fiveNumbers(values)[2],
+      over,
+      noPay: listing.length - values.length,
+      noField: withPay.filter((o) => o.field === null).length,
     };
-  }, [site.listing]);
+  }, [listing]);
 
-  // Tahatū's own groups, used for navigation only (never joined to ANZSCO).
+  // Tahatū's own fields, used for navigation only (never joined to ANZSCO).
   const fields = useMemo(() => {
-    const m = new Map<string, { code: string; name: string; occs: typeof site.listing }>();
-    for (const o of site.listing) {
-      for (const g of o.field ? [o.field] : []) {
-        const e = m.get(g.code) ?? { code: g.code, name: g.name, occs: [] };
-        e.occs.push(o);
-        m.set(g.code, e);
-      }
+    const m = new Map<string, { code: string; name: string; occs: typeof listing }>();
+    for (const o of listing) {
+      if (!o.field) continue;
+      const e = m.get(o.field.code) ?? { code: o.field.code, name: o.field.name, occs: [] };
+      e.occs.push(o);
+      m.set(o.field.code, e);
     }
     return [...m.values()].sort((a, b) => a.code.localeCompare(b.code));
-  }, [site.listing]);
-  const ungrouped = site.listing.filter((o) => o.field === null).length;
+  }, [listing]);
+  const ungrouped = listing.filter((o) => o.field === null).length;
 
   return (
     <main>
-      <section className="bleed pay-hero" aria-labelledby="pay-heading">
+      <section className="home-top" aria-labelledby="home-heading">
         <div className="page">
+          <div className="eyebrow">NZ Job Market Intelligence · MBIE data to {quarterLabel(asOf)}</div>
+          <h1 id="home-heading" className="display home-top__title">
+            {meta.counts.published} careers in Aotearoa, one at a time.
+          </h1>
+          <p className="lede home-top__sub">
+            What the work is, what it pays, how to get in, and whether job advertising for it is rising or
+            falling. Built on New Zealand government data.
+          </p>
+          <HomeSearch listing={listing} onNavigate={onNavigate} />
+        </div>
+      </section>
+
+      <div className="meta-band">
+        <div className="page meta-band__inner mono">
+          <span>
+            <strong>Job ads</strong> MBIE Jobs Online, data to {quarterLabel(asOf)}
+          </span>
+          <span>
+            <strong>Careers</strong> {meta.counts.published} of {meta.counts.records} Tahatū records
+          </span>
+          <span>
+            <strong>Pay</strong> Tahatū, {payStats.n} occupations
+          </span>
+          <a href="#/browse" className="meta-band__link" onClick={spaLinkClick(onNavigate, '#/browse')}>
+            Browse all {meta.counts.published} →
+          </a>
+        </div>
+      </div>
+
+      <div className="page home-body">
+        {/* 01 PAY */}
+        <section className="sec" id="pay" aria-labelledby="pay-heading">
+          <div className="eyebrow">01 · Tahatū pay by field</div>
+          <h2 id="pay-heading" className="h1 sec__title">
+            What New Zealand careers pay
+          </h2>
           <div className="pay-intro">
             <div>
-              <div className="eyebrow">
-                Tahatū pay · {site.listing.length} careers
-              </div>
-              <h1 id="pay-heading" className="h1" style={{ marginTop: '8px', fontSize: 'clamp(30px, 3.6vw, 42px)' }}>
-                What New Zealand careers pay
-              </h1>
-              <p className="lede" style={{ marginTop: '14px' }}>
-                {payStats.n} occupations, one dot each, placed at the midpoint of Tahatū's middle pay band
-                (our calculation); the median is {formatNZDk1(payStats.median)} a year. One row per Tahatū field.
+              <p className="lede sec__lead" style={{ marginBottom: 0 }}>
+                One bar per Tahatū field. Each occupation counts once, at the midpoint of Tahatū's middle pay band
+                (our calculation). Across all {payStats.n} occupations the median is{' '}
+                <strong>{formatNZDk1(payStats.median)}</strong> a year.
               </p>
-              <p className="caption" style={{ marginTop: '10px' }}>
-                NZD a year, linear axis from $0, cut at {formatNZDCompact(AXIS_MAX)}: the {payStats.over} occupations
-                above it are pinned at the right end (▸) with their actual values. | marks each row's median (our
-                calculation). {payStats.noPay} occupations have no Tahatū pay and are not drawn. Hover or tap a dot for its range.
+              <p className="caption" style={{ marginTop: '12px' }}>
+                Marks: lowest and highest (end ticks), 25th to 75th percentile (box), median (tall line, value above).
+                Each of the five is one real occupation's value in that row (nearest-rank, nothing interpolated).
+                NZD a year, linear axis from $0, cut at {formatNZDCompact(AXIS_MAX)}.{' '}
+                {payStats.over.length} occupations are above it:{' '}
+                {payStats.over.map((o, i) => (
+                  <span key={o.code}>
+                    {i > 0 && ', '}
+                    {o.title_en} {formatNZDk1(payValue(o))}
+                  </span>
+                ))}
+                ; a row's highest beyond the cut is pinned at the axis end (▸) with its name.{' '}
+                {payStats.noPay} occupations have no Tahatū pay and are not in the chart; that is no figure, not $0.
+                {payStats.noField > 0 && ` ${payStats.noField} with pay have no Tahatū field and are only in the first row.`}{' '}
+                Hover, tap or tab to a row for its exact five numbers.
               </p>
             </div>
-            <PayDisclaimer d={site.meta.pay_disclaimer} compact />
+            <PayDisclaimer d={meta.pay_disclaimer} compact />
           </div>
-          <div style={{ marginTop: '24px' }}>
-            <PayByField listing={site.listing} />
+          <div style={{ marginTop: '28px' }}>
+            <PayByField listing={listing} />
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="bleed home-section" aria-labelledby="hiring-heading">
-        <div className="section-split">
-          <div>
-            <div className="eyebrow">MBIE Jobs Online · annual change</div>
-            <h2 id="hiring-heading" className="h2" style={{ marginTop: '10px' }}>
-              Which kinds of work are advertised more than a year ago
-            </h2>
-            <p className="lede" style={{ marginTop: '14px' }}>
-              Change in online job advertising for the eight ANZSCO major groups, {quarterLabel(asOf)}{' '}
-              against the same quarter a year earlier.
-            </p>
-            <p className="caption" style={{ marginTop: '12px', color: 'var(--ink-3)', fontSize: '14px' }}>
-              Every bar, and every cell of the chart below, shows the{' '}
-              <b style={{ color: 'var(--ink)' }}>change</b> against the same quarter a year earlier, and the
-              cells share one y axis. So the groups compare directly as growth rates. They are not job
-              volume or market share.
-            </p>
-            <p className="caption mono" style={{ marginTop: '12px' }}>
-              MBIE data to {quarterLabel(asOf)}
-            </p>
-          </div>
-
-          <div className="ind-stack">
-            {major.status === 'error' && (
-              <div className="callout-terra" role="alert">
-                Could not load demand/major.json: {major.error}
+        {/* 02 ANNUAL CHANGE, BARS */}
+        <section className="sec" id="change" aria-labelledby="change-heading">
+          <div className="eyebrow">02 · MBIE Jobs Online · annual change</div>
+          <h2 id="change-heading" className="h1 sec__title">
+            Which kinds of work are advertised more than a year ago
+          </h2>
+          <p className="lede sec__lead">
+            Change in online job advertising for the eight ANZSCO major groups, {quarterLabel(asOf)} against the
+            same quarter a year earlier.
+          </p>
+          <div className="bar-split">
+            <div className="bar-note">
+              <p>
+                <strong>Reading the bars.</strong> Each bar is a <strong>change rate</strong>, not job volume or
+                market share. Right of the zero line: more ads than a year earlier; left: fewer.
+              </p>
+              <p>
+                {flatBandNote(meta)} The shaded band around zero marks it; bars inside it are grey.
+              </p>
+              <p>
+                <strong>—</strong> means MBIE published no figure: it is not zero.
+              </p>
+              <div className="legend-inline mono">
+                <span><i style={{ background: 'var(--pos)' }} />Up</span>
+                <span><i style={{ background: 'var(--ink-muted)' }} />Flat (±{flatBand}%)</span>
+                <span><i style={{ background: 'var(--neg)' }} />Down</span>
               </div>
-            )}
-            <div className="ind-list" role="list" aria-label="Major group annual change in advertising">
-              {bars.map((b) => {
-                const pos = b.pct >= 0;
-                const w = (Math.abs(b.pct) / maxAbs) * 100;
-                return (
-                  <div key={b.code} role="listitem" className="ind">
-                    <span className="iname">{b.name}</span>
-                    <span className="idiv" aria-hidden="true">
-                      <span className="idiv-neg">
-                        {!pos && <span className="ifill" style={{ width: `${w}%`, background: 'var(--terra)' }} />}
-                      </span>
-                      <span className="idiv-pos">
-                        {pos && <span className="ifill" style={{ width: `${w}%`, background: 'var(--fern)' }} />}
-                      </span>
-                    </span>
-                    <span className="num ival" style={{ color: pos ? 'var(--fern)' : 'var(--terra)' }}>
-                      {pos ? '↗' : '↘'} {formatSignedPct(b.pct)}
-                    </span>
-                  </div>
-                );
-              })}
             </div>
-
-            {major.status === 'ok' && <MajorTrendChart major={major.data} asOfQuarter={asOf} />}
+            <div>
+              {major.status === 'error' && (
+                <div className="callout-terra" role="alert">
+                  Could not load demand/major.json: {major.error}
+                </div>
+              )}
+              <div className="ind-list" role="list" aria-label="Major group annual change in advertising">
+                {bars.map((b) => {
+                  const dir = b.pct === null ? null : Math.abs(b.pct) < flatBand ? 'flat' : b.pct > 0 ? 'up' : 'down';
+                  const cls = dir === 'up' ? 'pos' : dir === 'down' ? 'neg' : 'flat';
+                  const left = b.pct === null ? 0 : Math.min(pctX(0), pctX(b.pct));
+                  const w = b.pct === null ? 0 : Math.abs(pctX(b.pct) - pctX(0));
+                  return (
+                    <div key={b.code} role="listitem" className="ind-row">
+                      <span className="ind-name">{b.name}</span>
+                      <span className="ind-track" aria-hidden="true">
+                        <span className="ind-band" style={{ left: `${pctX(-flatBand)}%`, width: `${pctX(flatBand) - pctX(-flatBand)}%` }} />
+                        <span className="ind-zero" style={{ left: `${pctX(0)}%` }} />
+                        {b.pct !== null && <span className={`ind-bar ${cls}`} style={{ left: `${left}%`, width: `${w}%` }} />}
+                      </span>
+                      <span className={`ind-val num ${cls}`}>
+                        {b.pct === null ? '—' : `${dir === 'flat' ? '→' : dir === 'up' ? '↗' : '↘'} ${formatSignedPct(b.pct)}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="caption mono" style={{ marginTop: '14px' }}>
+                MBIE data to {quarterLabel(asOf)}
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
+        {/* 03 ANNUAL CHANGE, SMALL MULTIPLES */}
+        <section className="sec" id="trends" aria-labelledby="trends-heading">
+          <div className="eyebrow">03 · The last four years</div>
+          <h2 id="trends-heading" className="h1 sec__title">
+            Eight groups, one shared scale
+          </h2>
+          <p className="lede sec__lead">
+            Every cell shows the same measure, annual % change, quarter by quarter, and all cells share{' '}
+            <strong>one y axis</strong>. So the slopes compare directly as growth rates. They are not job volume
+            or market share. A gap in a line is a quarter MBIE did not publish, never zero.
+          </p>
+          {major.status === 'ok' && <MajorTrendChart major={major.data} asOfQuarter={asOf} flatBand={flatBand} />}
+        </section>
 
-      <section className="bleed home-section" aria-labelledby="fields-heading">
-        <div className="page">
-          <div className="eyebrow">{fields.length} Tahatū fields</div>
-          <h2 id="fields-heading" className="h2" style={{ marginTop: '10px' }}>
+        {/* 04 FIELDS */}
+        <section className="sec" id="fields" aria-labelledby="fields-heading">
+          <div className="eyebrow">04 · {fields.length} Tahatū fields</div>
+          <h2 id="fields-heading" className="h1 sec__title">
             Browse by field
           </h2>
-          <p className="lede" style={{ marginTop: '10px' }}>
+          <p className="lede sec__lead">
             Careers grouped by Tahatū field, each under its one main field
             {ungrouped > 0 ? `; ${ungrouped} have no field in Tahatū and are listed under Browse all` : ''}.
           </p>
-
           <div className="dom-grid">
             {fields.map((f) => (
               <article key={f.code} className="dom">
-                <div>
-                  <div className="dt">{f.name}</div>
-                  <span className="dn">{f.occs.length} occupations</span>
-                  <ul className="dom-links">
-                    {f.occs
-                      .filter((o) => o.has_description)
-                      .slice(0, 5)
-                      .map((o) => (
-                        <li key={o.code}>
-                          <a
-                            href={`#/occupation/${o.code}`}
-                            className="dom-occ-btn"
-                            onClick={spaLinkClick(onNavigate, `#/occupation/${o.code}`)}
-                          >
-                            {o.title_en}
-                          </a>
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-                <div>
-                  <button type="button" className="lnk" style={{ fontSize: '13.5px' }} onClick={() => onBrowseField(f.name)}>
-                    All {f.occs.length} in Browse →
-                  </button>
-                </div>
+                <h3 className="dt">{f.name}</h3>
+                <span className="dom-n mono">{f.occs.length} occupations</span>
+                <ul className="dom-links">
+                  {f.occs
+                    .filter((o) => o.has_description)
+                    .slice(0, 5)
+                    .map((o) => (
+                      <li key={o.code}>
+                        <a
+                          href={`#/occupation/${o.code}`}
+                          className="dom-occ"
+                          onClick={spaLinkClick(onNavigate, `#/occupation/${o.code}`)}
+                        >
+                          {o.title_en}
+                        </a>
+                      </li>
+                    ))}
+                </ul>
+                <button type="button" className="lnk dom-all" onClick={() => onBrowseField(f.name)}>
+                  All {f.occs.length} in Browse →
+                </button>
               </article>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="bleed home-section" style={{ paddingBottom: '72px' }} aria-labelledby="coverage-heading">
-        <div className="section-split">
-          <div>
-            <div className="eyebrow">Data coverage</div>
-            <h2 id="coverage-heading" className="h2" style={{ marginTop: '10px' }}>
-              What demand data each occupation has
-            </h2>
-            <p className="lede" style={{ marginTop: '14px' }}>
-              MBIE publishes job-ad series for ANZSCO groups, not for Tahatū's occupations, and not
-              for every group in every quarter.
+        {/* 05 COVERAGE */}
+        <section className="sec sec--last" id="coverage" aria-labelledby="coverage-heading">
+          <div className="eyebrow">05 · Data coverage</div>
+          <h2 id="coverage-heading" className="h1 sec__title">
+            What demand data each occupation has
+          </h2>
+          <div className="bar-split">
+            <p className="lede">
+              MBIE publishes job-ad series for ANZSCO groups, not for Tahatū's occupations, and not for every group
+              in every quarter.
             </p>
+            <CoveragePanel meta={meta} />
           </div>
-          <CoveragePanel meta={site.meta} />
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }
