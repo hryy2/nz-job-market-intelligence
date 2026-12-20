@@ -24,9 +24,20 @@ export type Meta = {
   demand_modes: Record<DemandMode, number>;
   pay_disclaimer: PayDisclaimer;
   attribution_text: string;
+  comparisons: Comparisons;
   contract: string[];
   demand_rules: { min_own_quarters: number; modes: Record<DemandMode, string> };
 };
+
+export type Comparisons = {
+  percentile_method: string;
+  pay_mid_band_midpoint: { definition: string; compared: number };
+  pay_mid_band_midpoint_percentile_in_field: { definition: string; compared: number };
+  training_max_years_percentile: { definition: string; compared: number };
+  demand_direction: { definition: string; flat_band_pct: number; flat_band_note: string; compared: number };
+};
+
+export type DemandDirection = 'up' | 'flat' | 'down';
 
 export type DemandMode = 'unit' | 'unit_unpublished' | 'unit_sparse' | 'major_fallback' | 'none';
 
@@ -48,6 +59,15 @@ export type ListingEntry = {
   latest_annual_pct_change: number | null;
   mapping_tier: 1 | 2 | 3;
   demand_mode: DemandMode;
+  // Comparisons (meta.comparisons): positions among published occupations. null = outside
+  // that comparison (no pay, no training years, no own MBIE figure) -- never draw as 0.
+  pay_mid_band_midpoint: number | null;
+  pay_mid_band_midpoint_percentile: number | null;
+  pay_mid_band_midpoint_percentile_in_field: number | null;
+  field_occupations: number | null;
+  field_occupations_with_pay: number | null;
+  training_max_years_percentile: number | null;
+  demand_direction: DemandDirection | null; // never ranked; always shown with its number
 };
 
 export type PayDisclaimer = { text: string; source: string; checked: string };
@@ -205,4 +225,20 @@ export function formatNZD(value: number): string {
 
 export function formatNZDCompact(value: number): string {
   return `$${Math.round(value / 1000)}k`;
+}
+
+export const DIRECTION_TEXT: Record<DemandDirection, string> = { up: 'Up', flat: 'Flat', down: 'Down' };
+export const DIRECTION_ARROW: Record<DemandDirection, string> = { up: '↗', flat: '→', down: '↘' };
+
+// Said once wherever direction labels appear (CLAUDE.md: 不替来源说话 -- the band is ours).
+export function flatBandNote(meta: Meta): string {
+  const b = meta.comparisons.demand_direction.flat_band_pct;
+  return `Up / flat / down: flat means the annual change is within ±${b}%. That band is our choice; MBIE defines none.`;
+}
+
+// "62.6" -> "63rd"
+export function ordinal(p: number): string {
+  const n = Math.round(p);
+  const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
+  return `${n}${s}`;
 }

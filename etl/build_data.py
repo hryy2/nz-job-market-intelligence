@@ -36,6 +36,11 @@ DATA CONTRACT -- the frontend must honour these; they are not decoration:
   7. In mode unit_unpublished the occupation's own series is the chart; the
      major-group series may be drawn only as a visually secondary comparison
      line, labelled as the major group.
+  8. Comparison fields in occupations.json (pay_mid_band_midpoint_percentile*,
+     training_max_years_percentile, demand_direction) are positions among
+     published Tahatū occupations, defined in meta.json comparisons. null means
+     the occupation is outside that comparison -- never draw it as 0.
+     demand_direction is up / flat / down only: never ranked, never "No. 1".
 
 Failure policy: every check runs before anything is written; all problems are
 collected and reported together; exit 1 leaves build/data/ untouched. The new
@@ -93,6 +98,35 @@ FAMILIES = {
     "quarterly": ["fact_vacancy_index_quarterly", "fact_occupation_annual_change"],
     "monthly": ["fact_vacancy_index_monthly", "fact_national_annual_change_monthly"],
 }
+
+
+# Demand direction for an occupation's own ANZSCO group in the latest quarter.
+# |annual % change| below this is "flat". Our choice, not MBIE's: MBIE defines no
+# such band. Direction only, never a rank: the largest changes come from groups
+# with few ads (MBIE: "Comparisons using the AVI can be distorted by small
+# numbers of online job advertisements.").
+FLAT_BAND_PCT = 5.0
+
+
+def percentile_ranks(values):
+    """{code: number} -> {code: mid-rank percentile, 0-100, 1 dp}.
+
+    100 * (n below + 0.5 * n equal) / n. Ties share one value, so an occupation
+    tied with many others sits in the middle of the tie, not at its top or bottom.
+    """
+    n = len(values)
+    ordered = sorted(values.values())
+    out, i = {}, 0
+    rank_of = {}
+    while i < n:
+        j = i
+        while j < n and ordered[j] == ordered[i]:
+            j += 1
+        rank_of[ordered[i]] = round(100 * (i + 0.5 * (j - i)) / n, 1)
+        i = j
+    for c, v in values.items():
+        out[c] = rank_of[v]
+    return out
 
 
 # Tahatū training_duration is one of two shapes; anything else stops the build
@@ -503,6 +537,65 @@ def main(root):
             "demand_mode": details[c]["mapping"]["demand"]["mode"],
         })
 
+    # ---------------- comparisons (positions among published occupations) ----------------
+    # null, never 0, for an occupation outside a comparison's population.
+    pay_mid = {o["code"]: (o["pay"]["mid_lower"] + o["pay"]["mid_upper"]) / 2 for o in listing if o["pay"]}
+    pay_pct = percentile_ranks(pay_mid)
+    by_field = defaultdict(dict)
+    for c, v in pay_mid.items():
+        f = field_of.get(c)
+        if f:
+            by_field[f["code"]][c] = v
+    pay_pct_field = {c: p for vals in by_field.values() for c, p in percentile_ranks(vals).items()}
+    field_size = Counter(o["field"]["code"] for o in listing if o["field"])
+    # Upper end, not lower: 493 of 738 lower ends are 0 years (one tied lump); the
+    # upper end spreads over 1-5 years. Browse still sorts by the lower end.
+    train_max = {o["code"]: o["training"]["max_years"] for o in listing
+                 if o["training"]["max_years"] is not None}
+    train_pct = percentile_ranks(train_max)
+    for o in listing:
+        c, f, y = o["code"], o["field"], o["latest_annual_pct_change"]
+        o["pay_mid_band_midpoint"] = pay_mid.get(c)
+        o["pay_mid_band_midpoint_percentile"] = pay_pct.get(c)
+        o["pay_mid_band_midpoint_percentile_in_field"] = pay_pct_field.get(c)
+        o["field_occupations"] = field_size[f["code"]] if f else None
+        o["field_occupations_with_pay"] = len(by_field[f["code"]]) if f else None
+        o["training_max_years_percentile"] = train_pct.get(c)
+        o["demand_direction"] = (None if y is None else
+                                 "flat" if abs(y) < FLAT_BAND_PCT else "up" if y > 0 else "down")
+    comparisons = {
+        "_source": "occupations.json, computed in build_data.py from dim_tahatu_occupation.csv "
+                   "(pay, training_duration) and fact_occupation_annual_change.csv",
+        "percentile_method": "mid-rank: 100 * (occupations below + 0.5 * occupations equal) / "
+                             "occupations compared; ties share one value",
+        "pay_mid_band_midpoint": {
+            "definition": "(pay mid_lower + pay mid_upper) / 2, Tahatū, NZD a year",
+            "compared": len(pay_pct),
+            "excluded": "published occupations with no Tahatū pay: null",
+        },
+        "pay_mid_band_midpoint_percentile_in_field": {
+            "definition": "same, among occupations with pay in the same Tahatū field "
+                          "(field_occupations_with_pay); null with no field or no pay",
+            "compared": len(pay_pct_field),
+        },
+        "training_max_years_percentile": {
+            "definition": "upper end of Tahatū training_duration in years (how long training "
+                          "may take); higher = longer",
+            "compared": len(train_pct),
+            "excluded": "'No specific training' (training.no_specific_training = true): null, not 0 years",
+        },
+        "demand_direction": {
+            "definition": f"own ANZSCO group's annual % change in the latest quarter: up if >= "
+                          f"+{FLAT_BAND_PCT}, down if <= -{FLAT_BAND_PCT}, otherwise flat",
+            "flat_band_pct": FLAT_BAND_PCT,
+            "flat_band_note": "Our choice: MBIE defines no flat band.",
+            "compared": sum(1 for o in listing if o["demand_direction"]),
+            "excluded": "no own figure in the latest quarter (demand_mode other than unit): null",
+            "not_a_rank": "Direction only. Never rank or order by annual change: the largest "
+                          "changes come from groups with few ads.",
+        },
+    }
+
     attribution_todos = [ln.strip() for ln in attribution_internal.splitlines() if ln.strip().startswith("TODO")]
     meta = {
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -529,6 +622,7 @@ def main(root):
                                    "count": sum(1 for o in listing if o["mapping_tier"] == k)}
                           for k, v in TIERS.items()},
         "demand_modes": dict(Counter(o["demand_mode"] for o in listing)),
+        "comparisons": comparisons,
         "pay_disclaimer": PAY_DISCLAIMER,
         "attribution_text": attribution,
         "contract": [
@@ -544,6 +638,9 @@ def main(root):
             "line ends at its last non-null quarter with an end-point marker, blank after it.",
             "in mode unit_unpublished the occupation's own series is the chart; the major-group "
             "series is at most a visually secondary comparison line labelled as the major group.",
+            "comparison percentiles are positions among published Tahatū occupations (see "
+            "comparisons); null means outside the comparison, never 0. demand_direction is "
+            "never ranked or sorted by size of change.",
         ],
         "demand_rules": {
             "min_own_quarters": MIN_OWN_QUARTERS,
@@ -575,6 +672,41 @@ def main(root):
         sys.exit(f"build_data: latest annual change set for {with_yoy} occupations vs {unit_mode} in "
                  f"mode unit; full pay for {full_pay} vs has_pay "
                  f"{sum(1 for o in listing if o['has_pay'])}; nothing written.")
+    # comparisons: populations counted independently of the code that built them
+    n_pay = sum(1 for o in listing if o["has_pay"])
+    n_years = sum(1 for o in listing if o["training"]["max_years"] is not None)
+    n_nst = sum(1 for o in listing if o["training"]["no_specific_training"])
+    pct_keys = ("pay_mid_band_midpoint_percentile", "pay_mid_band_midpoint_percentile_in_field",
+                "training_max_years_percentile")
+    cmp_errors = []
+    for o in listing:
+        for k in pct_keys:
+            v = o[k]
+            if v is not None and not (isinstance(v, (int, float)) and 0 <= v <= 100):
+                cmp_errors.append(f"{o['code']}: {k}={v!r} outside 0-100")
+        if not o["has_pay"] and any(o[k] is not None for k in ("pay_mid_band_midpoint",
+                                                               "pay_mid_band_midpoint_percentile",
+                                                               "pay_mid_band_midpoint_percentile_in_field")):
+            cmp_errors.append(f"{o['code']}: no pay but a pay comparison is set")
+        if o["training"]["max_years"] is None and o["training_max_years_percentile"] is not None:
+            cmp_errors.append(f"{o['code']}: no training years but a training percentile is set")
+        if (o["demand_mode"] == "unit") != (o["demand_direction"] is not None):
+            cmp_errors.append(f"{o['code']}: demand_direction {o['demand_direction']!r} "
+                              f"with demand_mode {o['demand_mode']}")
+        if o["field"] is None and o["pay_mid_band_midpoint_percentile_in_field"] is not None:
+            cmp_errors.append(f"{o['code']}: no field but an in-field percentile is set")
+    n_pay_pct = sum(1 for o in listing if o["pay_mid_band_midpoint_percentile"] is not None)
+    n_years_pct = sum(1 for o in listing if o["training_max_years_percentile"] is not None)
+    n_in_field = sum(1 for o in listing if o["pay_mid_band_midpoint_percentile_in_field"] is not None)
+    if n_pay_pct != n_pay:
+        cmp_errors.append(f"pay percentile set for {n_pay_pct}, has_pay {n_pay}")
+    if n_years_pct != n_years or n_years + n_nst != len(listing):
+        cmp_errors.append(f"training percentile set for {n_years_pct}, with years {n_years}, "
+                          f"no specific training {n_nst}, published {len(listing)}")
+    if n_in_field != sum(1 for o in listing if o["has_pay"] and o["field"]):
+        cmp_errors.append(f"in-field pay percentile set for {n_in_field}")
+    if cmp_errors:
+        sys.exit("build_data: comparison checks failed; nothing written.\n  " + "\n  ".join(cmp_errors[:20]))
     field_counts = Counter(o["field"]["code"] for o in listing if o["field"])
     grouped = sum(1 for c in published if bridge_by.get(c))
     no_field = sum(1 for o in listing if o["field"] is None)
@@ -643,6 +775,10 @@ def main(root):
     print(f"demand modes (min_own_quarters={MIN_OWN_QUARTERS}):",
           {k: meta["demand_modes"].get(k, 0)
            for k in ("unit", "unit_unpublished", "unit_sparse", "major_fallback", "none")})
+    print(f"comparisons: pay {n_pay_pct} (in field {n_in_field}), training years {n_years_pct} "
+          f"(no specific training {n_nst}), demand direction",
+          dict(Counter(o["demand_direction"] for o in listing if o["demand_direction"])),
+          f"flat band ±{FLAT_BAND_PCT}%")
     print(f"wrote {final}: meta.json, occupations.json, {len(details)} occupation/, "
           f"{len(demand_unit)} demand/unit/, demand/major.json")
     for todo in attribution_todos:

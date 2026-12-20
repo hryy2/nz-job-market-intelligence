@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState } from 'react';
 import type { SiteData } from '../App';
 import { searchListing } from '../components/CosmicHero';
 import { formatNZDCompact, formatSignedPct, NO_FIELD, quarterLabel, type DemandMode, type ListingEntry } from '../data/api';
+import { spaLinkClick } from '../spaLink';
 
 type BrowsePageProps = {
   site: SiteData;
@@ -229,12 +230,9 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
                       <td>
                         <a
                           href={`#/occupation/${o.code}`}
-                          className="tt lnk"
+                          className="tt lnk browse-row-link"
                           style={{ borderBottom: 0 }}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            onNavigate(`#/occupation/${o.code}`);
-                          }}
+                          onClick={spaLinkClick(onNavigate, `#/occupation/${o.code}`)}
                         >
                           {o.title_en}
                         </a>

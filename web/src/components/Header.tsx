@@ -1,4 +1,5 @@
 import { quarterLabel, type Meta } from '../data/api';
+import { spaLinkClick } from '../spaLink';
 
 export type RouteView = 'home' | 'browse' | 'profile';
 
@@ -10,10 +11,7 @@ type HeaderProps = {
 };
 
 export function Header({ meta, currentView, activeOccupationCode, onNavigate }: HeaderProps) {
-  const handleNav = (e: React.MouseEvent<HTMLAnchorElement>, hash: string) => {
-    e.preventDefault();
-    onNavigate(hash);
-  };
+  const handleNav = (e: React.MouseEvent<HTMLAnchorElement>, hash: string) => spaLinkClick(onNavigate, hash)(e);
   const profileHash = activeOccupationCode ? `#/occupation/${activeOccupationCode}` : null;
   const asOf = meta.data_as_of.fact_occupation_annual_change?.quarter;
 

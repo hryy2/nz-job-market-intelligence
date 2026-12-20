@@ -1082,6 +1082,28 @@ svg {
   background: var(--fog);
 }
 
+/* Whole row clickable: the title link's ::after covers the row, so the row
+   is still one real <a> (focusable, middle-click / Ctrl-click to a new tab). */
+.browse-table tbody tr:has(.browse-row-link) {
+  position: relative;
+  cursor: pointer;
+}
+
+.browse-row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.browse-row-link:focus-visible {
+  outline: none;
+}
+
+.browse-table tbody tr:has(.browse-row-link:focus-visible) {
+  outline: 2px solid var(--fern);
+  outline-offset: -2px;
+}
+
 .tt {
   font: 500 15px / 1.35 var(--font-sans);
   color: var(--navy);

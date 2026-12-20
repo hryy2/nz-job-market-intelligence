@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { SiteData } from '../App';
 import { CosmicHero } from '../components/CosmicHero';
 import { MajorTrendChart } from '../components/MajorTrendChart';
+import { spaLinkClick } from '../spaLink';
 import { formatSignedPct, loadMajorDemand, quarterLabel, useAsync } from '../data/api';
 
 type HomePageProps = {
@@ -123,9 +124,13 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
                       .slice(0, 5)
                       .map((o) => (
                         <li key={o.code}>
-                          <button type="button" className="dom-occ-btn" onClick={() => onNavigate(`#/occupation/${o.code}`)}>
+                          <a
+                            href={`#/occupation/${o.code}`}
+                            className="dom-occ-btn"
+                            onClick={spaLinkClick(onNavigate, `#/occupation/${o.code}`)}
+                          >
                             {o.title_en}
-                          </button>
+                          </a>
                         </li>
                       ))}
                   </ul>
