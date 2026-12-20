@@ -227,6 +227,11 @@ export function formatSignedPct(value: number | null | undefined): string {
   return `${sign}${Math.abs(value).toFixed(1)}%`;
 }
 
+// An MBIE index level as published (one decimal). It is change since Dec 2010 = 100, never a count.
+export function formatIndex(value: number): string {
+  return value.toFixed(1);
+}
+
 export function formatNZD(value: number): string {
   return new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD', maximumFractionDigits: 0 }).format(value);
 }

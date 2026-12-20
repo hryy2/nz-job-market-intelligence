@@ -750,7 +750,8 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 | | `--pos` `#0D7A5F` / `--neg` `#C2410C`（+ `-tint` / `-bg` / `-rule`） | | **只表示涨 / 跌**（同比方向），不表示大小；对白底 5.3:1 / 5.2:1 |
 | | `--subtle` `#F7F7F5`、`--fog` `#F8FAFC`、`--fog-2` `#F1F5F9`、`--band` `#0B1220` | | 轨道底、悬停、控件悬停、首页唯一的深色条 |
 | 间距 | `--s-1`…`--s-9` | 4 8 12 16 20 28 36 56 84 | 分区之间 84，分区顶线到眉题 28 |
-| 版心 | `--page-max` 1160px、`--page-pad` 32px（≤600px 时 18px）、`--header-h` 60px | | 全站同一左边缘 |
+| 版心 | `--page-max` 1240px、`--page-pad` 32px（≤600px 时 18px）、`--header-h` 60px | | 全站同一左边缘。v4 是 1160；2026-12-21 放宽到 1240 |
+| 深色带 | `--hero` `#020306`、`--on-dark` `#CBD5E1`、`--on-dark-muted` `#94A3B8` | | 首页英雄区底色；深色带（英雄区、数据条、页脚）上的正文 / 次要文字 |
 | 圆角 | `--r-bar` 2、`--r-ctl` 3、`--r-chip` 20、`--r-pill` 999 | | 条形 / 输入框按钮表格 / 筛选 chip / 导航 tab 与首页搜索框 |
 
 ### 组件形状
@@ -767,10 +768,30 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - **小倍数**：每格只有顶部 1px `--rule`，不加卡片边框
 - 无动画。悬停之外不要动效（连 hover 过渡也不加）
 
+### 通栏与页脚（2026-12-21）
+
+- 分区**背景**通栏铺满视口，文字和图表留在 `.page` 版心里。目前通栏的：英雄区、深色数据条、数据覆盖（`.band-fog`）、页脚
+- 页脚是深色 colophon（`--band` 底）：上排品牌 + 两栏说明；下面署名分栏 —— 左栏 TEC 固定措辞**常显不折叠**，
+  其修改说明折叠；右侧其余四个来源各一栏，来源名是 `<summary>` 里的小标题，正文折叠。
+  署名正文只从 `meta.attribution_sections` 原样渲染，每块带 `data-attr`，可在浏览器里逐字比对
+  （2026-12-21 核过：7 块正文、5 个小标题全部一致，`meta.json` 与 `out/attribution_public.json` 相等）
+
+### 首页英雄区（2026-12-21）
+
+`web/src/components/HeroLines.tsx`。背景线是 `demand/major.json` 的 8 个 ANZSCO 大类 `index_value`，2010Q4 到最新一季，全部 63 季：
+- 直线段连季度点，不平滑、不插值、null 断开；线性 y 轴含 0（`fitAxis`）。只降低不透明度，不改形状
+- 组件断言：恰好 8 组、季度轴一致、首季 = 100
+- 高亮规则写明在说明行里：最新一季**最高**（亮绿）和**最低**（天蓝）两条，其余六条压低；8 条都画
+- 说明行常显：是什么（MBIE 指数、八个大类、Dec 2010 = 100、到哪一季、线性轴）、高度是相对 2010 年 12 月的变化而非广告条数
+- 窄屏（≤600px）图离开文字背后，单独一块放在搜索框下
+
 ### 不跟 v4 的地方
 
 - 名字：v4 叫 "NZ Career Data"，我们只叫 `NZ Job Market Intelligence`（硬约束三；TEC 固定措辞里写的是我们的名字）
-- 深色星空英雄区、彩线动画、"Replay lines" 按钮：不做（2026-12-21 已删，且不加动画）。v4 的深色导航变体随之不用
+- 星空、彩线动画、"Replay lines" 按钮：不做，且不加动画。v4 的深色导航变体不用
+- v4 英雄区背景的三条线是手画的：我们的英雄区构图照 v4（通栏深色、小标、衬线大标题、副标、居中搜索），
+  但背景线换成真实数据，见下「首页英雄区」
+- v4 标题里单独斜体的一个词：不做。v4 的亮绿 `#34E8A4` 只用在英雄区数据线上，不用在装饰性标签上
 - v4 的薪资图每行 18 个等距点不对应任何职业，是编的：不做。首页薪资图规则见「下一步」
 - v4 按 ANZSCO 大类给薪资分组：不做。薪资来自 Tahatū，按 Tahatū 领域分组，不经过映射
 - 字号低于 12px 的地方：一律抬到 12px
@@ -789,7 +810,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 | `--ink-5` | `--ink-light` | 改名，并限定非文字 |
 | `--rule` #E2E8F0 | #E2E5E9，新增 `--rule-strong` | v4 |
 | `.eyebrow` 绿色、字距 .04em | `--ink-muted`、字距 .12em | v4；绿色只留给「涨」 |
-| 版心 1320px | 1160px | v4 |
+| 版心 1320px | 1160px → 1240px（2026-12-21） | v4 是 1160；通栏背景之后放宽 |
 | 导航底边 1px `--rule`、方角 tab、serif 品牌字 | 1.5px `--rule-strong`、药丸 tab、mono 品牌字 + 圆点 | v4 |
 | `.btn` 绿底 44px | navy 底 40px、圆角 3px | v4 的按钮是 navy；绿色只留给「涨」 |
 | `--cosmos`、`--fern-bright` | 删除 | 英雄区已删，没有使用处 |
@@ -798,7 +819,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 
 **旧令牌**：`--fern` `--terra` `--ink-3` `--ink-4` `--ink-5` `--font-serif` 等在 `:root` 里留作别名，
 只因为 Browse 和详情页的 tsx 里还有内联引用。下次改这两页时换成新名字并删掉别名。
-详情页 `DemandChart.tsx` / `CareerProfilePage.tsx` 里还有写死的旧色值和 `IBM Plex Mono` 字体名（字体会退回系统等宽），同样下次处理。
+详情页 `DemandChart.tsx` / `CareerProfilePage.tsx` 里还有写死的旧色值，同样下次处理。（`DemandChart.tsx` 的 `IBM Plex Mono` 已于 2026-12-21 换成 `var(--font-mono)`。）
 
 ## 工程原则（来自 PieceTrack 的教训）
 

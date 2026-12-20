@@ -188,7 +188,7 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
               {ticks.map((t) => (
                 <g key={t}>
                   <line x1={0} y1={y(t)} x2={plotW} y2={y(t)} stroke={t === 0 ? '#0B2545' : '#E2E8F0'} strokeWidth={t === 0 ? 1.5 : 1} />
-                  <text x={-10} y={y(t) + 4} textAnchor="end" fontFamily="IBM Plex Mono, monospace" fontSize="12" fill={t === 0 ? '#0B2545' : '#64748B'}>
+                  <text x={-10} y={y(t) + 4} textAnchor="end" style={{ fontFamily: 'var(--font-mono)' }} fontSize="12" fill={t === 0 ? '#0B2545' : '#64748B'}>
                     {t > 0 ? `+${t}%` : `${t}%`}
                   </text>
                 </g>
@@ -196,7 +196,7 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
 
               {vis.map((r, i) =>
                 r.quarter.endsWith('Q1') ? (
-                  <text key={r.quarter} x={x(i)} y={272} textAnchor="middle" fontFamily="IBM Plex Mono, monospace" fontSize="12" fill="#64748B">
+                  <text key={r.quarter} x={x(i)} y={272} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)' }} fontSize="12" fill="#64748B">
                     {r.quarter.slice(0, 4)}
                   </text>
                 ) : null
@@ -227,7 +227,7 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
                     x={x(lastVis) + (!endsEarly ? 9 : lastVis > vis.length * 0.7 ? -10 : 10)}
                     y={y(endRow.primary) + (!endsEarly ? 4 : -12)}
                     textAnchor={!endsEarly || lastVis <= vis.length * 0.7 ? 'start' : 'end'}
-                    fontFamily="IBM Plex Mono, monospace"
+                    style={{ fontFamily: 'var(--font-mono)' }}
                     fontSize="13"
                     fontWeight="600"
                     fill="#0B2545"

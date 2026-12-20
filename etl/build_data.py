@@ -397,8 +397,9 @@ def main(root):
     demand_major = {
         "_source": "fact_vacancy_index_quarterly.csv: scope=National, dim_type=occupation_group; "
                    "index_value, yoy_pct",
-        "_note": "Each series is rebased to 100 at the Dec-2010 quarter independently. "
-                 "Compare within one series over time, or compare yoy_pct; never compare levels.",
+        "_note": "Every series is set to 100 at the Dec-2010 quarter (asserted in etl_jobs_online.py). "
+                 "Levels of different series compare only as change since Dec 2010, never as size "
+                 "or number of ads; yoy_pct compares growth rates.",
         "data_as_of": q_end,
         "groups": {code: {"name": mbie_major_names[code],
                           "anzsco_unit_groups": units_per_major[code],

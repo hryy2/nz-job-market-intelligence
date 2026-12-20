@@ -1,40 +1,49 @@
 import { quarterLabel, type Meta } from '../data/api';
 
-// Attribution is meta.attribution_sections: the same text as
+// Colophon. Attribution is meta.attribution_sections: the same text as
 // out/attribution_public.txt, split into sections by write_attribution() in
 // etl/ingest_tahatu.py (build_data.py checks the sections rebuild the file exactly).
-// Headings become real headings; every body is shown verbatim. The TEC paragraph is
-// fixed wording (CLAUDE.md hard constraint 3). To change it, change the script.
+// Headings become real headings; every body is shown verbatim (data-attr marks each
+// verbatim block so the page text can be checked against the file). The TEC paragraph
+// is fixed wording (CLAUDE.md hard constraint 3): always visible, never folded. The
+// other bodies fold under their source name. To change any wording, change the script.
 export function Footer({ meta }: { meta: Meta }) {
   const q = meta.data_as_of.fact_occupation_annual_change?.quarter;
   const secs = meta.attribution_sections.sections;
   const tec = secs[0];
+  const others = tec?.fixed ? secs.slice(1) : secs;
   return (
     <footer className="site-footer bleed" id="sources">
       <div className="page">
-        <div className="footer-grid">
-          <p className="footer-col">
-            <strong style={{ color: 'var(--ink-2)' }}>Demand data</strong> is MBIE Jobs Online, to{' '}
-            {quarterLabel(q)}. Our note: every MBIE index series is set to 100 at Dec 2010 (we check
-            this on each data run). Levels of different series compare only as change since Dec 2010,
-            never as size: a series at 150 does not have more ads than one at 120. This site shows
-            annual change, the only figure MBIE publishes for detailed occupation groups.
-          </p>
-          <p className="footer-col">
-            <strong style={{ color: 'var(--ink-2)' }}>Occupation and pay data</strong> is from
-            Tahatū (Tertiary Education Commission). Full attribution for every source is below.
-          </p>
-          <p className="footer-col footer-col--meta">
-            <span>MBIE data to {quarterLabel(q)}</span>
-            <br />
-            <span>
+        <div className="colophon__top">
+          <div className="colophon__brand">
+            <span className="colophon__name mono">NZ Job Market Intelligence</span>
+            <span className="colophon__meta mono">
+              MBIE data to {quarterLabel(q)}
+              <br />
               {meta.counts.published} of {meta.counts.records} Tahatū records published
             </span>
-          </p>
+          </div>
+          <div className="colophon__col">
+            <h2 className="colophon__h">Demand data</h2>
+            <p>
+              MBIE Jobs Online, to {quarterLabel(q)}. Our note: every MBIE index series is set to 100 at Dec 2010
+              (we check this on each data run). Levels of different series compare only as change since Dec 2010,
+              never as size: a series at 150 does not have more ads than one at 120. Detailed occupation groups
+              show annual change, the only figure MBIE publishes for them.
+            </p>
+          </div>
+          <div className="colophon__col">
+            <h2 className="colophon__h">Occupation and pay data</h2>
+            <p>
+              From Tahatū (Tertiary Education Commission), with O*NET and Stats NZ content that reaches us through
+              Tahatū; the ANZSCO classification (ABS / Stats NZ). Full attribution for every source is below.
+            </p>
+          </div>
         </div>
 
         <section className="attribution" aria-labelledby="attribution-heading">
-          <h2 id="attribution-heading" className="attribution__h">
+          <h2 id="attribution-heading" className="attribution__h mono">
             Sources and attribution
           </h2>
           <p className="attribution__short">
@@ -42,30 +51,41 @@ export function Footer({ meta }: { meta: Meta }) {
             project, including O*NET and Stats NZ content that reaches us through Tahatū; the ANZSCO
             classification (ABS / Stats NZ); job-ad data from MBIE Jobs Online. Not affiliated with any of them.
           </p>
-          {tec?.fixed && (
-            // Schedule 1 fixed wording, including TEC's disclaimer: always visible, never folded.
-            <section className="attribution__sec attribution__fixed" aria-label={tec.heading}>
-              <h3 className="attribution__sh">{tec.heading}</h3>
-              <p className="attribution__text">{tec.fixed}</p>
-            </section>
-          )}
-          <details className="attribution__full">
-            <summary>Modifications and the other sources</summary>
-            {secs.map((sec) =>
-              sec === tec && tec.fixed ? (
-                <section key={sec.heading} className="attribution__sec">
-                  <h3 className="attribution__sh">{sec.heading}: modifications</h3>
-                  <div className="attribution__text">{tec.rest}</div>
-                </section>
-              ) : (
-                <section key={sec.heading} className="attribution__sec">
-                  <h3 className="attribution__sh">{sec.heading}</h3>
-                  <div className="attribution__text">{sec.body}</div>
-                </section>
-              ),
+
+          <div className="attribution__grid">
+            {tec?.fixed && (
+              // Schedule 1 fixed wording, including TEC's disclaimer: always visible, never folded.
+              <section className="attribution__sec attribution__tec" aria-label={tec.heading}>
+                <h3 className="attribution__sh">{tec.heading}</h3>
+                <p className="attribution__text attribution__fixed" data-attr="0.fixed">
+                  {tec.fixed}
+                </p>
+                <details className="attribution__fold">
+                  <summary>Modifications by this project</summary>
+                  <div className="attribution__text" data-attr="0.rest">
+                    {tec.rest}
+                  </div>
+                </details>
+              </section>
             )}
-            <p className="attribution__text attribution__closing">{meta.attribution_sections.closing}</p>
-          </details>
+            <div className="attribution__others">
+              {others.map((sec) => (
+                <section key={sec.heading} className="attribution__sec">
+                  <details className="attribution__fold">
+                    <summary>
+                      <h3 className="attribution__sh">{sec.heading}</h3>
+                    </summary>
+                    <div className="attribution__text" data-attr={`${secs.indexOf(sec)}.body`}>
+                      {sec.body}
+                    </div>
+                  </details>
+                </section>
+              ))}
+            </div>
+          </div>
+          <p className="attribution__closing" data-attr="closing">
+            {meta.attribution_sections.closing}
+          </p>
         </section>
       </div>
     </footer>

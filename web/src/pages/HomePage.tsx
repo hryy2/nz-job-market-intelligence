@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { SiteData } from '../App';
 import { CoveragePanel } from '../components/CoveragePanel';
+import { HeroLines, HERO_COLOUR, heroSeries } from '../components/HeroLines';
 import { HomeSearch } from '../components/HomeSearch';
 import { MajorTrendChart } from '../components/MajorTrendChart';
 import { AXIS_MAX, fiveNumbers, PayByField, payValue } from '../components/PayByField';
@@ -8,6 +9,7 @@ import { PayDisclaimer } from '../components/PayDisclaimer';
 import { spaLinkClick } from '../spaLink';
 import {
   flatBandNote,
+  formatIndex,
   formatNZDCompact,
   formatNZDk1,
   formatSignedPct,
@@ -27,6 +29,7 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
   const major = useAsync(loadMajorDemand, []);
   const asOf = meta.data_as_of.fact_vacancy_index_quarterly?.quarter;
   const flatBand = meta.comparisons.demand_direction.flat_band_pct;
+  const hero = useMemo(() => (major.status === 'ok' ? heroSeries(major.data) : null), [major]);
 
   // Latest-quarter annual % change per major group, ranked by that change rate
   // (never by index level: CLAUDE.md hard constraint 1).
@@ -75,18 +78,46 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
 
   return (
     <main>
-      <section className="home-top" aria-labelledby="home-heading">
-        <div className="page">
-          <div className="eyebrow">NZ Job Market Intelligence · MBIE data to {quarterLabel(asOf)}</div>
-          <h1 id="home-heading" className="display home-top__title">
+      <section className="hero bleed" aria-labelledby="home-heading">
+        {major.status === 'ok' && <HeroLines major={major.data} />}
+        <div className="hero__inner">
+          <div className="hero__eyebrow mono">NZ Job Market Intelligence · MBIE data to {quarterLabel(asOf)}</div>
+          <h1 id="home-heading" className="hero__title">
             {meta.counts.published} careers in Aotearoa, one at a time.
           </h1>
-          <p className="lede home-top__sub">
+          <p className="hero__sub">
             What the work is, what it pays, how to get in, and whether job advertising for it is rising or
             falling. Built on New Zealand government data.
           </p>
           <HomeSearch listing={listing} onNavigate={onNavigate} />
         </div>
+        {major.status === 'ok' && hero && (
+          <p className="hero__caption page mono">
+            <span>
+              Lines: MBIE online job-ad index for the eight ANZSCO major groups, national, every quarter from
+              Dec 2010 (= 100) to {quarterLabel(asOf)}, linear axis from 0. Height is change since Dec 2010, not the
+              number of ads.
+            </span>
+            <span className="hero__key">
+              {hero.filter((s) => s.rank === 'high').map((s) => (
+                <span key={s.code}>
+                  <i style={{ background: HERO_COLOUR.high }} />
+                  Highest in {quarterLabel(asOf)}: {s.name} {s.latest === null ? '' : formatIndex(s.latest)}
+                </span>
+              ))}
+              {hero.filter((s) => s.rank === 'low').map((s) => (
+                <span key={s.code}>
+                  <i style={{ background: HERO_COLOUR.low }} />
+                  Lowest: {s.name} {s.latest === null ? '' : formatIndex(s.latest)}
+                </span>
+              ))}
+              <span>
+                <i style={{ background: HERO_COLOUR.other }} />
+                The other six
+              </span>
+            </span>
+          </p>
+        )}
       </section>
 
       <div className="meta-band">
@@ -258,21 +289,25 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
             ))}
           </div>
         </section>
+      </div>
 
-        {/* 05 COVERAGE */}
-        <section className="sec sec--last" id="coverage" aria-labelledby="coverage-heading">
-          <div className="eyebrow">05 · Data coverage</div>
-          <h2 id="coverage-heading" className="h1 sec__title">
-            What demand data each occupation has
-          </h2>
-          <div className="bar-split">
-            <p className="lede">
-              MBIE publishes job-ad series for ANZSCO groups, not for Tahatū's occupations, and not for every group
-              in every quarter.
-            </p>
-            <CoveragePanel meta={meta} />
-          </div>
-        </section>
+      <div className="band-fog bleed">
+        <div className="page">
+          {/* 05 COVERAGE */}
+          <section className="sec sec--last" id="coverage" aria-labelledby="coverage-heading">
+            <div className="eyebrow">05 · Data coverage</div>
+            <h2 id="coverage-heading" className="h1 sec__title">
+              What demand data each occupation has
+            </h2>
+            <div className="bar-split">
+              <p className="lede">
+                MBIE publishes job-ad series for ANZSCO groups, not for Tahatū's occupations, and not for every group
+                in every quarter.
+              </p>
+              <CoveragePanel meta={meta} />
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   );
