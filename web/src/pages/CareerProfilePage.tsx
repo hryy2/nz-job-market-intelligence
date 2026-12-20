@@ -1,10 +1,17 @@
 import { ExternalLink } from 'lucide-react';
 import type { SiteData } from '../App';
 import { DemandChart } from '../components/DemandChart';
+import { DistBand } from '../components/DistBand';
+import { MappingSummary } from '../components/MappingPanel';
 import { PayRangeChart } from '../components/PayRangeChart';
+import { spaLinkClick } from '../spaLink';
 import {
+  DIRECTION_ARROW,
+  DIRECTION_TEXT,
+  flatBandNote,
   formatNZDCompact,
   formatSignedPct,
+  ordinal,
   loadMajorDemand,
   loadOccupation,
   loadUnitDemand,
@@ -43,9 +50,9 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
       <main className="page" style={{ padding: '64px 0' }}>
         <p className="lede">
           No published occupation has the code <span className="mono">{occupationCode ?? '—'}</span>.{' '}
-          <button type="button" className="lnk" onClick={() => onNavigate('#/browse')}>
+          <a href="#/browse" className="lnk" onClick={spaLinkClick(onNavigate, '#/browse')}>
             Browse all {site.meta.counts.published}
-          </button>
+          </a>
         </p>
       </main>
     );
@@ -81,9 +88,11 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
   if ((demand.mode === 'unit' || demand.mode === 'unit_unpublished') && unit) {
     const last = unit.series[unit.series.length - 1];
     if (last.annual_pct_change !== null) {
-      demandText = formatSignedPct(last.annual_pct_change);
+      // own figure: direction label, always with its number
+      const dir = listingEntry?.demand_direction;
+      demandText = `${dir ? DIRECTION_TEXT[dir] + ' ' : ''}${formatSignedPct(last.annual_pct_change)}`;
       demandSub = `vs a year earlier · ANZSCO ${unit.anzsco_code} · ${quarterLabel(last.quarter)}`;
-      tone = last.annual_pct_change >= 0 ? 'up' : 'down';
+      tone = dir === 'flat' ? 'neutral' : last.annual_pct_change >= 0 ? 'up' : 'down';
     } else {
       demandText = '—';
       demandSub = `MBIE published no figure for ANZSCO ${unit.anzsco_code} in ${quarterLabel(last.quarter)}; last figure ${quarterLabel(unit.last_quarter)}`;
@@ -96,14 +105,94 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
     tone = last.yoy_pct === null ? 'neutral' : last.yoy_pct >= 0 ? 'up' : 'down';
   }
 
+  const L = site.listing;
+  const cmp = site.meta.comparisons;
+  const qLatest = quarterLabel(site.meta.data_as_of.fact_occupation_annual_change?.quarter);
+  const payValues = L.map((o) => o.pay_mid_band_midpoint).filter((v): v is number => v !== null);
+  const trainValues = L.map((o) => o.training.max_years).filter((v): v is number => v !== null);
+  const yoyValues = L.map((o) => o.latest_annual_pct_change).filter((v): v is number => v !== null);
+  const flat = cmp.demand_direction.flat_band_pct;
+  const le = listingEntry;
+  const dir = le?.demand_direction ?? null;
+
+  const payBand = le && le.pay_mid_band_midpoint !== null && le.pay_mid_band_midpoint_percentile !== null ? (
+    <>
+      <DistBand
+        values={payValues}
+        value={le.pay_mid_band_midpoint}
+        binWidth={10000}
+        colour="#15614B"
+        label={`Middle-band midpoint ${formatNZDCompact(le.pay_mid_band_midpoint)}, ${ordinal(le.pay_mid_band_midpoint_percentile)} percentile of ${cmp.pay_mid_band_midpoint.compared} occupations with Tahatū pay`}
+      />
+      <p className="vit-band-note">
+        Midpoint of the middle band, {formatNZDCompact(le.pay_mid_band_midpoint)}:{' '}
+        <b>{ordinal(le.pay_mid_band_midpoint_percentile)} percentile</b> of {cmp.pay_mid_band_midpoint.compared} occupations with pay
+        {le.pay_mid_band_midpoint_percentile_in_field !== null && le.field && (
+          <>; {ordinal(le.pay_mid_band_midpoint_percentile_in_field)} of {le.field_occupations_with_pay} in {le.field.name}</>
+        )}
+        .
+      </p>
+    </>
+  ) : (
+    <p className="vit-band-note vit-band-note--none">
+      No band: Tahatū publishes no pay for this job, so it is not placed among the {cmp.pay_mid_band_midpoint.compared} that have pay.
+    </p>
+  );
+
+  const trainBand = le && le.training.max_years !== null && le.training_max_years_percentile !== null ? (
+    <>
+      <DistBand
+        values={trainValues}
+        value={le.training.max_years}
+        binWidth={1}
+        origin={0.5}
+        colour="#0B2545"
+        label={`Training may take up to ${le.training.max_years} years, ${ordinal(le.training_max_years_percentile)} percentile of ${cmp.training_max_years_percentile.compared} occupations with a duration`}
+      />
+      <p className="vit-band-note">
+        How long it may take (upper end, {le.training.max_years} year{le.training.max_years === 1 ? '' : 's'}):{' '}
+        <b>{ordinal(le.training_max_years_percentile)} percentile</b> of {cmp.training_max_years_percentile.compared} occupations with a duration.
+      </p>
+    </>
+  ) : (
+    <p className="vit-band-note vit-band-note--none">
+      No band: Tahatū gives {le?.training.no_specific_training ? '“No specific training”' : 'no duration'}, not a number of years,
+      so it is not placed among the {cmp.training_max_years_percentile.compared} with a duration.
+    </p>
+  );
+
+  const demandBand = le && dir && le.latest_annual_pct_change !== null ? (
+    <>
+      <DistBand
+        values={yoyValues}
+        value={le.latest_annual_pct_change}
+        binWidth={5}
+        colour={dir === 'up' ? '#15614B' : dir === 'down' ? '#B93815' : '#0B2545'}
+        zone={[-flat, flat]}
+        label={`Annual change ${formatSignedPct(le.latest_annual_pct_change)} among ${cmp.demand_direction.compared} occupations with their own MBIE figure; shaded: the flat band`}
+      />
+      <p className="vit-band-note">
+        Among {cmp.demand_direction.compared} occupations with their own MBIE figure for {qLatest}. {flatBandNote(site.meta)}
+      </p>
+    </>
+  ) : (
+    <p className="vit-band-note vit-band-note--none">
+      {demand.mode === 'unit_unpublished'
+        ? `No band: MBIE published no figure for this group in ${qLatest}; the band compares only occupations whose own group has one.`
+        : demand.mode === 'none'
+          ? 'No band: no MBIE series matches this occupation.'
+          : "No band: the figure above is the whole major group, not this occupation's own group."}
+    </p>
+  );
+
   return (
     <main style={{ paddingBottom: '72px' }}>
       <section className="b-header bleed">
         <div className="page">
           <div className="mono" style={{ fontSize: '13px', color: 'var(--ink-4)', marginBottom: '20px' }}>
-            <button type="button" className="lnk" onClick={() => onNavigate('#/browse')}>
+            <a href="#/browse" className="lnk" onClick={spaLinkClick(onNavigate, '#/browse')}>
               ← Browse all
-            </button>
+            </a>
             <span style={{ marginInline: '8px' }}>/</span>
             <span>{occ.code}</span>
           </div>
@@ -111,11 +200,6 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
           <div className="eyebrow" style={{ color: 'var(--ink-4)' }}>
             {fieldLabel}
           </div>
-          {relatedFields.length > 0 && (
-            <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--ink-4)' }}>
-              Related fields in Tahatū: {relatedFields.map((f) => f.name).join(', ')}
-            </p>
-          )}
           <h1 className="h1" style={{ marginTop: '12px' }}>
             {occ.title_en}
           </h1>
@@ -137,6 +221,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
               <div style={{ fontSize: '13px', color: 'var(--ink-4)', marginTop: '2px' }}>
                 {pay ? 'a year · mid-lower to mid-upper (Tahatū)' : 'Tahatū has no pay figures for this job'}
               </div>
+              <div className="vit-band">{payBand}</div>
             </div>
 
             <div className="b-vit">
@@ -145,6 +230,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
                 {entry.training_duration ?? 'Not stated'}
               </div>
               <div style={{ fontSize: '13px', color: 'var(--ink-4)', marginTop: '2px' }}>training duration (Tahatū)</div>
+              <div className="vit-band">{trainBand}</div>
             </div>
 
             <div className={`b-vit ${tone === 'up' ? 'b-vit--up' : tone === 'down' ? 'b-vit--down' : ''}`}>
@@ -158,17 +244,20 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
                   marginTop: '4px',
                 }}
               >
-                {tone === 'up' ? '↗ ' : tone === 'down' ? '↘ ' : ''}
+                {dir ? `${DIRECTION_ARROW[dir]} ` : tone === 'up' ? '↗ ' : tone === 'down' ? '↘ ' : ''}
                 {demandText}
               </div>
               <div style={{ fontSize: '13px', color: 'var(--ink-4)', marginTop: '2px' }}>{demandSub}</div>
+              <div className="vit-band">{demandBand}</div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="b-sec bleed">
-        <div className="page">
+      <div className="page profile-body">
+        <div className="profile-main">
+      <section className="b-sec">
+        <div>
           <h2 className="h2">
             <span className="b-step">1</span>What you would earn
           </h2>
@@ -176,8 +265,8 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         </div>
       </section>
 
-      <section className="b-sec bleed">
-        <div className="page">
+      <section className="b-sec">
+        <div>
           <h2 className="h2">
             <span className="b-step">2</span>Whether job advertising is rising or falling
           </h2>
@@ -185,8 +274,8 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         </div>
       </section>
 
-      <section className="b-sec bleed">
-        <div className="page">
+      <section className="b-sec">
+        <div>
           <h2 className="h2">
             <span className="b-step">3</span>What the work is
           </h2>
@@ -241,8 +330,8 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         </div>
       </section>
 
-      <section className="b-sec bleed" style={{ borderBottom: 0 }}>
-        <div className="page">
+      <section className="b-sec" style={{ borderBottom: 0 }}>
+        <div>
           <h2 className="h2">
             <span className="b-step">4</span>How to get in
           </h2>
@@ -309,6 +398,69 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
           </p>
         </div>
       </section>
+        </div>
+
+        <aside className="profile-aside" aria-labelledby="glance-heading">
+          <h2 id="glance-heading" className="aside-h">At a glance</h2>
+
+          <div className="aside-block">
+            <div className="aside-k">Getting in</div>
+            {entry.summary ? <p className="aside-v">{entry.summary}</p> : <p className="aside-v aside-na">Tahatū gives no entry summary.</p>}
+            {entry.training_duration && (
+              <p className="aside-v">
+                <span className="aside-sub">Training</span> {entry.training_duration}
+              </p>
+            )}
+            {entry.you_need.length > 0 && (
+              <>
+                <div className="aside-sub" style={{ marginTop: '8px' }}>You need</div>
+                <ul className="plain-list aside-list">
+                  {entry.you_need.slice(0, 4).map((x, i) => (
+                    <li key={i}>{x}</li>
+                  ))}
+                </ul>
+                {entry.you_need.length > 4 && (
+                  <p className="aside-more">+{entry.you_need.length - 4} more under How to get in</p>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="aside-block">
+            <div className="aside-k">Registration</div>
+            {entry.registration ? (
+              <p className="aside-v">
+                {entry.registration.authority}{' '}
+                {entry.registration.url && (
+                  <a href={entry.registration.url} target="_blank" rel="noopener noreferrer" className="lnk">
+                    Official site <ExternalLink size={12} style={{ display: 'inline' }} />
+                  </a>
+                )}
+              </p>
+            ) : (
+              <p className="aside-v aside-na">Tahatū lists no registration body.</p>
+            )}
+          </div>
+
+          <div className="aside-block">
+            <div className="aside-k">Field in Tahatū</div>
+            <p className="aside-v">{fieldLabel}</p>
+            <div className="aside-sub" style={{ marginTop: '6px' }}>Related fields</div>
+            <p className="aside-v">
+              {relatedFields.length > 0 ? relatedFields.map((f) => f.name).join(', ') : <span className="aside-na">none</span>}
+            </p>
+          </div>
+
+          <div className="aside-block">
+            <div className="aside-k">Where the demand data comes from</div>
+            <MappingSummary occupation={occ} />
+            <p className="aside-more">
+              MBIE data to {quarterLabel(site.meta.data_as_of.fact_occupation_annual_change?.quarter)} · Tahatū record updated{' '}
+              {occ.last_updated.slice(0, 10)}
+            </p>
+          </div>
+        </aside>
+      </div>
     </main>
   );
 }

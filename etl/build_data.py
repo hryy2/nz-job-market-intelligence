@@ -215,6 +215,18 @@ def main(root):
     if "TODO" in attribution:
         errors.append("attribution_public.txt contains a TODO: internal notes belong in "
                       "ATTRIBUTION.txt. Fix write_attribution() in ingest_tahatu.py and re-run it.")
+    # Same text as sections (headings for the site). Also written by write_attribution();
+    # it must rebuild attribution_public.txt exactly, so no wording can drift.
+    attribution_sections = None
+    try:
+        with open(os.path.join(out, "attribution_public.json"), encoding="utf-8") as f:
+            attribution_sections = json.load(f)
+        from ingest_tahatu import public_text_of
+        if public_text_of(attribution_sections) != attribution:
+            errors.append("attribution_public.json does not rebuild attribution_public.txt: "
+                          "re-run write_attribution() in ingest_tahatu.py.")
+    except FileNotFoundError:
+        errors.append("out/attribution_public.json missing: re-run write_attribution() in ingest_tahatu.py.")
 
     # ---------------- record layer: crosswalk (854) ----------------
     codes = [r["occupation_code"] for r in cw]
@@ -625,6 +637,7 @@ def main(root):
         "comparisons": comparisons,
         "pay_disclaimer": PAY_DISCLAIMER,
         "attribution_text": attribution,
+        "attribution_sections": attribution_sections,
         "contract": [
             "demand is never rendered without mapping (tier_label shown; reason available verbatim).",
             "mapping.demand.banner, when not null, is shown at chart-title level above the chart, "

@@ -24,6 +24,9 @@ export type Meta = {
   demand_modes: Record<DemandMode, number>;
   pay_disclaimer: PayDisclaimer;
   attribution_text: string;
+  // Same text as attribution_text, in sections (written by write_attribution(); build_data.py
+  // checks it rebuilds attribution_text exactly). Headings and bodies are shown verbatim.
+  attribution_sections: { sections: { heading: string; body: string }[]; closing: string };
   comparisons: Comparisons;
   contract: string[];
   demand_rules: { min_own_quarters: number; modes: Record<DemandMode, string> };

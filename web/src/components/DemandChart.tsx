@@ -7,6 +7,7 @@ import {
   type OccupationDetail,
   type UnitDemand,
 } from '../data/api';
+import { fitAxis } from './axis';
 import { MappingPanel } from './MappingPanel';
 
 // Renders occupation.mapping.demand under the DATA CONTRACT in etl/build_data.py:
@@ -104,13 +105,8 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const bottomY = 250;
   const useCompare = showCompare && ownSeries;
   const vals = vis.flatMap((r) => [r.primary, useCompare ? r.compare : null]).filter((v): v is number => v !== null);
-  const rawMin = Math.min(0, ...vals);
-  const rawMax = Math.max(0, ...vals);
-  const step = niceStep((rawMax - rawMin) / 5);
-  const yMin = Math.floor(rawMin / step) * step;
-  const yMax = Math.ceil(rawMax / step) * step || step;
-  const ticks: number[] = [];
-  for (let t = yMin; t <= yMax + 1e-9; t += step) ticks.push(Math.round(t));
+  // fitted to the visible data, always with the 0 line, never cutting a point off
+  const { min: yMin, max: yMax, ticks } = fitAxis(vals);
   const x = (i: number) => (vis.length <= 1 ? plotW / 2 : (i / (vis.length - 1)) * plotW);
   const y = (v: number) => bottomY - ((v - yMin) / Math.max(1e-9, yMax - yMin)) * (bottomY - topY);
 
@@ -295,11 +291,4 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
       </div>
     </div>
   );
-}
-
-function niceStep(raw: number): number {
-  if (raw <= 0) return 10;
-  const p = Math.pow(10, Math.floor(Math.log10(raw)));
-  for (const m of [1, 2, 5, 10]) if (m * p >= raw) return m * p;
-  return 10 * p;
 }

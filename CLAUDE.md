@@ -412,6 +412,14 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
      - Browse 每行整行可点：职业名是真 `<a>`，用 `::after` 铺满整行。首页领域卡片里的职业名从 `<button>` 改成 `<a>`。
        共用 `web/src/spaLink.ts`：只接管普通左键，Ctrl/⌘/Shift/中键交给浏览器
      - `occupations.json` 加了比较字段，定义写在 `meta.json` 的 `comparisons` 和契约第 8 条（见下文「比较字段」）
+   - **第二段（2026-12-20 做完，待确认）**：详情页三张卡加分布带（无数据的卡写明为什么没有）、首页小倍数图
+     （4×2，共用 y 轴）、首页薪资分布（对数轴，每个点都画）与数据覆盖面板、详情页两栏（右栏速览）、Browse 提高密度
+     （图例折叠、领域单行、行高压低）、署名改成小标题并折叠、y 轴收紧（`web/src/components/axis.ts`：含 0，不裁点）。
+     需求方向标签旁边始终带数字，带宽说明写在标签出现的页面上。选中按同比排序时，MBIE 的警告显示在排序控件旁边。
+     配色、字体、英雄区和线条动画没动
+   - 署名的结构化版本：`write_attribution()` 另写 `out/attribution_public.json`（入库，和 txt 同类），按段给出 heading / body，
+     并断言它能逐字拼回 txt。`build_data.py` 再核一遍，然后写进 `meta.json` 的 `attribution_sections`。页脚用它显示小标题，
+     **不在前端按 `==` 解析**
    约束不变：排名和进度条只能用变化率，不能按指数水平排名，「大数字」不能是职位数量
 
 ### 比较字段（2026-12-20 定，`build_data.py`）

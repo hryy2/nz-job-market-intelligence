@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import type { SiteData } from '../App';
 import { CosmicHero } from '../components/CosmicHero';
+import { CoveragePanel } from '../components/CoveragePanel';
 import { MajorTrendChart } from '../components/MajorTrendChart';
+import { PayByField } from '../components/PayByField';
 import { spaLinkClick } from '../spaLink';
 import { formatSignedPct, loadMajorDemand, quarterLabel, useAsync } from '../data/api';
 
@@ -101,7 +103,26 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
         </div>
       </section>
 
-      <section className="bleed home-section" style={{ paddingBottom: '72px' }} aria-labelledby="fields-heading">
+      <section className="bleed home-section" aria-labelledby="pay-heading">
+        <div className="section-split">
+          <div>
+            <div className="eyebrow">Tahatū pay · {site.listing.length} occupations</div>
+            <h2 id="pay-heading" className="h2" style={{ marginTop: '10px' }}>
+              Where each field's pay sits
+            </h2>
+            <p className="lede" style={{ marginTop: '14px' }}>
+              One dot per occupation, placed at the midpoint between Tahatū's mid-lower and mid-upper
+              pay points (our calculation from Tahatū's figures).
+            </p>
+            <p className="caption" style={{ marginTop: '12px' }}>
+              Tahatū's figures are estimates; see the pay note on any profile.
+            </p>
+          </div>
+          <PayByField listing={site.listing} />
+        </div>
+      </section>
+
+      <section className="bleed home-section" aria-labelledby="fields-heading">
         <div className="page">
           <div className="eyebrow">{fields.length} Tahatū fields</div>
           <h2 id="fields-heading" className="h2" style={{ marginTop: '10px' }}>
@@ -143,6 +164,22 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
               </article>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="bleed home-section" style={{ paddingBottom: '72px' }} aria-labelledby="coverage-heading">
+        <div className="section-split">
+          <div>
+            <div className="eyebrow">Data coverage</div>
+            <h2 id="coverage-heading" className="h2" style={{ marginTop: '10px' }}>
+              What demand data each occupation has
+            </h2>
+            <p className="lede" style={{ marginTop: '14px' }}>
+              MBIE publishes job-ad series for ANZSCO groups, not for Tahatū's occupations, and not
+              for every group in every quarter.
+            </p>
+          </div>
+          <CoveragePanel meta={site.meta} />
         </div>
       </section>
     </main>

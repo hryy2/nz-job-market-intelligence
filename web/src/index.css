@@ -962,6 +962,10 @@ svg {
     flex-direction: column;
     gap: 4px;
   }
+  /* in a column, a 124px flex-basis became 124px of height */
+  .fk {
+    flex-basis: auto;
+  }
 }
 
 .callout-terra {
@@ -1058,7 +1062,7 @@ svg {
 }
 
 .browse-table th {
-  padding: 12px 14px;
+  padding: 8px 12px;
   border-bottom: 1.5px solid var(--navy);
   font: 500 12.5px / 1.3 var(--font-mono);
   text-transform: uppercase;
@@ -1068,7 +1072,7 @@ svg {
 }
 
 .browse-table td {
-  padding: 15px 14px;
+  padding: 7px 12px;
   border-bottom: 1px solid var(--rule-soft);
   vertical-align: middle;
   font-size: 14px;
@@ -1415,4 +1419,373 @@ svg {
   font-style: normal;
   font-size: 12.5px;
   color: var(--ink-4);
+}
+
+/* =========================================================
+   PROFILE: distribution bands on the three cards
+   ========================================================= */
+.vit-band {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule-soft);
+}
+.dist-band {
+  width: 100%;
+  height: 26px;
+  display: block;
+}
+.vit-band-note {
+  margin: 6px 0 0;
+  font: 400 12.5px / 1.45 var(--font-sans);
+  color: var(--ink-4);
+}
+.vit-band-note b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.vit-band-note--none {
+  margin-top: 0;
+  color: var(--ink-4);
+}
+
+/* =========================================================
+   PROFILE: two columns (text column + at-a-glance aside)
+   ========================================================= */
+.profile-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 56px;
+  align-items: start;
+}
+.profile-main {
+  min-width: 0;
+}
+.profile-aside {
+  position: sticky;
+  top: 20px;
+  margin-top: 44px;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--fog);
+  font-size: 14px;
+}
+.aside-h {
+  margin: 0 0 4px;
+  font: 600 18px / 1.3 var(--font-serif);
+  color: var(--navy);
+}
+.aside-block {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.aside-block:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.aside-k {
+  font: 500 12px / 1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-4);
+  margin-bottom: 4px;
+}
+.aside-sub {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.aside-v {
+  margin: 2px 0 0;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.aside-na {
+  color: var(--ink-4);
+}
+.aside-list {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.aside-more {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-4);
+}
+.mapping--aside {
+  margin-top: 4px;
+  background: var(--paper);
+  font-size: 14px;
+}
+@media (max-width: 1024px) {
+  .profile-body {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .profile-aside {
+    position: static;
+    margin: 0 0 44px;
+  }
+}
+
+/* =========================================================
+   HOME: small multiples (8 major groups, shared y axis)
+   ========================================================= */
+.sm-grid {
+  margin-top: 16px;
+  padding-left: 40px; /* y labels of the first column sit in this gutter */
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 14px;
+}
+.sm-cell {
+  margin: 0;
+  min-width: 0;
+}
+.sm-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 4px;
+}
+.sm-name {
+  min-height: 2.6em;
+  font: 500 13px / 1.3 var(--font-sans);
+  color: var(--ink-2);
+}
+.sm-val {
+  font: 600 13px / 1.3 var(--font-mono);
+  white-space: nowrap;
+}
+.sm-plot {
+  position: relative;
+}
+.sm-grid .sm-cell:not(:nth-child(4n + 1)) .sm-yaxis {
+  display: none;
+}
+.sm-yaxis {
+  position: absolute;
+  left: -40px;
+  top: 0;
+  bottom: 0;
+  width: 36px;
+}
+.sm-yaxis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  font: 400 12px / 1 var(--font-mono);
+  color: var(--ink-4);
+}
+.sm-xaxis {
+  position: relative;
+  height: 16px;
+  margin-top: 4px;
+}
+.sm-xaxis span {
+  position: absolute;
+  transform: translateX(-50%);
+  font: 400 12px / 1 var(--font-mono);
+  color: var(--ink-4);
+}
+@media (max-width: 720px) {
+  .sm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sm-grid .sm-cell .sm-yaxis {
+    display: none;
+  }
+  .sm-grid .sm-cell:nth-child(2n + 1) .sm-yaxis {
+    display: block;
+  }
+}
+
+/* ---- home: data coverage panel ---- */
+.coverage {
+  border-top: 1.5px solid var(--navy);
+  padding-top: 16px;
+}
+.coverage__bar {
+  display: flex;
+  height: 18px;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+}
+.coverage__bar span {
+  display: block;
+  flex-basis: 0;
+}
+.coverage__list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.coverage__list li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.coverage__key {
+  flex: 0 0 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  align-self: center;
+}
+.coverage__n {
+  flex: 0 0 44px;
+  text-align: right;
+  font: 600 15px / 1.3 var(--font-mono);
+  color: var(--navy);
+}
+.coverage__t {
+  flex: 1 1 auto;
+}
+
+/* =========================================================
+   BROWSE: denser header, one-row field filter, folded legend
+   ========================================================= */
+.browse-head {
+  padding: 20px 0 14px;
+}
+.browse-controls {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+.browse-q {
+  flex: 0 1 380px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1.5px solid var(--navy);
+  border-radius: 4px;
+  background: #fff;
+}
+.browse-sort-label {
+  margin-left: 8px;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.browse-sort {
+  flex: 0 1 auto;
+  max-width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1.5px solid var(--navy);
+  border-radius: 4px;
+  background: #fff;
+}
+.browse-sort-caveat {
+  flex: 1 1 100%;
+  margin: 2px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--terra);
+  background: var(--terra-bg);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 72ch;
+}
+.chip-row {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+.chip-row .chip {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+.browse-legend {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.browse-legend summary {
+  cursor: pointer;
+  line-height: 1.5;
+}
+.browse-legend summary .lnk {
+  margin-left: 6px;
+  color: var(--navy);
+}
+.browse-legend p {
+  margin: 8px 0 4px;
+  line-height: 1.6;
+}
+.browse-table td:first-child {
+  min-width: 260px;
+  max-width: 340px;
+}
+.browse-table .ts {
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.browse-table td:nth-child(2) .ts {
+  white-space: normal;
+}
+.dir {
+  white-space: nowrap;
+}
+.dir--up {
+  color: var(--fern);
+}
+.dir--down {
+  color: var(--terra);
+}
+.dir--flat {
+  color: var(--ink-2);
+}
+
+/* ---- footer attribution: short line + full sections ---- */
+.attribution__short {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-3);
+  max-width: 72ch;
+}
+.attribution__full {
+  margin-top: 10px;
+}
+.attribution__full summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--navy);
+}
+.attribution__sec {
+  margin-top: 16px;
+}
+.attribution__sh {
+  margin: 0 0 4px;
+  font: 600 13.5px / 1.4 var(--font-sans);
+  color: var(--ink-2);
+}
+.attribution__closing {
+  margin: 16px 0 0;
+}
+
+.browse-table th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+.browse-table td:nth-child(5),
+.browse-table td:nth-child(6) {
+  font-size: 13px;
+  color: var(--ink-3);
 }

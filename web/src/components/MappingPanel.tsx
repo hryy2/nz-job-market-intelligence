@@ -115,3 +115,28 @@ export function MappingPanel({ occupation }: { occupation: OccupationDetail }) {
     </div>
   );
 }
+
+// Read-only version for the profile's side column: the same facts (tier label, method,
+// index agreement, reason verbatim), without the correction form.
+export function MappingSummary({ occupation }: { occupation: OccupationDetail }) {
+  const m = occupation.mapping;
+  const target = m.anzsco_code
+    ? `ANZSCO ${m.anzsco_code} ${m.anzsco_title ?? ''}`
+    : m.absent_code
+      ? `ANZSCO ${m.absent_code} (not published by MBIE)`
+      : 'No ANZSCO group';
+  return (
+    <div className={`mapping mapping--t${m.tier} mapping--aside`}>
+      <span className="mapping__tier">{m.tier_label}</span>
+      <p className="aside-v" style={{ marginTop: '6px' }}>{target}</p>
+      <p className="aside-more">
+        {METHOD_TEXT[m.method]}; ABS title index{' '}
+        {m.index_agrees ? 'gives the same group' : 'does not independently give this group'}.
+      </p>
+      <details className="mapping__why">
+        <summary>Reason, as recorded</summary>
+        <p className="mapping__reason" style={{ margin: '8px 0 0' }}>{m.reason}</p>
+      </details>
+    </div>
+  );
+}

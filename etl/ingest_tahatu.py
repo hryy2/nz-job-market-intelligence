@@ -264,9 +264,24 @@ def write_attribution(out_dir, modifier=PROJECT_NAME):
     else:
         print(f'WARNING: no batch files in {batches_dir}; README.md not written', file=sys.stderr)
 
+    # Same public text, structured, so the site can show headings without parsing
+    # the '== ... ==' markers. Must rebuild attribution_public.txt exactly.
+    public_doc = {'sections': [{'heading': h, 'body': body[k]} for h, k in SECTIONS],
+                  'closing': NOT_AFFILIATED}
+    assert public_text_of(public_doc) == public
+
     for name, text in (('attribution_public.txt', public), ('ATTRIBUTION.txt', internal)):
         with open(os.path.join(out_dir, name), 'w', encoding='utf-8', newline='\n') as f:
             f.write(text)
+    with open(os.path.join(out_dir, 'attribution_public.json'), 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(public_doc, f, ensure_ascii=False, indent=1)
+        f.write('\n')
+
+
+def public_text_of(doc):
+    """attribution_public.json -> the exact text of attribution_public.txt."""
+    return ('\n\n'.join(f"== {s['heading']} ==\n{s['body']}" for s in doc['sections'])
+            + '\n\n' + doc['closing'] + '\n')
 
 
 def load_dotenv(path='.env'):

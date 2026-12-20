@@ -1,8 +1,18 @@
 import { Fragment, useMemo, useState } from 'react';
 import type { SiteData } from '../App';
 import { searchListing } from '../components/CosmicHero';
-import { formatNZDCompact, formatSignedPct, NO_FIELD, quarterLabel, type DemandMode, type ListingEntry } from '../data/api';
 import { spaLinkClick } from '../spaLink';
+import {
+  DIRECTION_ARROW,
+  DIRECTION_TEXT,
+  flatBandNote,
+  formatNZDCompact,
+  formatSignedPct,
+  NO_FIELD,
+  quarterLabel,
+  type DemandMode,
+  type ListingEntry,
+} from '../data/api';
 
 type BrowsePageProps = {
   site: SiteData;
@@ -12,10 +22,17 @@ type BrowsePageProps = {
 
 export const DEMAND_MODE_SHORT: Record<DemandMode, string> = {
   unit: 'Own ANZSCO group',
-  unit_unpublished: 'Own group, stops before latest quarter',
+  unit_unpublished: 'Own group, no latest figure',
   unit_sparse: 'Major group only',
   major_fallback: 'Major group only',
   none: 'No MBIE data',
+};
+
+// Short column labels; the full tier label is the cell's title and is listed in the legend.
+const TIER_SHORT: Record<1 | 2 | 3, string> = {
+  1: 'Verified',
+  2: 'Model, index agrees',
+  3: 'Model only',
 };
 
 const PAGE = 100;
@@ -54,7 +71,7 @@ function sortSpecs(quarter: string): Record<SortId, SortSpec> {
       noValue: 'No pay published by Tahatū',
     },
     training: {
-      label: "Training: lower end of Tahatū's range, shortest first",
+      label: "Quickest way in: lower end of Tahatū's training range, shortest first",
       key: (o) => o.training.min_years, tiebreak: (o) => o.training.max_years ?? 0,
       noValue: "'No specific training' in Tahatū: no duration given, so not ranked with the years",
     },
@@ -109,45 +126,61 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
 
   return (
     <main style={{ paddingBottom: '84px' }}>
-      <section className="b-header bleed">
+      <section className="b-header bleed browse-head">
         <div className="page">
           <div className="eyebrow">
             Directory · {meta.counts.published} occupations · MBIE data to {quarterLabel(asOf)}
           </div>
-          <h1 className="h1" style={{ marginTop: '10px', fontSize: 'clamp(34px, 4.5vw, 44px)' }}>
+          <h1 className="h1" style={{ marginTop: '6px', fontSize: 'clamp(30px, 4vw, 38px)' }}>
             Every career, side by side
           </h1>
-          <p className="lede" style={{ marginTop: '10px' }}>
+          <p className="lede" style={{ marginTop: '6px' }}>
             Every published Tahatū occupation, with its pay range and training time from Tahatū and
             the latest annual change in MBIE job advertising for its own ANZSCO group.
           </p>
 
-          <div style={{ marginTop: '22px' }}>
+          <div className="browse-controls">
             <label htmlFor="browse-q" className="sr-only">
               Filter by title or alternative name
             </label>
             <input
               id="browse-q"
               type="search"
+              className="browse-q"
               placeholder="Filter by title, te reo Māori, alternative title or code…"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setShown(PAGE);
               }}
-              style={{
-                width: '100%',
-                maxWidth: '420px',
-                height: '44px',
-                padding: '0 14px',
-                border: '1.5px solid var(--navy)',
-                borderRadius: '4px',
-                background: '#fff',
-              }}
             />
+            <label htmlFor="browse-sort" className="browse-sort-label">
+              Order
+            </label>
+            <select
+              id="browse-sort"
+              className="browse-sort"
+              value={sortId}
+              onChange={(e) => {
+                setSortId(e.target.value as SortId);
+                setShown(PAGE);
+              }}
+            >
+              {(Object.keys(specs) as SortId[]).map((id) => (
+                <option key={id} value={id}>
+                  {id === 'title' ? titleLabel : specs[id].label}
+                </option>
+              ))}
+            </select>
+            {sortId === 'yoy' && (
+              <p className="browse-sort-caveat" role="note">
+                MBIE on its index: “{MBIE_AVI_CAVEAT.text}” (
+                <a href={MBIE_AVI_CAVEAT.source} className="lnk">MBIE Jobs Online</a>, checked {MBIE_AVI_CAVEAT.checked})
+              </p>
+            )}
           </div>
 
-          <div style={{ marginTop: '16px' }} role="group" aria-label="Filter by field">
+          <div className="chip-row" role="group" aria-label="Filter by field">
             {fieldChips.map((chip) => (
               <button
                 key={chip}
@@ -162,41 +195,28 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
               </button>
             ))}
           </div>
-
-          <div style={{ marginTop: '16px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-            <label htmlFor="browse-sort" style={{ fontSize: '14px', color: 'var(--ink-3)' }}>
-              Order
-            </label>
-            <select
-              id="browse-sort"
-              value={sortId}
-              onChange={(e) => {
-                setSortId(e.target.value as SortId);
-                setShown(PAGE);
-              }}
-              style={{ height: '40px', padding: '0 10px', border: '1.5px solid var(--navy)', borderRadius: '4px', background: '#fff', maxWidth: '100%' }}
-            >
-              {(Object.keys(specs) as SortId[]).map((id) => (
-                <option key={id} value={id}>
-                  {id === 'title' ? titleLabel : specs[id].label}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
       </section>
 
-      <section className="bleed" style={{ paddingTop: '28px' }}>
+      <section className="bleed" style={{ paddingTop: '12px' }}>
         <div className="page">
-          <p style={{ margin: '0 0 12px', fontSize: '13.5px', color: 'var(--ink-3)' }} className="prose-limit">
-            <strong>—</strong> in <em>Job ads</em>: MBIE published no figure for the occupation's own ANZSCO
-            group in {quarterLabel(asOf)}, or it has no own group. It is not zero growth, and no major-group
-            figure stands in for it. MBIE on its index: “{MBIE_AVI_CAVEAT.text}” (
-            <a href={MBIE_AVI_CAVEAT.source} className="lnk">MBIE Jobs Online</a>, checked {MBIE_AVI_CAVEAT.checked})
-            <br />
-            <strong>—</strong> in <em>Pay</em>: Tahatū publishes no pay for this job.
-            Pay is Tahatū's yearly range, lowest to highest point.
-          </p>
+          <details className="browse-legend">
+            <summary>
+              <strong>—</strong> means no figure, not zero. {flatBandNote(meta)} <span className="lnk">What each column means</span>
+            </summary>
+            <p className="prose-limit">
+              <strong>—</strong> in <em>Job ads</em>: MBIE published no figure for the occupation's own ANZSCO
+              group in {quarterLabel(asOf)}, or it has no own group. It is not zero growth, and no major-group
+              figure stands in for it. MBIE on its index: “{MBIE_AVI_CAVEAT.text}” (
+              <a href={MBIE_AVI_CAVEAT.source} className="lnk">MBIE Jobs Online</a>, checked {MBIE_AVI_CAVEAT.checked})
+              <br />
+              <strong>—</strong> in <em>Pay</em>: Tahatū publishes no pay for this job.
+              Pay is Tahatū's yearly range, lowest to highest point; the smaller line is its middle band.
+              <br />
+              <em>Training</em> is Tahatū's own wording. <em>ANZSCO mapping</em>: how this site matched the
+              occupation to an ANZSCO group ({Object.values(meta.mapping_tiers).map((t) => t.label).join('; ')}).
+            </p>
+          </details>
           <div className="browse-table-wrap">
             <table className="browse-table">
               <thead>
@@ -255,14 +275,17 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
                       </td>
                       <td>{o.training.text}</td>
                       <td>
-                        {o.latest_annual_pct_change === null ? (
+                        {o.latest_annual_pct_change === null || o.demand_direction === null ? (
                           <span className="na">—</span>
                         ) : (
-                          formatSignedPct(o.latest_annual_pct_change)
+                          <span className={`dir dir--${o.demand_direction}`}>
+                            {DIRECTION_ARROW[o.demand_direction]} {DIRECTION_TEXT[o.demand_direction]}{' '}
+                            <span className="num">{formatSignedPct(o.latest_annual_pct_change)}</span>
+                          </span>
                         )}
                       </td>
                       <td>{o.demand_mode === 'none' ? <span className="na">{DEMAND_MODE_SHORT.none}</span> : DEMAND_MODE_SHORT[o.demand_mode]}</td>
-                      <td>{meta.mapping_tiers[String(o.mapping_tier)]?.label}</td>
+                      <td title={meta.mapping_tiers[String(o.mapping_tier)]?.label}>{TIER_SHORT[o.mapping_tier]}</td>
                     </tr>
                     </Fragment>
                   ))
