@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { formatIndex, quarterLabel, type MajorDemand } from '../data/api';
 import { fitAxis } from './axis';
 
@@ -9,6 +10,9 @@ import { fitAxis } from './axis';
 // leave one shared point. Levels compare only as change since Dec 2010, never as size
 // (CLAUDE.md hard constraint 1); the caption under the hero says so.
 // Two lines are brighter by a stated rule: the highest and the lowest in the latest quarter.
+// Entry animation (once, never repeated): a clip rectangle widens from left to right, so it
+// only controls how far along the time axis the lines are shown; the paths never change.
+// prefers-reduced-motion: no animation, lines shown whole (index.css).
 
 const VB_W = 1000;
 const VB_H = 1000;
@@ -61,6 +65,7 @@ export function HeroLines({ major }: { major: MajorDemand }) {
   // highlighted lines drawn last, on top
   const order = [...ranked].sort((a, b) => (a.rank ? 1 : 0) - (b.rank ? 1 : 0));
   const last = quarters.length - 1;
+  const clipId = `hero-clip-${useId().replace(/:/g, '')}`;
   const label = ranked
     .map((s) => `${s.name} ${s.latest === null ? 'no figure' : formatIndex(s.latest)}`)
     .join('; ');
@@ -74,6 +79,11 @@ export function HeroLines({ major }: { major: MajorDemand }) {
         role="img"
         aria-label={`MBIE job-ad index, eight ANZSCO major groups, Dec 2010 = 100, ${quarterLabel(quarters[last])}: ${label}.`}
       >
+        <defs>
+          <clipPath id={clipId}>
+            <rect className="hero__reveal" x={-20} y={-100} width={VB_W + 40} height={VB_H + 200} />
+          </clipPath>
+        </defs>
         <line
           x1={0}
           x2={VB_W}
@@ -83,6 +93,7 @@ export function HeroLines({ major }: { major: MajorDemand }) {
           strokeDasharray="3 5"
           vectorEffect="non-scaling-stroke"
         />
+        <g clipPath={`url(#${clipId})`}>
         {order.map((s) => (
           <path
             key={s.code}
@@ -94,6 +105,7 @@ export function HeroLines({ major }: { major: MajorDemand }) {
             vectorEffect="non-scaling-stroke"
           />
         ))}
+        </g>
       </svg>
       <span className="hero__base mono" style={{ top: `${(y(100) / VB_H) * 100}%` }}>
         100 = Dec 2010

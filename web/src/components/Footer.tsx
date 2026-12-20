@@ -43,19 +43,21 @@ export function Footer({ meta }: { meta: Meta }) {
         </div>
 
         <section className="attribution" aria-labelledby="attribution-heading">
-          <h2 id="attribution-heading" className="attribution__h mono">
-            Sources and attribution
-          </h2>
-          <p className="attribution__short">
-            Occupation and pay data from Tahatū (Tertiary Education Commission, CC BY 4.0), modified by this
-            project, including O*NET and Stats NZ content that reaches us through Tahatū; the ANZSCO
-            classification (ABS / Stats NZ); job-ad data from MBIE Jobs Online. Not affiliated with any of them.
-          </p>
-
-          <div className="attribution__grid">
+          {/* row 2: summary (left) beside the TEC fixed wording (right), which is never folded */}
+          <div className="attribution__lead">
+            <div>
+              <h2 id="attribution-heading" className="attribution__h mono">
+                Sources and attribution
+              </h2>
+              <p className="attribution__short">
+                Occupation and pay data from Tahatū (Tertiary Education Commission, CC BY 4.0), modified by this
+                project, including O*NET and Stats NZ content that reaches us through Tahatū; the ANZSCO
+                classification (ABS / Stats NZ); job-ad data from MBIE Jobs Online. Not affiliated with any of them.
+              </p>
+            </div>
             {tec?.fixed && (
               // Schedule 1 fixed wording, including TEC's disclaimer: always visible, never folded.
-              <section className="attribution__sec attribution__tec" aria-label={tec.heading}>
+              <section className="attribution__tec" aria-label={tec.heading}>
                 <h3 className="attribution__sh">{tec.heading}</h3>
                 <p className="attribution__text attribution__fixed" data-attr="0.fixed">
                   {tec.fixed}
@@ -68,21 +70,25 @@ export function Footer({ meta }: { meta: Meta }) {
                 </details>
               </section>
             )}
-            <div className="attribution__others">
-              {others.map((sec) => (
-                <section key={sec.heading} className="attribution__sec">
-                  <details className="attribution__fold">
-                    <summary>
-                      <h3 className="attribution__sh">{sec.heading}</h3>
-                    </summary>
-                    <div className="attribution__text" data-attr={`${secs.indexOf(sec)}.body`}>
-                      {sec.body}
-                    </div>
-                  </details>
-                </section>
-              ))}
-            </div>
           </div>
+
+          {/* row 3: the other sources, equal columns, folded under their names */}
+          <div className="attribution__others">
+            {others.map((sec) => (
+              <section key={sec.heading} className="attribution__sec">
+                <details className="attribution__fold">
+                  <summary>
+                    <h3 className="attribution__sh">{sec.heading}</h3>
+                  </summary>
+                  <div className="attribution__text" data-attr={`${secs.indexOf(sec)}.body`}>
+                    {sec.body}
+                  </div>
+                </details>
+              </section>
+            ))}
+          </div>
+
+          {/* row 4 */}
           <p className="attribution__closing" data-attr="closing">
             {meta.attribution_sections.closing}
           </p>

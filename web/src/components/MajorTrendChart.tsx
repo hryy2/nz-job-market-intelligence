@@ -1,7 +1,7 @@
 import { formatSignedPct, quarterLabel, type MajorDemand } from '../data/api';
 import { fitAxis } from './axis';
 
-const WINDOW = 16; // last four years of quarters
+export const WINDOW = 16; // last four years of quarters
 
 // flatBand: |change| below it is drawn as flat (our band, meta.comparisons.demand_direction).
 type Props = { major: MajorDemand; asOfQuarter: string | undefined; flatBand: number };

@@ -3,9 +3,10 @@ import type { SiteData } from '../App';
 import { CoveragePanel } from '../components/CoveragePanel';
 import { HeroLines, HERO_COLOUR, heroSeries } from '../components/HeroLines';
 import { HomeSearch } from '../components/HomeSearch';
-import { MajorTrendChart } from '../components/MajorTrendChart';
+import { MajorTrendChart, WINDOW as TREND_WINDOW } from '../components/MajorTrendChart';
 import { AXIS_MAX, fiveNumbers, PayByField, payValue } from '../components/PayByField';
 import { PayDisclaimer } from '../components/PayDisclaimer';
+import { SecInfo } from '../components/SecInfo';
 import { spaLinkClick } from '../spaLink';
 import {
   flatBandNote,
@@ -29,6 +30,11 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
   const major = useAsync(loadMajorDemand, []);
   const asOf = meta.data_as_of.fact_vacancy_index_quarterly?.quarter;
   const flatBand = meta.comparisons.demand_direction.flat_band_pct;
+  const trendStart = useMemo(() => {
+    if (major.status !== 'ok') return undefined;
+    const s = Object.values(major.data.groups)[0].series;
+    return s[Math.max(0, s.length - TREND_WINDOW)].quarter;
+  }, [major]);
   const hero = useMemo(() => (major.status === 'ok' ? heroSeries(major.data) : null), [major]);
 
   // Latest-quarter annual % change per major group, ranked by that change rate
@@ -144,7 +150,7 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           <h2 id="pay-heading" className="h1 sec__title">
             What New Zealand careers pay
           </h2>
-          <div className="pay-intro">
+          <div className="sec-intro">
             <div>
               <p className="lede sec__lead" style={{ marginBottom: 0 }}>
                 One bar per Tahatū field. Each occupation counts once, at the midpoint of Tahatū's middle pay band
@@ -168,7 +174,14 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
                 Hover, tap or tab to a row for its exact five numbers.
               </p>
             </div>
-            <PayDisclaimer d={meta.pay_disclaimer} compact />
+            <SecInfo
+              rows={[
+                { label: 'Source', value: 'Tahatū occupation pay, four points per occupation, NZD a year' },
+                { label: 'Shown', value: `${payStats.n} occupations; per occupation, the midpoint of the middle band (our calculation)` },
+              ]}
+            >
+              <PayDisclaimer d={meta.pay_disclaimer} compact />
+            </SecInfo>
           </div>
           <div style={{ marginTop: '28px' }}>
             <PayByField listing={listing} />
@@ -181,21 +194,28 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           <h2 id="change-heading" className="h1 sec__title">
             Which kinds of work are advertised more than a year ago
           </h2>
-          <p className="lede sec__lead">
-            Change in online job advertising for the eight ANZSCO major groups, {quarterLabel(asOf)} against the
-            same quarter a year earlier.
-          </p>
+          <div className="sec-intro">
+            <p className="lede">
+              Change in online job advertising for the eight ANZSCO major groups, {quarterLabel(asOf)} against the
+              same quarter a year earlier.
+            </p>
+            <SecInfo
+              rows={[
+                { label: 'Source', value: 'MBIE Jobs Online, national, ANZSCO major groups' },
+                { label: 'Data', value: `${quarterLabel(asOf)} vs the same quarter a year earlier` },
+              ]}
+            >
+              <p>
+                <strong>—</strong> means MBIE published no figure: it is not zero.
+              </p>
+              <p>{flatBandNote(meta)} The shaded band around zero marks it; bars inside it are grey.</p>
+            </SecInfo>
+          </div>
           <div className="bar-split">
             <div className="bar-note">
               <p>
                 <strong>Reading the bars.</strong> Each bar is a <strong>change rate</strong>, not job volume or
                 market share. Right of the zero line: more ads than a year earlier; left: fewer.
-              </p>
-              <p>
-                {flatBandNote(meta)} The shaded band around zero marks it; bars inside it are grey.
-              </p>
-              <p>
-                <strong>—</strong> means MBIE published no figure: it is not zero.
               </p>
               <div className="legend-inline mono">
                 <span><i style={{ background: 'var(--pos)' }} />Up</span>
@@ -243,11 +263,21 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           <h2 id="trends-heading" className="h1 sec__title">
             Eight groups, one shared scale
           </h2>
-          <p className="lede sec__lead">
-            Every cell shows the same measure, annual % change, quarter by quarter, and all cells share{' '}
-            <strong>one y axis</strong>. So the slopes compare directly as growth rates. They are not job volume
-            or market share. A gap in a line is a quarter MBIE did not publish, never zero.
-          </p>
+          <div className="sec-intro">
+            <p className="lede">
+              Every cell shows the same measure, annual % change, quarter by quarter, and all cells share{' '}
+              <strong>one y axis</strong>. So the slopes compare directly as growth rates. They are not job volume
+              or market share.
+            </p>
+            <SecInfo
+              rows={[
+                { label: 'Source', value: 'MBIE Jobs Online, national, ANZSCO major groups' },
+                { label: 'Data', value: `${quarterLabel(trendStart)} to ${quarterLabel(asOf)}, ${TREND_WINDOW} quarters` },
+              ]}
+            >
+              <p>A gap in a line is a quarter MBIE did not publish, never zero.</p>
+            </SecInfo>
+          </div>
           {major.status === 'ok' && <MajorTrendChart major={major.data} asOfQuarter={asOf} flatBand={flatBand} />}
         </section>
 
@@ -257,10 +287,20 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           <h2 id="fields-heading" className="h1 sec__title">
             Browse by field
           </h2>
-          <p className="lede sec__lead">
-            Careers grouped by Tahatū field, each under its one main field
-            {ungrouped > 0 ? `; ${ungrouped} have no field in Tahatū and are listed under Browse all` : ''}.
-          </p>
+          <div className="sec-intro">
+            <p className="lede">
+              Careers grouped by Tahatū field, each under its one main field
+              {ungrouped > 0 ? `; ${ungrouped} have no field in Tahatū and are listed under Browse all` : ''}.
+            </p>
+            <SecInfo
+              rows={[
+                { label: 'Source', value: 'Tahatū occupation groups (the main group of each occupation)' },
+                { label: 'Data', value: `${meta.counts.published} published careers, ${fields.length} fields` },
+              ]}
+            >
+              <p>Fields are for browsing only. They are not ANZSCO groups and are never used to join MBIE demand data.</p>
+            </SecInfo>
+          </div>
           <div className="dom-grid">
             {fields.map((f) => (
               <article key={f.code} className="dom">
@@ -299,13 +339,24 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
             <h2 id="coverage-heading" className="h1 sec__title">
               What demand data each occupation has
             </h2>
-            <div className="bar-split">
+            <div className="sec-intro">
               <p className="lede">
                 MBIE publishes job-ad series for ANZSCO groups, not for Tahatū's occupations, and not for every group
                 in every quarter.
               </p>
-              <CoveragePanel meta={meta} />
+              <SecInfo
+                rows={[
+                  { label: 'Source', value: "MBIE Jobs Online detailed occupations; this site's Tahatū to ANZSCO mapping" },
+                  { label: 'Data', value: `MBIE to ${quarterLabel(meta.data_as_of.fact_occupation_annual_change?.quarter)}` },
+                ]}
+              >
+                <p>
+                  MBIE's published material does not say why a group has no figure in a quarter. No figure is not zero
+                  demand.
+                </p>
+              </SecInfo>
             </div>
+            <CoveragePanel meta={meta} />
           </section>
         </div>
       </div>
