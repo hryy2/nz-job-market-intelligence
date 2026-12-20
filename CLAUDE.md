@@ -48,6 +48,7 @@ anzsco_v12_occupations.csv   # ANZSCO v1.2 全部 1,032 个 6 位职业（第三
 anzsco_v12_unit_groups.csv   # 358 个单元组 + in_mbie_menu
 anzsco_v12_index.csv         # ABS 标题索引 3,208 条（P/A/S/N），由 ABS 原始 xls 派生；xls 本身不入库
 CROSSWALK_FIX_SPEC.md        # crosswalk 修正规格（§2–§5 已执行）
+design/reference-v4.html     # GPT 生成的视觉参考稿（假数据，不是代码来源），见 design/README.md 与「设计系统」
 data/                        # 原始 MBIE 下载放这里，不入库（.gitignore），见下
 etl/
   etl_jobs_online.py               # MBIE → 7 张长表，已完成且验证过
@@ -711,6 +712,81 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - 任何绝对职位数量功能 —— 除非接 Stats NZ 就业人数
 
 ---
+
+## 设计系统（2026-12-21 定）
+
+来源：`design/reference-v4.html`（GPT 生成的视觉参考稿，硬编码假数据，不是代码来源，见 `design/README.md`）。
+从它**只搬排版、字阶、间距、颜色、组件形状**；内容和数据规则一律用本文档的。令牌在 `web/src/index.css` 的 `:root`，
+三个页面都按这一节走。改令牌就改 `:root` 并回来改这一节。
+
+### 令牌
+
+| 类 | 令牌 | 值 | 用法 |
+|---|---|---|---|
+| 字体 | `--font-display` | Instrument Serif（**只有 400 一个字重**） | 页面标题、分区标题。不许设 600（会被合成粗体） |
+| | `--font-sans` | Inter 400/500/600/700 | 正文、导航、控件 |
+| | `--font-mono` | JetBrains Mono 400/500/600 | 眉题、数字、表头、轴标签、品牌字 |
+| 字阶 | `--fs-display` | clamp(38px, 5vw, 56px) / 1.06 | `.display`：页面主标题 |
+| | `--fs-h1` | clamp(30px, 3.8vw, 42px) / 1.12 | `.h1`：分区标题 |
+| | `--fs-h2` / `--fs-h3` | 30px / 21px | `.h2` / `.h3` |
+| | `--fs-lead` | 15.5px / 1.65，`--ink-muted` | `.lede`，分区导语最宽 680px |
+| | `--fs-body` / `--fs-small` / `--fs-caption` | 15 / 13.5 / 13px | |
+| | `--fs-label` | 12px | 眉题、表头、轴标签。**全站下限**：v4 用 11px，我们不跟（原有规定：不小于 12px） |
+| 颜色 | `--ink` `#0F172A`、`--navy` `#0B2545`、`--ink-2` `#334155`、`--ink-muted` `#526071` | | 文字由深到浅 |
+| | `--ink-light` `#94A3B8` | | 对白底只有 2.6:1，**只用于非文字**（轨道、次要线） |
+| | `--rule` `#E2E5E9`、`--rule-soft` `#F1F5F9`、`--rule-strong` `#111827` | | 分隔线；分区顶线用 strong 1.5px |
+| | `--pos` `#0D7A5F` / `--neg` `#C2410C`（+ `-tint` / `-bg` / `-rule`） | | **只表示涨 / 跌**（同比方向），不表示大小；对白底 5.3:1 / 5.2:1 |
+| | `--subtle` `#F7F7F5`、`--fog` `#F8FAFC`、`--fog-2` `#F1F5F9`、`--band` `#0B1220` | | 轨道底、悬停、控件悬停、首页唯一的深色条 |
+| 间距 | `--s-1`…`--s-9` | 4 8 12 16 20 28 36 56 84 | 分区之间 84，分区顶线到眉题 28 |
+| 版心 | `--page-max` 1160px、`--page-pad` 32px（≤600px 时 18px）、`--header-h` 60px | | 全站同一左边缘 |
+| 圆角 | `--r-bar` 2、`--r-ctl` 3、`--r-chip` 20、`--r-pill` 999 | | 条形 / 输入框按钮表格 / 筛选 chip / 导航 tab 与首页搜索框 |
+
+### 组件形状
+
+- **分区**（`.sec`）：顶部 1.5px `--rule-strong` 线 → 眉题（mono 12px 大写、字距 .12em，可带编号 `01 · …`）→
+  display 字体标题 → 导语。不用灰底卡片包图表
+- **导航**（`.bar`）：白底 96% + 模糊，底边 1.5px `--rule-strong`；品牌字 mono 13px 大写 + 8px `--pos` 圆点；
+  tab 是药丸形，当前页 navy 底白字
+- **按钮**（`.btn`）：navy 实底 / `--secondary` 白底 navy 边，圆角 3px；`.btn--mono` 是小号 mono 切换按钮
+- **链接**（`.lnk`）：navy 字 + 1px `--rule` 下划线，悬停变 `--pos`
+- **表格**（`.tbl`，Browse 的 `.browse-table` 与详情页 `.g-table` 共用表头）：表头 mono 12px 大写 600、底边 1.5px navy；
+  行底边 `--rule-soft`，悬停 `--fog`；`.tbl` 单元格 14px 12px 内边距（Browse 先保留自己压低的行高，下次改 Browse 时再定）
+- **条形**：轨道 `--subtle`，零线 1px `--rule-strong`，涨 `--pos`、跌 `--neg`、平（±5% 内）`--ink-muted`，数值 mono 600 右对齐
+- **小倍数**：每格只有顶部 1px `--rule`，不加卡片边框
+- 无动画。悬停之外不要动效（连 hover 过渡也不加）
+
+### 不跟 v4 的地方
+
+- 名字：v4 叫 "NZ Career Data"，我们只叫 `NZ Job Market Intelligence`（硬约束三；TEC 固定措辞里写的是我们的名字）
+- 深色星空英雄区、彩线动画、"Replay lines" 按钮：不做（2026-12-21 已删，且不加动画）。v4 的深色导航变体随之不用
+- v4 的薪资图每行 18 个等距点不对应任何职业，是编的：不做。首页薪资图规则见「下一步」
+- v4 按 ANZSCO 大类给薪资分组：不做。薪资来自 Tahatū，按 Tahatū 领域分组，不经过映射
+- 字号低于 12px 的地方：一律抬到 12px
+
+### 换了什么、为什么（2026-12-21，对比此前的令牌）
+
+| 此前 | 现在 | 为什么 |
+|---|---|---|
+| Newsreader 500/600（标题） | Instrument Serif 400 | v4 的标题字体。它只有 400，所以 `.h1/.h2/.h3` 和详情页两处 serif 标题从 600 改成 400 |
+| IBM Plex Sans | Inter | v4 正文字体 |
+| IBM Plex Mono | JetBrains Mono | v4 的数字 / 标签字体 |
+| `--fern` #15614B | `--pos` #0D7A5F | v4 的涨色，对比度仍过 4.5:1；改名是因为它只表示「涨」 |
+| `--terra` #B93815 | `--neg` #C2410C | 同上，表示「跌」 |
+| `--ink` #0B192C | #0F172A | v4 |
+| `--ink-3` #475569、`--ink-4` #64748B | 合并为 `--ink-muted` #526071 | v4 只有一级次要文字色；#64748B 对白底 4.8:1，#526071 更稳 |
+| `--ink-5` | `--ink-light` | 改名，并限定非文字 |
+| `--rule` #E2E8F0 | #E2E5E9，新增 `--rule-strong` | v4 |
+| `.eyebrow` 绿色、字距 .04em | `--ink-muted`、字距 .12em | v4；绿色只留给「涨」 |
+| 版心 1320px | 1160px | v4 |
+| 导航底边 1px `--rule`、方角 tab、serif 品牌字 | 1.5px `--rule-strong`、药丸 tab、mono 品牌字 + 圆点 | v4 |
+| `.btn` 绿底 44px | navy 底 40px、圆角 3px | v4 的按钮是 navy；绿色只留给「涨」 |
+| `--cosmos`、`--fern-bright` | 删除 | 英雄区已删，没有使用处 |
+
+保留不变：`--navy`、`--fog`、`--fog-2`、`--rule-soft`、`--paper`、12px 字号下限。
+
+**旧令牌**：`--fern` `--terra` `--ink-3` `--ink-4` `--ink-5` `--font-serif` 等在 `:root` 里留作别名，
+只因为 Browse 和详情页的 tsx 里还有内联引用。下次改这两页时换成新名字并删掉别名。
+详情页 `DemandChart.tsx` / `CareerProfilePage.tsx` 里还有写死的旧色值和 `IBM Plex Mono` 字体名（字体会退回系统等宽），同样下次处理。
 
 ## 工程原则（来自 PieceTrack 的教训）
 

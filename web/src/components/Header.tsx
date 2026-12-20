@@ -19,6 +19,7 @@ export function Header({ meta, currentView, activeOccupationCode, onNavigate }: 
     <header className="bar">
       <div className="bar__inner">
         <a href="#/" className="bar__brand" onClick={(e) => handleNav(e, '#/')}>
+          <span className="bar__dot" aria-hidden="true" />
           NZ Job Market Intelligence
         </a>
 

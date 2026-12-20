@@ -1,26 +1,83 @@
+/* =========================================================
+   DESIGN TOKENS
+   Read out of design/reference-v4.html (a GPT visual reference with fake data,
+   see design/README.md). Usage rules: CLAUDE.md, section 「设计系统」.
+   ========================================================= */
 :root {
-  --cosmos: #020306;
+  /* surfaces */
   --paper: #FFFFFF;
-  --fog: #F8FAFC;
-  --fog-2: #F1F5F9;
-  --ink: #0B192C;
+  --subtle: #F7F7F5; /* bar and range tracks */
+  --fog: #F8FAFC; /* row hover, quiet panels */
+  --fog-2: #F1F5F9; /* hover on controls */
+  --band: #0B1220; /* the one dark strip (home meta band) */
+
+  /* text: --ink-light is 2.6:1 on white, so never for text */
+  --ink: #0F172A;
   --navy: #0B2545;
   --ink-2: #334155;
-  --ink-3: #475569;
-  --ink-4: #64748B;
-  --ink-5: #94A3B8;
-  --rule: #E2E8F0;
-  --rule-soft: #F1F5F9;
-  --fern: #15614B;
-  --fern-bright: #34E8A4;
-  --fern-tint: #ECF7F3;
-  --terra: #B93815;
-  --terra-bg: #FFF7F5;
-  --terra-rule: #F3D2C8;
+  --ink-muted: #526071;
+  --ink-light: #94A3B8;
 
-  --font-serif: 'Newsreader', Georgia, serif;
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* rules */
+  --rule: #E2E5E9;
+  --rule-soft: #F1F5F9;
+  --rule-strong: #111827; /* section top rule, 1.5px */
+
+  /* data: up / down. Never encodes size (CLAUDE.md hard constraint 1). */
+  --pos: #0D7A5F;
+  --pos-tint: #E7F3EF;
+  --pos-rule: #B5DED2;
+  --neg: #C2410C;
+  --neg-bg: #FFF7F5;
+  --neg-rule: #F3D2C8;
+
+  /* type */
+  --font-display: 'Instrument Serif', Georgia, serif; /* one weight: 400 */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --fs-display: clamp(38px, 5vw, 56px); /* page title */
+  --fs-h1: clamp(30px, 3.8vw, 42px); /* section title */
+  --fs-h2: 30px; /* sub-section title */
+  --fs-h3: 21px;
+  --fs-lead: 15.5px; /* lh 1.65 */
+  --fs-body: 15px;
+  --fs-small: 13.5px;
+  --fs-caption: 13px;
+  --fs-label: 12px; /* floor: nothing smaller anywhere (v4 uses 11px; we do not) */
+
+  /* space */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 28px;
+  --s-7: 36px;
+  --s-8: 56px;
+  --s-9: 84px; /* between home sections */
+
+  --page-max: 1160px;
+  --page-pad: 32px;
+  --header-h: 60px;
+
+  /* shape */
+  --r-bar: 2px;
+  --r-ctl: 3px; /* inputs, buttons, tables, panels */
+  --r-chip: 20px;
+  --r-pill: 999px; /* nav tabs, home search */
+
+  /* Old names, kept as aliases only because Browse and the profile page still use them
+     inline. Remove when those pages are redone (CLAUDE.md 设计系统, 「旧令牌」). */
+  --fern: var(--pos);
+  --fern-tint: var(--pos-tint);
+  --terra: var(--neg);
+  --terra-bg: var(--neg-bg);
+  --terra-rule: var(--neg-rule);
+  --ink-3: var(--ink-muted);
+  --ink-4: var(--ink-muted);
+  --ink-5: var(--ink-light);
+  --font-serif: var(--font-display);
 }
 
 *,
@@ -36,7 +93,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 15.5px;
+  font-size: var(--fs-body);
   line-height: 1.6;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -63,7 +120,7 @@ svg {
 }
 
 :focus-visible {
-  outline: 2px solid var(--fern);
+  outline: 2px solid var(--pos);
   outline-offset: 2px;
 }
 
@@ -89,11 +146,11 @@ svg {
 }
 
 .serif {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
 }
 
 /* =========================================================
-   UNIFIED LEFT-EDGE CONTAINER & LINE-LENGTH CONTROL
+   LAYOUT: one left edge, one max width
    ========================================================= */
 
 .bleed {
@@ -102,20 +159,20 @@ svg {
 
 .page {
   width: 100%;
-  max-width: 1320px;
+  max-width: var(--page-max);
   margin-inline: auto;
-  padding-inline: 32px;
+  padding-inline: var(--page-pad);
 }
 
 .section-split {
   display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
-  gap: 48px;
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+  gap: var(--s-8);
   align-items: start;
   width: 100%;
-  max-width: 1320px;
+  max-width: var(--page-max);
   margin-inline: auto;
-  padding-inline: 32px;
+  padding-inline: var(--page-pad);
 }
 
 .chart-scroll {
@@ -131,102 +188,139 @@ svg {
   max-width: 72ch;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .section-split {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: var(--s-6);
   }
 }
 
-@media (max-width: 640px) {
-  .page,
-  .section-split {
-    padding-inline: 20px;
+@media (max-width: 600px) {
+  :root {
+    --page-pad: 18px;
   }
 }
 
 /* =========================================================
-   TYPOGRAPHY SCALE (Nothing below 12px anywhere; >=4.5:1)
+   TYPE SCALE (nothing below --fs-label = 12px; text >= 4.5:1)
+   Display face is Instrument Serif, which has one weight: never set 600 on it.
    ========================================================= */
+
+.display {
+  margin: 0;
+  font: 400 var(--fs-display) / 1.06 var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-wrap: balance;
+}
 
 .h1 {
   margin: 0;
-  font: 600 clamp(34px, 5vw, 50px) / 1.08 var(--font-serif);
-  letter-spacing: -0.02em;
-  color: var(--navy);
+  font: 400 var(--fs-h1) / 1.12 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--ink);
   text-wrap: balance;
 }
 
 .h2 {
   margin: 0;
-  font: 600 28px / 1.18 var(--font-serif);
-  letter-spacing: -0.015em;
-  color: var(--navy);
+  font: 400 var(--fs-h2) / 1.15 var(--font-display);
+  color: var(--ink);
   text-wrap: balance;
 }
 
 .h3 {
   margin: 0;
-  font: 600 21px / 1.22 var(--font-serif);
+  font: 400 var(--fs-h3) / 1.2 var(--font-display);
   color: var(--navy);
 }
 
 .eyebrow {
-  font: 500 12.5px / 1.3 var(--font-mono);
+  font: 500 var(--fs-label) / 1.3 var(--font-mono);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--fern);
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
 }
 
 .lede {
-  font: 400 15.5px / 1.6 var(--font-sans);
-  color: var(--ink-3);
+  font: 400 var(--fs-lead) / 1.65 var(--font-sans);
+  color: var(--ink-muted);
   margin: 0;
 }
 
+.lede strong,
+.lede b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .caption {
-  font: 400 13px / 1.6 var(--font-sans);
-  color: var(--ink-4);
+  font: 400 var(--fs-caption) / 1.6 var(--font-sans);
+  color: var(--ink-muted);
   margin: 0;
 }
+
+/* Section pattern: 1.5px rule on top, eyebrow, display-face title, lead. */
+.sec {
+  padding-top: var(--s-6);
+  border-top: 1.5px solid var(--rule-strong);
+  margin-bottom: var(--s-9);
+}
+
+.sec__title {
+  margin-top: 10px;
+}
+
+.sec__lead {
+  margin: var(--s-3) 0 var(--s-7);
+  max-width: 680px;
+}
+
+/* =========================================================
+   BUTTONS AND LINKS
+   ========================================================= */
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 4px;
-  background: var(--fern);
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--navy);
+  border-radius: var(--r-ctl);
+  background: var(--navy);
   color: #fff;
-  font: 600 14.5px / 1 var(--font-sans);
+  font: 500 var(--fs-small) / 1 var(--font-sans);
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background 0.15s;
 }
 
 .btn:hover {
-  background: #104d3b;
+  background: var(--ink);
 }
 
 .btn--secondary {
   background: var(--paper);
   color: var(--navy);
-  border: 1px solid var(--rule);
 }
 
 .btn--secondary:hover {
   background: var(--fog-2);
-  border-color: var(--navy);
+}
+
+/* small mono toggle (v4 "toggle-btn") */
+.btn--mono {
+  height: auto;
+  padding: 6px 12px;
+  font: 500 var(--fs-label) / 1.3 var(--font-mono);
 }
 
 .lnk {
   color: var(--navy);
   font-weight: 500;
-  border-bottom: 1px solid var(--ink-4);
+  border-bottom: 1px solid var(--rule);
   cursor: pointer;
   background: none;
   border-top: 0;
@@ -236,18 +330,18 @@ svg {
 }
 
 .lnk:hover {
-  color: var(--fern);
-  border-bottom-color: var(--fern);
+  color: var(--pos);
+  border-bottom-color: var(--pos);
 }
 
 .sample-tag {
   display: inline-block;
   padding: 3px 8px;
-  border-radius: 3px;
+  border-radius: var(--r-ctl);
   background: var(--fog-2);
   border: 1px solid var(--rule);
-  font: 500 12px / 1.2 var(--font-mono);
-  color: var(--ink-3);
+  font: 500 var(--fs-label) / 1.2 var(--font-mono);
+  color: var(--ink-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -255,33 +349,74 @@ svg {
 .real-tag {
   display: inline-block;
   padding: 3px 8px;
-  border-radius: 3px;
-  background: var(--fern-tint);
-  border: 1px solid #b5ded2;
-  font: 500 12px / 1.2 var(--font-mono);
-  color: var(--fern);
+  border-radius: var(--r-ctl);
+  background: var(--pos-tint);
+  border: 1px solid var(--pos-rule);
+  font: 500 var(--fs-label) / 1.2 var(--font-mono);
+  color: var(--pos);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 /* =========================================================
-   CALM CIVIC MASTHEAD
+   TABLES: base look shared by every data table
+   (header: mono caps over a 1.5px navy rule; rows: soft rule, fog on hover)
+   ========================================================= */
+
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tbl th,
+.g-table th,
+.browse-table th {
+  border-bottom: 1.5px solid var(--navy);
+  font: 600 var(--fs-label) / 1.3 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  text-align: left;
+}
+
+.tbl th {
+  padding: 11px 12px;
+}
+
+.tbl td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--rule-soft);
+  vertical-align: middle;
+}
+
+.tbl tbody tr:hover {
+  background: var(--fog);
+}
+
+.tbl .is-num {
+  text-align: right;
+}
+
+/* =========================================================
+   MASTHEAD (v4 header, light variant: there is no dark hero)
    ========================================================= */
 
 .bar {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--rule);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border-bottom: 1.5px solid var(--rule-strong);
 }
 
 .bar__inner {
   width: 100%;
-  max-width: 1320px;
+  max-width: var(--page-max);
+  min-height: var(--header-h);
   margin-inline: auto;
-  padding: 12px 32px;
+  padding: 10px var(--page-pad);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -289,11 +424,23 @@ svg {
 }
 
 .bar__brand {
-  font: 600 18px / 1.2 var(--font-serif);
-  color: var(--navy);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 13px / 1.2 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
   margin-right: 8px;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.bar__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pos);
 }
 
 .bar__nav {
@@ -304,20 +451,19 @@ svg {
 }
 
 .tab {
-  padding: 8px 12px;
+  padding: 6px 13px;
   border: 1px solid transparent;
-  border-radius: 4px;
-  font: 500 14px / 1.2 var(--font-sans);
-  color: var(--ink-3);
+  border-radius: var(--r-pill);
+  font: 500 13px / 1.3 var(--font-sans);
+  color: var(--ink-2);
   background: transparent;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.14s;
 }
 
 .tab:hover {
-  color: var(--navy);
+  color: var(--ink);
   background: var(--fog-2);
 }
 
@@ -325,29 +471,28 @@ svg {
 .tab[aria-current='page'] {
   background: var(--navy);
   color: #fff;
+  font-weight: 600;
 }
 
 .bar__meta {
   margin-left: auto;
-  font: 400 12.5px / 1.2 var(--font-mono);
-  color: var(--ink-4);
+  font: 400 var(--fs-label) / 1.2 var(--font-mono);
+  color: var(--ink-muted);
   white-space: nowrap;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .bar__meta {
     display: none;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .bar__inner {
-    padding: 10px 20px;
-    gap: 8px;
+    gap: 6px 8px;
   }
   .tab {
-    padding: 7px 10px;
-    font-size: 13.5px;
+    padding: 6px 10px;
   }
 }
 
@@ -387,11 +532,11 @@ svg {
 }
 .pay-tip__v {
   font-family: var(--font-mono);
-  color: var(--fern);
+  color: var(--pos);
 }
 .pay-tip__s {
   font-size: 12px;
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 
 .ind-stack {
@@ -516,7 +661,7 @@ svg {
 }
 
 .dom:hover {
-  border-color: var(--fern);
+  border-color: var(--pos);
   background: #fff;
 }
 
@@ -529,7 +674,7 @@ svg {
   display: block;
   margin-top: 4px;
   font: 400 13px / 1.45 var(--font-sans);
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 
 .dom-links {
@@ -554,8 +699,8 @@ svg {
 }
 
 .dom-occ-btn:hover {
-  color: var(--fern);
-  border-bottom-color: var(--fern);
+  color: var(--pos);
+  border-bottom-color: var(--pos);
 }
 
 /* =========================================================
@@ -589,13 +734,13 @@ svg {
 }
 
 .b-vit--up {
-  background: var(--fern-tint);
-  border-color: #b7dfd2;
+  background: var(--pos-tint);
+  border-color: var(--pos-rule);
 }
 
 .b-vit--down {
-  background: var(--terra-bg);
-  border-color: var(--terra-rule);
+  background: var(--neg-bg);
+  border-color: var(--neg-rule);
 }
 
 .b-sec {
@@ -644,7 +789,7 @@ svg {
   border: 0;
   background: #fff;
   font: 500 12.5px / 1.2 var(--font-mono);
-  color: var(--ink-3);
+  color: var(--ink-muted);
   cursor: pointer;
 }
 
@@ -663,7 +808,7 @@ svg {
   text-align: left;
   padding: 9px 10px;
   border-bottom: 1.5px solid var(--navy);
-  color: var(--ink-3);
+  color: var(--ink-muted);
   font-weight: 500;
 }
 
@@ -684,7 +829,7 @@ svg {
   flex: 0 0 28px;
   font-style: normal;
   font: 500 12.5px / 1.6 var(--font-mono);
-  color: var(--fern);
+  color: var(--pos);
 }
 
 .act span {
@@ -704,7 +849,7 @@ svg {
 .fk {
   flex: 0 0 124px;
   font: 500 12.5px / 1.4 var(--font-mono);
-  color: var(--ink-4);
+  color: var(--ink-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -729,8 +874,8 @@ svg {
 .callout-terra {
   margin-top: 16px;
   padding: 14px 18px;
-  background: var(--terra-bg);
-  border-left: 3px solid var(--terra);
+  background: var(--neg-bg);
+  border-left: 3px solid var(--neg);
   border-radius: 0 6px 6px 0;
   font-size: 14px;
   line-height: 1.6;
@@ -825,7 +970,7 @@ svg {
   font: 500 12.5px / 1.3 var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--ink-4);
+  color: var(--ink-muted);
   white-space: nowrap;
 }
 
@@ -862,7 +1007,7 @@ svg {
 }
 
 .browse-table tbody tr:has(.browse-row-link:focus-visible) {
-  outline: 2px solid var(--fern);
+  outline: 2px solid var(--pos);
   outline-offset: -2px;
 }
 
@@ -875,21 +1020,21 @@ svg {
   display: block;
   margin-top: 3px;
   font: 400 13px / 1.4 var(--font-sans);
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 
 .up {
-  color: var(--fern);
+  color: var(--pos);
   font-weight: 600;
 }
 
 .dn {
-  color: var(--terra);
+  color: var(--neg);
   font-weight: 600;
 }
 
 .na {
-  color: var(--ink-4);
+  color: var(--ink-muted);
   font-family: var(--font-mono);
   font-size: 14px;
 }
@@ -981,7 +1126,7 @@ svg {
   display: inline-block;
   padding: 5px 10px;
   margin: 0 6px 6px 0;
-  background: var(--fern-tint);
+  background: var(--pos-tint);
   color: #0f4a39;
   border-radius: 4px;
   font: 500 13.5px / 1.4 var(--font-sans);
@@ -992,7 +1137,7 @@ svg {
   padding: 5px 10px;
   margin: 0 6px 6px 0;
   background: var(--fog-2);
-  color: var(--ink-3);
+  color: var(--ink-muted);
   border-radius: 4px;
   font: 400 13.5px / 1.4 var(--font-sans);
 }
@@ -1013,7 +1158,7 @@ svg {
 }
 
 .meter i.f {
-  background: var(--fern);
+  background: var(--pos);
 }
 
 /* =========================================================
@@ -1021,8 +1166,8 @@ svg {
    ========================================================= */
 
 .site-footer {
-  padding: 56px 0 72px;
-  border-top: 1px solid var(--rule);
+  padding: var(--s-7) 0 var(--s-8);
+  border-top: 1.5px solid var(--rule-strong);
   background: var(--paper);
 }
 
@@ -1036,14 +1181,14 @@ svg {
 .footer-col {
   flex: 1 1 280px;
   margin: 0;
-  font: 400 13px / 1.75 var(--font-sans);
-  color: var(--ink-4);
+  font: 400 var(--fs-caption) / 1.7 var(--font-sans);
+  color: var(--ink-muted);
 }
 
 .footer-col--meta {
   flex: 0 1 220px;
   font-family: var(--font-mono);
-  color: var(--ink-3);
+  color: var(--ink-muted);
 }
 
 /* ---- demand block (DATA CONTRACT in etl/build_data.py) ---- */
@@ -1054,7 +1199,7 @@ svg {
 .demand-banner,
 .demand-title {
   margin: 0;
-  font: 600 20px / 1.3 var(--font-serif);
+  font: 400 22px / 1.3 var(--font-display);
   color: var(--navy);
   text-wrap: pretty;
   max-width: 62rem;
@@ -1062,13 +1207,13 @@ svg {
 .demand-banner {
   padding: 10px 14px;
   margin-bottom: 10px;
-  border-left: 4px solid var(--terra);
-  background: var(--terra-bg);
+  border-left: 4px solid var(--neg);
+  background: var(--neg-bg);
 }
 .demand-sub {
   margin-top: 4px;
   font-size: 12.5px;
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 
 .mapping {
@@ -1095,12 +1240,12 @@ svg {
   color: var(--ink-2);
 }
 .mapping--t1 .mapping__tier {
-  background: var(--fern-tint);
-  color: var(--fern);
+  background: var(--pos-tint);
+  color: var(--pos);
 }
 .mapping--t3 .mapping__tier {
-  background: var(--terra-bg);
-  color: var(--terra);
+  background: var(--neg-bg);
+  color: var(--neg);
 }
 .mapping__target {
   color: var(--ink-2);
@@ -1120,7 +1265,7 @@ svg {
   margin: 10px 0;
 }
 .mapping__why dt {
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 .mapping__why dd {
   margin: 0;
@@ -1151,21 +1296,23 @@ svg {
 }
 .attribution__h {
   margin: 0 0 10px;
-  font: 600 16px / 1.3 var(--font-sans);
-  color: var(--ink-2);
+  font: 600 var(--fs-label) / 1.3 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
 }
 /* verbatim: keep the file's own line breaks and headings */
 .attribution__text {
   white-space: pre-wrap;
   font-size: 12.5px;
   line-height: 1.55;
-  color: var(--ink-3);
+  color: var(--ink-muted);
   max-width: 62rem;
 }
 .pay-disclaimer {
   margin: 14px 0 0;
   padding: 10px 14px;
-  border-left: 3px solid var(--ink-5);
+  border-left: 3px solid var(--ink-light);
   background: var(--fog);
   font-size: 14px;
   color: var(--ink-2);
@@ -1197,7 +1344,7 @@ svg {
   margin-top: 4px;
   font-style: normal;
   font-size: 12.5px;
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 
 /* =========================================================
@@ -1216,7 +1363,7 @@ svg {
 .vit-band-note {
   margin: 6px 0 0;
   font: 400 12.5px / 1.45 var(--font-sans);
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 .vit-band-note b {
   font-weight: 600;
@@ -1224,7 +1371,7 @@ svg {
 }
 .vit-band-note--none {
   margin-top: 0;
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 
 /* =========================================================
@@ -1251,7 +1398,7 @@ svg {
 }
 .aside-h {
   margin: 0 0 4px;
-  font: 600 18px / 1.3 var(--font-serif);
+  font: 400 20px / 1.3 var(--font-display);
   color: var(--navy);
 }
 .aside-block {
@@ -1266,12 +1413,12 @@ svg {
   font: 500 12px / 1.4 var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--ink-4);
+  color: var(--ink-muted);
   margin-bottom: 4px;
 }
 .aside-sub {
   font-weight: 500;
-  color: var(--ink-3);
+  color: var(--ink-muted);
 }
 .aside-v {
   margin: 2px 0 0;
@@ -1279,7 +1426,7 @@ svg {
   color: var(--ink-2);
 }
 .aside-na {
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 .aside-list {
   font-size: 14px;
@@ -1289,7 +1436,7 @@ svg {
   margin: 6px 0 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 .mapping--aside {
   margin-top: 4px;
@@ -1359,7 +1506,7 @@ svg {
   right: 0;
   transform: translateY(-50%);
   font: 400 12px / 1 var(--font-mono);
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 .sm-xaxis {
   position: relative;
@@ -1370,7 +1517,7 @@ svg {
   position: absolute;
   transform: translateX(-50%);
   font: 400 12px / 1 var(--font-mono);
-  color: var(--ink-4);
+  color: var(--ink-muted);
 }
 @media (max-width: 720px) {
   .sm-grid {
@@ -1455,7 +1602,7 @@ svg {
 .browse-sort-label {
   margin-left: 8px;
   font-size: 14px;
-  color: var(--ink-3);
+  color: var(--ink-muted);
 }
 .browse-sort {
   flex: 0 1 auto;
@@ -1470,8 +1617,8 @@ svg {
   flex: 1 1 100%;
   margin: 2px 0 0;
   padding: 6px 10px;
-  border-left: 3px solid var(--terra);
-  background: var(--terra-bg);
+  border-left: 3px solid var(--neg);
+  background: var(--neg-bg);
   font-size: 13px;
   line-height: 1.5;
   color: var(--ink-2);
@@ -1495,7 +1642,7 @@ svg {
 .browse-legend {
   margin: 0 0 8px;
   font-size: 13px;
-  color: var(--ink-3);
+  color: var(--ink-muted);
 }
 .browse-legend summary {
   cursor: pointer;
@@ -1526,10 +1673,10 @@ svg {
   white-space: nowrap;
 }
 .dir--up {
-  color: var(--fern);
+  color: var(--pos);
 }
 .dir--down {
-  color: var(--terra);
+  color: var(--neg);
 }
 .dir--flat {
   color: var(--ink-2);
@@ -1540,7 +1687,7 @@ svg {
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  color: var(--ink-3);
+  color: var(--ink-muted);
   max-width: 72ch;
 }
 .attribution__full {
@@ -1548,8 +1695,7 @@ svg {
 }
 .attribution__full summary {
   cursor: pointer;
-  font-size: 13.5px;
-  font-weight: 500;
+  font: 500 var(--fs-label) / 1.4 var(--font-mono);
   color: var(--navy);
 }
 .attribution__sec {
@@ -1562,8 +1708,8 @@ svg {
 }
 .attribution__fixed {
   margin: 14px 0 6px;
-  padding: 12px 14px;
-  border-left: 3px solid var(--ink-5);
+  padding: 12px 16px;
+  border-left: 3px solid var(--navy);
   background: var(--fog);
 }
 .attribution__closing {
@@ -1577,5 +1723,5 @@ svg {
 .browse-table td:nth-child(5),
 .browse-table td:nth-child(6) {
   font-size: 13px;
-  color: var(--ink-3);
+  color: var(--ink-muted);
 }

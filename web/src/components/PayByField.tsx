@@ -120,8 +120,8 @@ export function PayByField({ listing }: Props) {
     setHover(best);
   };
 
-  const sans = 'IBM Plex Sans, sans-serif';
-  const mono = 'IBM Plex Mono, monospace';
+  const sans = 'Inter, sans-serif';
+  const mono = 'JetBrains Mono, monospace';
 
   return (
     <div ref={wrapRef} className="pay-hero-chart">

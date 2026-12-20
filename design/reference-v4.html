@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NZ Career Data — Occupations, Pay & Trends (Final v4)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-hero: #020306;
+    --bg-band: #0B1220;
+    --bg-paper: #FFFFFF;
+    --bg-subtle: #F7F7F5;
+    --fog: #F8FAFC;
+    --fog-2: #F1F5F9;
+    --ink: #0F172A;
+    --navy: #0B2545;
+    --ink-2: #334155;
+    --ink-muted: #526071;
+    --ink-light: #94A3B8;
+    --rule: #E2E5E9;
+    --rule-soft: #F1F5F9;
+    --rule-strong: #111827;
+    /* Editorial data palette — inspired by The Pudding / OWID */
+    --pos: #0D7A5F;
+    --pos-soft: rgba(13, 122, 95, 0.14);
+    --neg: #C2410C;
+    --neg-bg: #FFF7F5;
+    --neg-soft: rgba(194, 65, 12, 0.14);
+    --neutral-line: #64748B;
+    --accent-hero: #34E8A4;
+    --accent-coral: #FF6B4A;
+    --accent-sky: #7CC6FE;
+  }
+
+  * { box-sizing: border-box; min-width: 0; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-paper);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; cursor: pointer; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* ── Top Navigation: dark frosted over Home hero, crisp white on scroll or inner pages ── */
+  .site-header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    height: 60px;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: rgba(2, 3, 6, 0.45);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #F8FAFC;
+    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
+  .site-header.scrolled,
+  .site-header.light {
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--ink);
+    border-bottom: 1.5px solid var(--rule-strong);
+  }
+  .brand {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .brand-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-hero);
+  }
+  .site-header.scrolled .brand-dot,
+  .site-header.light .brand-dot {
+    background: var(--pos);
+  }
+  .nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-tab {
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0.78;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .nav-tab:hover { opacity: 1; background: rgba(255, 255, 255, 0.1); }
+  .site-header.scrolled .nav-tab:hover,
+  .site-header.light .nav-tab:hover { background: var(--fog-2); }
+  .nav-tab.on {
+    opacity: 1;
+    background: var(--accent-hero);
+    color: #020306;
+    font-weight: 600;
+  }
+  .site-header.scrolled .nav-tab.on,
+  .site-header.light .nav-tab.on {
+    background: var(--navy);
+    color: #FFFFFF;
+  }
+  .nav-links {
+    display: flex;
+    gap: 20px;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .nav-links a {
+    color: inherit;
+    opacity: 0.78;
+    transition: opacity 0.2s;
+  }
+  .nav-links a:hover { opacity: 1; }
+  .nav-links.hidden { display: none; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── VIEW 0: HOME (Exact v1_2 Hero + Editorial Sections) ── */
+  .hero {
+    position: relative;
+    min-height: 76vh;
+    background: radial-gradient(circle at 70% 25%, #0B192C 0%, #020306 62%);
+    color: #F8FAFC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 120px 24px 80px;
+  }
+  #stars {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+  .hero-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.42;
+  }
+  .hero-lines path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-dasharray: 1800;
+    stroke-dashoffset: 1800;
+    animation: drawLine 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .hero-lines path.p2 { animation-delay: 0.35s; }
+  .hero-lines path.p3 { animation-delay: 0.65s; }
+  @keyframes drawLine {
+    to { stroke-dashoffset: 0; }
+  }
+  .hero-inner {
+    position: relative;
+    z-index: 3;
+    max-width: 780px;
+    width: 100%;
+    text-align: center;
+  }
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-hero);
+    margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(42px, 6.4vw, 72px);
+    line-height: 1.04;
+    margin: 0 0 20px;
+    letter-spacing: -0.015em;
+  }
+  .hero-sub {
+    font-size: 16px;
+    line-height: 1.65;
+    color: #CBD5E1;
+    max-width: 560px;
+    margin: 0 auto 36px;
+  }
+  .search-wrap {
+    max-width: 520px;
+    margin: 0 auto 20px;
+    position: relative;
+  }
+  .search-input {
+    width: 100%;
+    padding: 15px 20px;
+    font-size: 15px;
+    color: #F8FAFC;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    outline: none;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .search-input::placeholder { color: #94A3B8; }
+  .search-input:focus {
+    border-color: var(--accent-hero);
+    background: rgba(15, 23, 42, 0.9);
+  }
+  .replay-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #CBD5E1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .replay-btn:hover {
+    border-color: var(--accent-hero);
+    color: var(--accent-hero);
+  }
+
+  .meta-band {
+    background: var(--bg-band);
+    color: #E2E8F0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 18px 32px;
+  }
+  .meta-band-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .meta-item { display: flex; align-items: center; gap: 8px; }
+  .meta-item strong { color: #FFFFFF; font-weight: 600; }
+  .meta-item span { color: #94A3B8; }
+
+  .page {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 72px 32px 112px;
+  }
+  .page--inner { padding-top: 96px; }
+
+  .home-sec {
+    padding-top: 28px;
+    border-top: 1.5px solid var(--rule-strong);
+    margin-bottom: 84px;
+  }
+  .section-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-muted);
+    margin-bottom: 10px;
+  }
+  .section-title {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(30px, 3.8vw, 42px);
+    line-height: 1.12;
+    margin: 0 0 12px;
+    color: var(--ink);
+  }
+  .section-lead {
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: var(--ink-muted);
+    max-width: 680px;
+    margin: 0 0 36px;
+  }
+
+  .bar-split {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+  .bar-note { font-size: 14px; line-height: 1.65; color: var(--ink-muted); }
+  .bar-note strong { color: var(--ink); }
+  .legend-inline {
+    display: flex;
+    gap: 16px;
+    margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+  .legend-swatch { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch-dot { width: 9px; height: 9px; border-radius: 2px; }
+
+  .ind-list { display: flex; flex-direction: column; gap: 14px; }
+  .ind-row {
+    display: grid;
+    grid-template-columns: 245px minmax(0, 1fr) 62px;
+    align-items: center;
+    gap: 16px;
+    font-size: 13.5px;
+  }
+  .ind-name { color: var(--ink); font-weight: 500; line-height: 1.3; }
+  .ind-track { position: relative; height: 18px; background: var(--bg-subtle); }
+  .ind-zero { position: absolute; left: 25%; top: -4px; bottom: -4px; width: 1px; background: var(--rule-strong); }
+  .ind-bar { position: absolute; top: 3px; bottom: 3px; }
+  .ind-bar.pos { background: var(--pos); }
+  .ind-bar.neg { background: var(--neg); }
+  .ind-val { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 600; text-align: right; }
+  .ind-val.pos { color: var(--pos); }
+  .ind-val.neg { color: var(--neg); }
+
+  .sm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 28px; }
+  .sm-item { border-top: 1px solid var(--rule); padding-top: 12px; }
+  .sm-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .sm-title { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.3; }
+  .sm-delta { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .sm-delta.pos { color: var(--pos); }
+  .sm-delta.neg { color: var(--neg); }
+  .sm-svg { width: 100%; height: 112px; display: block; overflow: visible; }
+  .sm-foot { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-light); display: flex; justify-content: space-between; margin-top: 4px; }
+
+  .dot-list { display: flex; flex-direction: column; gap: 18px; }
+  .dot-row { display: grid; grid-template-columns: 245px minmax(0, 1fr); align-items: center; gap: 20px; }
+  .dot-label { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+  .dot-track-wrap { position: relative; height: 30px; display: flex; align-items: center; }
+  .dot-svg { width: 100%; height: 30px; display: block; overflow: visible; }
+  .dot-axis { display: grid; grid-template-columns: 245px minmax(0, 1fr); gap: 20px; margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-muted); }
+  .dot-ticks { display: flex; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 6px; }
+
+  /* ── VIEW 1: BROWSE ALL (Upgraded Editorial Table) ── */
+  .inner-head {
+    padding-bottom: 24px;
+    border-bottom: 2px solid var(--navy);
+  }
+  .controls {
+    margin-top: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .filter-input {
+    flex: 1 1 300px;
+    max-width: 400px;
+    height: 40px;
+    padding: 0 14px;
+    border: 1.5px solid var(--navy);
+    border-radius: 3px;
+    font: 400 14px 'Inter', sans-serif;
+    background: #fff;
+  }
+  .chip {
+    padding: 6px 13px;
+    border: 1px solid var(--rule);
+    border-radius: 20px;
+    background: #fff;
+    font: 400 12.5px 'Inter', sans-serif;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .chip.on {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+    font-weight: 500;
+  }
+  .table-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0 10px;
+    font: 400 12px 'JetBrains Mono', monospace;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--rule);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ed-table { width: 100%; border-collapse: collapse; }
+  .ed-table th {
+    padding: 11px 12px;
+    border-bottom: 1.5px solid var(--navy);
+    font: 600 11px/1.3 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    text-align: left;
+  }
+  .ed-table th.is-num,
+  .ed-table td.is-num { text-align: right; }
+  .ed-table td {
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: middle;
+  }
+  .ed-table tbody tr { transition: background 0.12s; cursor: pointer; }
+  .ed-table tbody tr:hover { background: var(--fog); }
+  .job-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 20px; line-height: 1.15; color: var(--navy); }
+  .job-sub { margin-top: 3px; font-size: 12.5px; color: var(--ink-muted); }
+  .job-code { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-light); }
+
+  .pay-cell { min-width: 195px; }
+  .pay-text { font: 600 13.5px/1.2 'JetBrains Mono', monospace; color: var(--navy); }
+  .pay-mid { font: 400 11px/1.2 'JetBrains Mono', monospace; color: var(--ink-muted); margin-top: 2px; }
+  .mini-track { position: relative; height: 5px; width: 100%; background: var(--fog-2); border-radius: 2px; margin-top: 6px; }
+  .mini-full { position: absolute; top: 1.5px; height: 2px; background: #94A3B8; }
+  .mini-band { position: absolute; top: 0; height: 5px; background: var(--pos); border-radius: 2px; }
+
+  .trend { display: inline-block; font: 600 13px/1.2 'JetBrains Mono', monospace; white-space: nowrap; }
+  .trend.up { color: var(--pos); }
+  .trend.down { color: var(--neg); }
+  .trend.flat { color: var(--ink-muted); }
+  .trend.na { color: var(--ink-light); font-weight: 400; }
+
+  .dq-badge { display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1.2 'JetBrains Mono', monospace; color: var(--ink-2); white-space: nowrap; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .dot--verified { background: var(--pos); }
+  .dot--agree { background: var(--navy); }
+  .dot--model { background: var(--neg); }
+
+  /* ── VIEW 2: CAREER PROFILE (Upgraded Editorial Profile) ── */
+  .crumb { font: 400 12px 'JetBrains Mono', monospace; color: var(--ink-muted); margin-bottom: 14px; }
+  .crumb a { border-bottom: 1px solid var(--rule); }
+  .crumb a:hover { color: var(--pos); border-color: var(--pos); }
+  .te-reo { margin: 4px 0 0; font-size: 17px; font-weight: 500; color: var(--pos); }
+
+  .vitals-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+  }
+  .vital-label { font: 500 11px/1.3 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); }
+  .vital-val { margin-top: 4px; font-family: 'Instrument Serif', Georgia, serif; font-size: 32px; line-height: 1.1; color: var(--navy); }
+  .vital-val.down { color: var(--neg); }
+  .vital-note { margin-top: 4px; font-size: 13px; color: var(--ink-muted); }
+
+  .profile-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 56px;
+    padding-top: 40px;
+    align-items: start;
+  }
+  .toc {
+    position: sticky;
+    top: 76px;
+    border-top: 1.5px solid var(--navy);
+    padding-top: 14px;
+  }
+  .toc-title { font: 600 11px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 10px; }
+  .toc a { display: block; padding: 6px 0; font-size: 13.5px; font-weight: 500; color: var(--ink-2); border-bottom: 1px solid var(--rule-soft); }
+  .toc a:hover { color: var(--navy); }
+  .toc-meta { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); font: 400 11.5px/1.55 'JetBrains Mono', monospace; color: var(--ink-muted); }
+
+  .p-sec { padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid var(--rule); }
+  .p-sec:last-child { border-bottom: 0; }
+  .sec-num { font: 600 13px 'JetBrains Mono', monospace; color: var(--pos); margin-right: 8px; }
+
+  .pay-axis { margin-top: 22px; padding: 24px 0 12px; border-top: 1.5px solid var(--navy); border-bottom: 1px solid var(--rule); }
+  .pay-bar-wrap { position: relative; height: 56px; margin: 12px 0 10px; }
+  .pay-rail { position: absolute; left: 0; right: 0; top: 26px; height: 3px; background: #CBD5E1; }
+  .pay-mid-band {
+    position: absolute;
+    left: 31.8%; right: 36.4%;
+    top: 10px; height: 36px;
+    background: var(--pos);
+    border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font: 600 13px 'JetBrains Mono', monospace;
+  }
+  .pay-tick { position: absolute; top: 14px; width: 3px; height: 28px; background: var(--navy); }
+  .pay-labels { display: flex; justify-content: space-between; font: 500 13px 'JetBrains Mono', monospace; color: var(--navy); }
+  .pay-labels span { display: block; font: 400 11.5px 'Inter', sans-serif; color: var(--ink-muted); }
+
+  .demand-line {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-left: 3px solid var(--neg);
+    background: var(--neg-bg);
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .act-list { margin: 14px 0 0; padding: 0; list-style: none; }
+  .act-list li { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); max-width: 68ch; color: var(--ink-2); font-size: 14.5px; }
+  .act-list i { font-style: normal; font: 500 12px/1.6 'JetBrains Mono', monospace; color: var(--pos); flex: 0 0 24px; }
+  .act-list li.is-extra { display: none; }
+  .act-list.expanded li.is-extra { display: flex; }
+
+  .toggle-btn {
+    margin-top: 12px;
+    padding: 6px 12px;
+    border: 1px solid var(--navy);
+    background: #fff;
+    color: var(--navy);
+    border-radius: 3px;
+    font: 500 12px 'JetBrains Mono', monospace;
+  }
+  .toggle-btn:hover { background: var(--fog-2); }
+
+  /* ── Footer ── */
+  .site-footer {
+    border-top: 1px solid var(--rule);
+    padding: 36px 32px 56px;
+    max-width: 1160px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 960px) {
+    .bar-split, .profile-layout { grid-template-columns: 1fr; gap: 28px; }
+    .sm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .toc { position: static; }
+    .nav-links { display: none !important; }
+  }
+  @media (max-width: 600px) {
+    .ind-row, .dot-row, .dot-axis, .vitals-strip { grid-template-columns: 1fr; gap: 6px; }
+    .sm-grid { grid-template-columns: 1fr; }
+    .site-header { padding: 0 16px; }
+    .page { padding: 48px 18px 80px; }
+    .page--inner { padding-top: 84px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header" id="siteHeader">
+  <div class="brand" onclick="switchView('home')">
+    <span class="brand-dot"></span>
+    <span>NZ CAREER DATA</span>
+  </div>
+  <nav class="nav-tabs" aria-label="Primary pages">
+    <button class="nav-tab on" data-target="home">Home</button>
+    <button class="nav-tab" data-target="browse">Browse all</button>
+    <button class="nav-tab" data-target="profile">Career profile</button>
+  </nav>
+  <nav class="nav-links" id="homeAnchors">
+    <a href="#change">Major Groups</a>
+    <a href="#trends">Trends</a>
+    <a href="#pay">Pay Distribution</a>
+  </nav>
+</header>
+
+<!-- ==================== VIEW 0: HOME (Exact v1_2) ==================== -->
+<div id="view-home" class="view active">
+  <section class="hero">
+    <canvas id="stars"></canvas>
+    <svg class="hero-lines" id="heroSvg" viewBox="0 0 1440 620" preserveAspectRatio="none">
+      <path class="p1" stroke="#34E8A4" stroke-width="2"
+        d="M-20,460 C180,430 320,390 520,350 C740,305 900,260 1120,210 C1240,185 1340,170 1460,155" />
+      <path class="p2" stroke="#7CC6FE" stroke-width="1.6"
+        d="M-20,510 C220,490 420,440 660,415 C860,395 1040,340 1240,295 C1340,272 1400,260 1460,250" />
+      <path class="p3" stroke="#FF6B4A" stroke-width="1.5"
+        d="M-20,390 C210,410 400,450 640,465 C880,480 1050,435 1230,450 C1340,460 1400,468 1460,472" />
+    </svg>
+
+    <div class="hero-inner">
+      <div class="hero-eyebrow">New Zealand · MBIE Data to Apr–Jun 2026</div>
+      <h1>Where the work is<br/><em>actually</em> moving.</h1>
+      <p class="hero-sub">
+        Explore indexed employment trends and reported pay bands across Aotearoa’s major occupation groups—no noise, no guesswork, just clean visual signals.
+      </p>
+      <div class="search-wrap">
+        <input class="search-input" id="heroSearch" type="text" placeholder="Search an occupation or group (e.g. Analyst, Chef, Electrician)..." />
+      </div>
+      <button class="replay-btn" id="replayBtn">↻ Replay lines</button>
+    </div>
+  </section>
+
+  <div class="meta-band">
+    <div class="meta-band-inner">
+      <div class="meta-item"><strong>Base Index</strong> <span>Dec 2010 = 100</span></div>
+      <div class="meta-item"><strong>Coverage</strong> <span>8 Major Occupation Groups</span></div>
+      <div class="meta-item"><strong>Source</strong> <span>MBIE data to Apr–Jun 2026</span></div>
+      <div class="meta-item"><strong>Directory</strong> <span style="color:var(--accent-hero); cursor:pointer;" onclick="switchView('browse')">Browse 853 careers →</span></div>
+    </div>
+  </div>
+
+  <main class="page">
+    <section id="change" class="home-sec">
+      <div class="section-eyebrow">01 · Year-over-Year Change</div>
+      <h2 class="section-title">Latest movement across major groups</h2>
+      <p class="section-lead">
+        Wider label columns prevent awkward line wraps, while dual-tone editorial colors let positive growth and contraction separate immediately at a glance.
+      </p>
+      <div class="bar-split">
+        <div class="bar-note">
+          <strong>Reading the chart</strong><br/>
+          Each bar shows the relative change against the zero baseline. Positive shifts extend right in deep emerald; slight contractions extend left in terracotta.
+          <div class="legend-inline">
+            <span class="legend-swatch"><span class="swatch-dot" style="background:var(--pos)"></span>Growing</span>
+            <span class="legend-swatch"><span class="swatch-dot" style="background:var(--neg)"></span>Contracting</span>
+          </div>
+        </div>
+        <div class="ind-list" id="barList"></div>
+      </div>
+    </section>
+
+    <section id="trends" class="home-sec">
+      <div class="section-eyebrow">02 · Full-Width Small Multiples</div>
+      <h2 class="section-title">Eight groups, one shared scale</h2>
+      <p class="section-lead">
+        Pulled out of the narrow sidebar into a full-width 4×2 grid without grey card borders. Every mini-chart shares the same baseline so slopes stay honestly comparable.
+      </p>
+      <div class="sm-grid" id="smGrid"></div>
+    </section>
+
+    <section id="pay" class="home-sec">
+      <div class="section-eyebrow">03 · Salary Spread</div>
+      <h2 class="section-title">Reported pay ranges at a glance</h2>
+      <p class="section-lead">
+        Instead of a muddy pile of overlapping dots, each row pairs soft translucent spread points with a crisp median tick and direct dollar label.
+      </p>
+      <div class="dot-list" id="dotList"></div>
+      <div class="dot-axis">
+        <div></div>
+        <div class="dot-ticks">
+          <span>$40k</span>
+          <span>$62k</span>
+          <span>$95k</span>
+          <span>$144k</span>
+          <span>$180k</span>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ==================== VIEW 1: BROWSE ALL ==================== -->
+<div id="view-browse" class="view">
+  <main class="page page--inner">
+    <div class="inner-head">
+      <div class="section-eyebrow">Directory · 853 occupations · MBIE data to Apr–Jun 2026</div>
+      <h1 class="section-title" style="font-size: clamp(36px, 4.8vw, 52px);">Every career, side by side</h1>
+      <p class="section-lead" style="margin-bottom: 0;">
+        Every published Tahatū occupation with its pay range, training time, and latest annual change in MBIE job advertising for its own ANZSCO group.
+      </p>
+      <div class="controls">
+        <input type="search" id="browse-search" class="filter-input" placeholder="Filter by title, te reo Māori, or code…" />
+        <button class="chip on" data-field="all">All fields</button>
+        <button class="chip" data-field="Construction">Construction &amp; infrastructure</button>
+        <button class="chip" data-field="Business">Business &amp; IT</button>
+        <button class="chip" data-field="Science">Science</button>
+        <button class="chip" data-field="Community">Community &amp; education</button>
+      </div>
+    </div>
+
+    <div class="table-meta">
+      <span>Showing sample rows · <strong>—</strong> means no figure published, not zero</span>
+      <span>
+        <span class="dot dot--verified"></span> Verified &nbsp;
+        <span class="dot dot--agree"></span> Index agrees &nbsp;
+        <span class="dot dot--model"></span> Model only
+      </span>
+    </div>
+
+    <table class="ed-table">
+      <thead>
+        <tr>
+          <th>Career</th>
+          <th class="is-num">Pay / year (Tahatū)</th>
+          <th class="is-num">Training</th>
+          <th class="is-num">Job ads YoY</th>
+          <th>Data quality</th>
+        </tr>
+      </thead>
+      <tbody id="browse-tbody">
+        <tr data-field="Construction" onclick="switchView('profile')">
+          <td>
+            <div class="job-title">Alarm technician</div>
+            <div class="job-sub">Kaihangarau pūoho · <span class="job-code">T00809</span> · Construction and infrastructure</div>
+          </td>
+          <td class="is-num pay-cell">
+            <div class="pay-text num">$54k – $120k</div>
+            <div class="pay-mid num">mid $75k – $96k</div>
+            <div class="mini-track"><div class="mini-full" style="left: 2%; width: 33%;"></div><div class="mini-band" style="left: 12.5%; width: 10.5%;"></div></div>
+          </td>
+          <td class="is-num num">0–1 yr</td>
+          <td class="is-num"><span class="trend down num">↘ −29.5%</span></td>
+          <td><span class="dq-badge"><span class="dot dot--model"></span>Own group · Model</span></td>
+        </tr>
+        <tr data-field="Business">
+          <td>
+            <div class="job-title">Accountant and auditor</div>
+            <div class="job-sub">Kaikaute, kaitātari kaute hoki · <span class="job-code">T00101</span> · Business and IT</div>
+          </td>
+          <td class="is-num pay-cell">
+            <div class="pay-text num">$56k – $181k</div>
+            <div class="pay-mid num">mid $71k – $131k</div>
+            <div class="mini-track"><div class="mini-full" style="left: 3%; width: 62.5%;"></div><div class="mini-band" style="left: 10.5%; width: 30%;"></div></div>
+          </td>
+          <td class="is-num num">0–3 yr</td>
+          <td class="is-num"><span class="trend flat num">→ −2.0%</span></td>
+          <td><span class="dq-badge"><span class="dot dot--model"></span>Own group · Model</span></td>
+        </tr>
+        <tr data-field="Sales">
+          <td>
+            <div class="job-title">Accommodation manager</div>
+            <div class="job-sub">Kaiwhakahaere wharenoho · <span class="job-code">T00048</span> · Sales, hospitality and tourism</div>
+          </td>
+          <td class="is-num pay-cell">
+            <div class="pay-text num">$50k – $144k</div>
+            <div class="pay-mid num">mid $58k – $103k</div>
+            <div class="mini-track"><div class="mini-full" style="left: 0%; width: 47%;"></div><div class="mini-band" style="left: 4%; width: 22.5%;"></div></div>
+          </td>
+          <td class="is-num num">0–2 yr</td>
+          <td class="is-num"><span class="trend na">—</span></td>
+          <td><span class="dq-badge"><span class="dot dot--verified"></span>Major group · Verified</span></td>
+        </tr>
+        <tr data-field="Science">
+          <td>
+            <div class="job-title">Actuary</div>
+            <div class="job-sub">Kaitauwhiro pūtea · <span class="job-code">T00146</span> · Science</div>
+          </td>
+          <td class="is-num pay-cell">
+            <div class="pay-text num">$68k – $336k</div>
+            <div class="pay-mid num">mid $99k – $244k</div>
+            <div class="mini-track"><div class="mini-full" style="left: 9%; width: 91%;"></div><div class="mini-band" style="left: 24.5%; width: 72.5%;"></div></div>
+          </td>
+          <td class="is-num num">6–8 yr</td>
+          <td class="is-num"><span class="trend flat num">→ +3.6%</span></td>
+          <td><span class="dq-badge"><span class="dot dot--agree"></span>Own group · Index agrees</span></td>
+        </tr>
+        <tr data-field="Community">
+          <td>
+            <div class="job-title">Adult education teacher</div>
+            <div class="job-sub">Kaiako mātauranga pakeke · <span class="job-code">T00363</span> · Community and education</div>
+          </td>
+          <td class="is-num pay-cell">
+            <div class="pay-text num">$58k – $97k</div>
+            <div class="pay-mid num">mid $68k – $85k</div>
+            <div class="mini-track"><div class="mini-full" style="left: 4%; width: 19.5%;"></div><div class="mini-band" style="left: 9%; width: 8.5%;"></div></div>
+          </td>
+          <td class="is-num num">0–2 yr</td>
+          <td class="is-num"><span class="trend up num">↗ +66.9%</span></td>
+          <td><span class="dq-badge"><span class="dot dot--agree"></span>Own group · Index agrees</span></td>
+        </tr>
+        <tr data-field="Business">
+          <td>
+            <div class="job-title">AI developer</div>
+            <div class="job-sub"><span class="job-code">T01131</span></div>
+          </td>
+          <td class="is-num pay-cell"><span class="trend na">—</span></td>
+          <td class="is-num num">—</td>
+          <td class="is-num"><span class="trend flat num">→ +0.9%</span></td>
+          <td><span class="dq-badge"><span class="dot dot--model"></span>Own group · Model</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+</div>
+
+<!-- ==================== VIEW 2: CAREER PROFILE ==================== -->
+<div id="view-profile" class="view">
+  <main class="page page--inner">
+    <div class="inner-head">
+      <div class="crumb"><a href="#" onclick="switchView('browse'); return false;">← Browse all</a> / T00809</div>
+      <div class="section-eyebrow">Construction and infrastructure</div>
+      <h1 class="section-title" style="font-size: clamp(38px, 5vw, 56px); margin-bottom: 4px;">Alarm technician</h1>
+      <p class="te-reo">Kaihangarau pūoho</p>
+
+      <div class="vitals-strip">
+        <div>
+          <div class="vital-label">Pay, middle band</div>
+          <div class="vital-val num">$75k – $96k</div>
+          <div class="vital-note">53rd percentile of 836 occupations</div>
+        </div>
+        <div>
+          <div class="vital-label">Training duration</div>
+          <div class="vital-val num">0–1 year</div>
+          <div class="vital-note">Up to 1 year · 9th percentile</div>
+        </div>
+        <div>
+          <div class="vital-label">Job ads, annual change</div>
+          <div class="vital-val down num">↘ −29.5%</div>
+          <div class="vital-note">ANZSCO 3423 · Apr–Jun 2026</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-layout">
+      <aside class="toc">
+        <div class="toc-title">On this page</div>
+        <a href="#sec-pay">01 Pay range</a>
+        <a href="#sec-demand">02 Job ad trend</a>
+        <a href="#sec-work">03 What the work is</a>
+        <a href="#sec-entry">04 How to get in</a>
+
+        <div class="toc-meta">
+          <div style="margin-bottom: 6px;"><span class="dot dot--model"></span> Model-inferred only</div>
+          <div>ANZSCO 3423</div>
+          <div style="margin-top: 6px;">MBIE: Apr–Jun 2026</div>
+          <div>Tahatū: 2026-12-08</div>
+        </div>
+      </aside>
+
+      <div>
+        <section id="sec-pay" class="p-sec">
+          <h2 class="section-title" style="font-size: 30px;"><span class="sec-num">01</span>What you would earn</h2>
+          <p class="section-lead" style="margin-bottom: 0;">
+            Tahatū gives four pay points for this job, from <strong>$54,000</strong> to <strong>$120,000</strong> a year, with a middle band of <strong>$75,000–$96,000</strong>.
+          </p>
+          <div class="pay-axis">
+            <div class="pay-bar-wrap">
+              <div class="pay-rail"></div>
+              <div class="pay-tick" style="left: 0;"></div>
+              <div class="pay-mid-band num">$75k – $96k</div>
+              <div class="pay-tick" style="right: 0;"></div>
+            </div>
+            <div class="pay-labels num">
+              <div>$54,000 <span>lower</span></div>
+              <div style="text-align: center;">$75,000 – $96,000 <span>mid-lower to mid-upper</span></div>
+              <div style="text-align: right;">$120,000 <span>upper</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="sec-demand" class="p-sec">
+          <h2 class="section-title" style="font-size: 30px;"><span class="sec-num">02</span>Whether job advertising is rising or falling</h2>
+          <p class="section-lead" style="margin-bottom: 0;">ANZSCO 3423 Electronics Trades Workers · Annual % change in MBIE Jobs Online.</p>
+          <div class="demand-line">
+            <strong>Inferred match:</strong> installs and repairs electronic security and fire alarm systems. (ABS title index does not independently give this group.)
+          </div>
+          <div style="margin-top: 18px; padding: 18px 20px; border-top: 1.5px solid var(--navy); background: var(--fog); font: 400 12.5px 'JetBrains Mono', monospace; color: var(--ink-2);">
+            [此处保留你原本的交互式 SVG 折线图与 Recent / All since 2011 切换按钮]
+          </div>
+        </section>
+
+        <section id="sec-work" class="p-sec">
+          <h2 class="section-title" style="font-size: 30px;"><span class="sec-num">03</span>What the work is</h2>
+          <p class="section-lead" style="margin-bottom: 0;">
+            Alarm technicians install, test, service and repair security and fire alarm systems and equipment in homes or businesses.
+          </p>
+          <ul id="act-list" class="act-list">
+            <li><i>01</i><span>install alarm and security systems</span></li>
+            <li><i>02</i><span>inspect alarm systems for problems</span></li>
+            <li><i>03</i><span>repair damaged alarm system parts</span></li>
+            <li><i>04</i><span>replace faulty alarm components</span></li>
+            <li><i>05</i><span>test alarms to make sure they work</span></li>
+            <li class="is-extra"><i>06</i><span>read diagram and repair instructions</span></li>
+            <li class="is-extra"><i>07</i><span>maintain records of repairs and installations</span></li>
+            <li class="is-extra"><i>08</i><span>use lifting equipment when needed</span></li>
+            <li class="is-extra"><i>09</i><span>follow technical instructions during installations</span></li>
+            <li class="is-extra"><i>10</i><span>communicate with workers about alarm testing</span></li>
+          </ul>
+          <button type="button" class="toggle-btn" id="toggle-act">Show all 10 activities</button>
+        </section>
+
+        <section id="sec-entry" class="p-sec">
+          <h2 class="section-title" style="font-size: 30px;"><span class="sec-num">04</span>How to get in</h2>
+          <p class="section-lead" style="margin-bottom: 0;">You usually need to do training to become an alarm technician and a qualification and experience may be useful.</p>
+          <div style="margin-top: 16px; border-top: 1.5px solid var(--navy);">
+            <div style="display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule-soft);">
+              <strong style="flex: 0 0 120px; font: 500 11.5px/1.6 'JetBrains Mono', monospace; text-transform: uppercase; color: var(--ink-muted);">At school</strong>
+              <span>You usually don’t need specific NCEA levels for this job, but NCEA Level 2 may be useful.</span>
+            </div>
+            <div style="display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule-soft);">
+              <strong style="flex: 0 0 120px; font: 500 11.5px/1.6 'JetBrains Mono', monospace; text-transform: uppercase; color: var(--ink-muted);">You need</strong>
+              <span>a driver licence</span>
+            </div>
+            <div style="display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule-soft);">
+              <strong style="flex: 0 0 120px; font: 500 11.5px/1.6 'JetBrains Mono', monospace; text-transform: uppercase; color: var(--ink-muted);">You may need</strong>
+              <span>NZ Certificate in Fire Detection and Alarm Systems (Level 3 / 4), Electrotechnology (Level 3), Electronic Security (Level 4), or a Certificate of Approval (COA).</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div>NZ Career Data — Final Combined UI Reference (v4: v1_2 Home + Upgraded Browse &amp; Profile)</div>
+  <div class="mono">数据截至 Apr–Jun 2026 · Dec 2010 = 100</div>
+</footer>
+
+<script>
+  const header = document.getElementById('siteHeader');
+  const homeAnchors = document.getElementById('homeAnchors');
+  let currentView = 'home';
+
+  function updateHeader() {
+    if (currentView !== 'home') {
+      header.classList.add('light');
+      header.classList.remove('scrolled');
+      homeAnchors.classList.add('hidden');
+    } else {
+      header.classList.remove('light');
+      homeAnchors.classList.remove('hidden');
+      header.classList.toggle('scrolled', window.scrollY > window.innerHeight * 0.55);
+    }
+  }
+
+  function switchView(target) {
+    currentView = target;
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.classList.toggle('on', btn.dataset.target === target);
+    });
+    document.querySelectorAll('.view').forEach(v => {
+      v.classList.toggle('active', v.id === 'view-' + target);
+    });
+    updateHeader();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.target));
+  });
+  window.addEventListener('scroll', updateHeader);
+
+  // Subtle starry sky canvas (exact v1_2)
+  const canvas = document.getElementById('stars');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+  function resizeCanvas() {
+    if (!canvas) return;
+    canvas.width = canvas.offsetWidth * devicePixelRatio;
+    canvas.height = canvas.offsetHeight * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    stars = Array.from({ length: 110 }, () => ({
+      x: Math.random() * canvas.offsetWidth,
+      y: Math.random() * canvas.offsetHeight,
+      r: Math.random() * 1.3 + 0.3,
+      a: Math.random() * 0.65 + 0.2,
+      s: Math.random() * 0.15 + 0.03
+    }));
+  }
+  function drawStars() {
+    if (canvas && canvas.offsetWidth > 0) {
+      ctx.clearRect(0, 0, canvas.offsetWidth, canvas.offsetHeight);
+      for (const st of stars) {
+        st.y -= st.s;
+        if (st.y < 0) st.y = canvas.offsetHeight;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(226, 232, 240, ${st.a})`;
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(drawStars);
+  }
+  resizeCanvas();
+  drawStars();
+  window.addEventListener('resize', resizeCanvas);
+
+  // Replay SVG lines
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    const svg = document.getElementById('heroSvg');
+    svg.querySelectorAll('path').forEach(p => {
+      p.style.animation = 'none';
+      void p.offsetWidth;
+      p.style.animation = '';
+    });
+  });
+
+  // Hero search jumps to Browse
+  document.getElementById('heroSearch').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const q = e.target.value;
+      switchView('browse');
+      const bs = document.getElementById('browse-search');
+      if (bs) {
+        bs.value = q;
+        bs.dispatchEvent(new Event('input'));
+      }
+    }
+  });
+
+  // Home charts (exact v1_2)
+  const groups = [
+    { name: 'Professionals', val: 4.2, pts: [2, 5, 7, 10, 8, 12, 14, 16] },
+    { name: 'Managers', val: 3.1, pts: [1, 3, 5, 6, 4, 8, 10, 12] },
+    { name: 'Machinery Operators and Drivers', val: 5.4, pts: [0, 2, 4, 5, 9, 13, 15, 19] },
+    { name: 'Technicians and Trades Workers', val: 2.3, pts: [2, 4, 6, 3, 5, 7, 9, 10] },
+    { name: 'Community and Personal Service Workers', val: -0.2, pts: [4, 7, 9, 11, 8, 6, 5, 4] },
+    { name: 'Clerical and Administrative Workers', val: 1.4, pts: [1, 2, 3, 2, 1, 3, 4, 5] },
+    { name: 'Sales Workers', val: -0.8, pts: [6, 5, 4, 2, 1, 2, 0, -2] },
+    { name: 'Labourers', val: 1.1, pts: [0, 1, 3, 2, 4, 3, 4, 5] }
+  ];
+
+  const barList = document.getElementById('barList');
+  groups.forEach(g => {
+    const isPos = g.val >= 0;
+    const widthPct = Math.min(Math.abs(g.val) * 10, 72);
+    const leftPct = isPos ? 25 : 25 - widthPct;
+    const sign = isPos ? '+' : '';
+    barList.innerHTML += `
+      <div class="ind-row">
+        <div class="ind-name">${g.name}</div>
+        <div class="ind-track">
+          <div class="ind-zero"></div>
+          <div class="ind-bar ${isPos ? 'pos' : 'neg'}" style="left:${leftPct}%; width:${widthPct}%;"></div>
+        </div>
+        <div class="ind-val ${isPos ? 'pos' : 'neg'}">${sign}${g.val.toFixed(1)}%</div>
+      </div>`;
+  });
+
+  const smGrid = document.getElementById('smGrid');
+  groups.forEach(g => {
+    const isPos = g.val >= 0;
+    const color = isPos ? 'var(--pos)' : 'var(--neg)';
+    const sign = isPos ? '+' : '';
+    const coords = g.pts.map((v, i) => {
+      const x = (i / (g.pts.length - 1)) * 220;
+      const y = 90 - ((v + 5) / 28) * 80;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const lastPt = coords[coords.length - 1].split(',');
+    smGrid.innerHTML += `
+      <div class="sm-item">
+        <div class="sm-head">
+          <div class="sm-title">${g.name}</div>
+          <div class="sm-delta ${isPos ? 'pos' : 'neg'}">${sign}${g.val.toFixed(1)}%</div>
+        </div>
+        <svg class="sm-svg" viewBox="0 0 220 100" preserveAspectRatio="none">
+          <line x1="0" y1="75" x2="220" y2="75" stroke="#E2E5E9" stroke-dasharray="3 3" />
+          <polyline fill="none" stroke="${color}" stroke-width="2" points="${coords.join(' ')}" />
+          <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="3.5" fill="${color}" />
+        </svg>
+        <div class="sm-foot"><span>2010</span><span>2026</span></div>
+      </div>`;
+  });
+
+  const payBands = [
+    { name: 'Professionals', min: 62, med: 95, max: 162, color: '#0D7A5F' },
+    { name: 'Managers', min: 68, med: 112, max: 175, color: '#0F4C81' },
+    { name: 'Technicians & Trades', min: 52, med: 74, max: 112, color: '#0D7A5F' },
+    { name: 'Machinery Operators', min: 50, med: 64, max: 95, color: '#0D7A5F' },
+    { name: 'Community Services', min: 48, med: 62, max: 88, color: '#C2410C' }
+  ];
+  const dotList = document.getElementById('dotList');
+  payBands.forEach(b => {
+    const toPct = v => ((v - 40) / 140) * 100;
+    let dots = '';
+    for (let i = 0; i < 18; i++) {
+      const x = toPct(b.min + ((b.max - b.min) * (i / 17)));
+      dots += `<circle cx="${x.toFixed(1)}%" cy="15" r="3.2" fill="${b.color}" fill-opacity="0.22" />`;
+    }
+    const medX = toPct(b.med).toFixed(1);
+    dotList.innerHTML += `
+      <div class="dot-row">
+        <div class="dot-label">${b.name}</div>
+        <div class="dot-track-wrap">
+          <svg class="dot-svg" width="100%" height="30">
+            <line x1="${toPct(b.min).toFixed(1)}%" y1="15" x2="${toPct(b.max).toFixed(1)}%" y2="15" stroke="#E2E5E9" stroke-width="2" />
+            ${dots}
+            <line x1="${medX}%" y1="4" x2="${medX}%" y2="26" stroke="${b.color}" stroke-width="2.5" />
+            <text x="${medX}%" y="1" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="${b.color}" text-anchor="middle">$${b.med}k</text>
+          </svg>
+        </div>
+      </div>`;
+  });
+
+  // Browse filtering
+  const browseSearch = document.getElementById('browse-search');
+  const chips = document.querySelectorAll('.chip');
+  const rows = document.querySelectorAll('#browse-tbody tr');
+  let activeField = 'all';
+  function filterTable() {
+    const q = (browseSearch ? browseSearch.value : '').trim().toLowerCase();
+    rows.forEach(row => {
+      const matchField = activeField === 'all' || (row.dataset.field || '') === activeField;
+      const matchQuery = !q || row.textContent.toLowerCase().includes(q);
+      row.style.display = (matchField && matchQuery) ? '' : 'none';
+    });
+  }
+  if (browseSearch) browseSearch.addEventListener('input', filterTable);
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      chips.forEach(c => c.classList.remove('on'));
+      chip.classList.add('on');
+      activeField = chip.dataset.field;
+      filterTable();
+    });
+  });
+
+  // Profile activities toggle
+  const actList = document.getElementById('act-list');
+  const toggleBtn = document.getElementById('toggle-act');
+  if (toggleBtn && actList) {
+    toggleBtn.addEventListener('click', () => {
+      const expanded = actList.classList.toggle('expanded');
+      toggleBtn.textContent = expanded ? 'Show fewer' : 'Show all 10 activities';
+    });
+  }
+</script>
+</body>
+</html>
