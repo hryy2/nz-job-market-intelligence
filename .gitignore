@@ -44,5 +44,11 @@ build/
 # local Claude Code / dev-server config for this machine
 .claude/
 
-# screenshots: regenerable, kept local
+# screenshots and archives of them: regenerable, kept local. Anywhere under design/,
+# not only the screenshots folder (a zip beside it was once committed by accident).
+# design/README.md and design/reference-v4.html stay tracked.
 design/screenshots/
+design/**/*.png
+design/**/*.jpg
+design/**/*.jpeg
+design/**/*.zip
