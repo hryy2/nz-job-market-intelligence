@@ -26,7 +26,12 @@ export type Meta = {
   attribution_text: string;
   // Same text as attribution_text, in sections (written by write_attribution(); build_data.py
   // checks it rebuilds attribution_text exactly). Headings and bodies are shown verbatim.
-  attribution_sections: { sections: { heading: string; body: string }[]; closing: string };
+  // The first (TEC) section also has fixed = the Schedule 1 paragraph and rest = our modification
+  // note, split by write_attribution() (fixed + '\n' + rest === body). Never split here.
+  attribution_sections: {
+    sections: { heading: string; body: string; fixed?: string; rest?: string }[];
+    closing: string;
+  };
   comparisons: Comparisons;
   contract: string[];
   demand_rules: { min_own_quarters: number; modes: Record<DemandMode, string> };

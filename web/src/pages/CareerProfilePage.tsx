@@ -3,6 +3,7 @@ import type { SiteData } from '../App';
 import { DemandChart } from '../components/DemandChart';
 import { DistBand } from '../components/DistBand';
 import { MappingSummary } from '../components/MappingPanel';
+import { PayDisclaimer } from '../components/PayDisclaimer';
 import { PayRangeChart } from '../components/PayRangeChart';
 import { spaLinkClick } from '../spaLink';
 import {
@@ -222,6 +223,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
                 {pay ? 'a year · mid-lower to mid-upper (Tahatū)' : 'Tahatū has no pay figures for this job'}
               </div>
               <div className="vit-band">{payBand}</div>
+              {pay && <PayDisclaimer d={site.meta.pay_disclaimer} compact />}
             </div>
 
             <div className="b-vit">
@@ -403,7 +405,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         <aside className="profile-aside" aria-labelledby="glance-heading">
           <h2 id="glance-heading" className="aside-h">At a glance</h2>
 
-          <div className="aside-block">
+          <div className="aside-block aside-block--dup">
             <div className="aside-k">Getting in</div>
             {entry.summary ? <p className="aside-v">{entry.summary}</p> : <p className="aside-v aside-na">Tahatū gives no entry summary.</p>}
             {entry.training_duration && (
@@ -426,7 +428,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
             )}
           </div>
 
-          <div className="aside-block">
+          <div className="aside-block aside-block--dup">
             <div className="aside-k">Registration</div>
             {entry.registration ? (
               <p className="aside-v">

@@ -266,9 +266,14 @@ def write_attribution(out_dir, modifier=PROJECT_NAME):
 
     # Same public text, structured, so the site can show headings without parsing
     # the '== ... ==' markers. Must rebuild attribution_public.txt exactly.
+    # The TEC section also carries its Schedule 1 fixed paragraph ('fixed') apart
+    # from our modification note ('rest'): the site shows 'fixed' unfolded, since
+    # it holds TEC's disclaimer, not only credit. Split here, never on the site.
     public_doc = {'sections': [{'heading': h, 'body': body[k]} for h, k in SECTIONS],
                   'closing': NOT_AFFILIATED}
+    public_doc['sections'][0].update(fixed=tec_fixed, rest=TEC_MODIFICATIONS)
     assert public_text_of(public_doc) == public
+    check_fixed_split(public_doc)
 
     for name, text in (('attribution_public.txt', public), ('ATTRIBUTION.txt', internal)):
         with open(os.path.join(out_dir, name), 'w', encoding='utf-8', newline='\n') as f:
@@ -276,6 +281,15 @@ def write_attribution(out_dir, modifier=PROJECT_NAME):
     with open(os.path.join(out_dir, 'attribution_public.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(public_doc, f, ensure_ascii=False, indent=1)
         f.write('\n')
+
+
+def check_fixed_split(doc):
+    """The TEC section's 'fixed' + newline + 'rest' must be its body, word for word."""
+    sec = doc['sections'][0]
+    assert sec['heading'].startswith('Tertiary Education Commission'), sec['heading']
+    assert sec['fixed'] + '\n' + sec['rest'] == sec['body'], 'TEC fixed/rest do not rebuild the section'
+    assert 'TEC will not be held accountable' in sec['fixed']
+    assert all('fixed' not in s for s in doc['sections'][1:])
 
 
 def public_text_of(doc):

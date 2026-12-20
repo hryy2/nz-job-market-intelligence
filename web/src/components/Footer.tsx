@@ -7,6 +7,8 @@ import { quarterLabel, type Meta } from '../data/api';
 // fixed wording (CLAUDE.md hard constraint 3). To change it, change the script.
 export function Footer({ meta }: { meta: Meta }) {
   const q = meta.data_as_of.fact_occupation_annual_change?.quarter;
+  const secs = meta.attribution_sections.sections;
+  const tec = secs[0];
   return (
     <footer className="site-footer bleed" id="sources">
       <div className="page">
@@ -39,14 +41,28 @@ export function Footer({ meta }: { meta: Meta }) {
             project, including O*NET and Stats NZ content that reaches us through Tahatū; the ANZSCO
             classification (ABS / Stats NZ); job-ad data from MBIE Jobs Online. Not affiliated with any of them.
           </p>
+          {tec?.fixed && (
+            // Schedule 1 fixed wording, including TEC's disclaimer: always visible, never folded.
+            <section className="attribution__sec attribution__fixed" aria-label={tec.heading}>
+              <h3 className="attribution__sh">{tec.heading}</h3>
+              <p className="attribution__text">{tec.fixed}</p>
+            </section>
+          )}
           <details className="attribution__full">
-            <summary>Full attribution and modifications</summary>
-            {meta.attribution_sections.sections.map((sec) => (
-              <section key={sec.heading} className="attribution__sec">
-                <h3 className="attribution__sh">{sec.heading}</h3>
-                <div className="attribution__text">{sec.body}</div>
-              </section>
-            ))}
+            <summary>Modifications and the other sources</summary>
+            {secs.map((sec) =>
+              sec === tec && tec.fixed ? (
+                <section key={sec.heading} className="attribution__sec">
+                  <h3 className="attribution__sh">{sec.heading}: modifications</h3>
+                  <div className="attribution__text">{tec.rest}</div>
+                </section>
+              ) : (
+                <section key={sec.heading} className="attribution__sec">
+                  <h3 className="attribution__sh">{sec.heading}</h3>
+                  <div className="attribution__text">{sec.body}</div>
+                </section>
+              ),
+            )}
             <p className="attribution__text attribution__closing">{meta.attribution_sections.closing}</p>
           </details>
         </section>

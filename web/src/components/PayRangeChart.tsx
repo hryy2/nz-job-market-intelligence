@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatNZD, formatNZDCompact, type OccupationDetail } from '../data/api';
+import { PayDisclaimer } from './PayDisclaimer';
 
 type PayRangeChartProps = { occupation: OccupationDetail };
 
@@ -97,14 +98,7 @@ export function PayRangeChart({ occupation }: PayRangeChartProps) {
       <p className="caption" style={{ marginTop: '14px' }}>
         Four points published by Tahatū, {pay.unit}.
       </p>
-      {/* Tahatū's own words, verbatim (build_data.py PAY_DISCLAIMER); never paraphrase */}
-      <blockquote className="pay-disclaimer">
-        {pay.disclaimer.text}
-        <cite>
-          Tahatū, <a className="lnk" href={pay.disclaimer.source.split(' ')[0]} target="_blank" rel="noopener noreferrer">{pay.disclaimer.source}</a>,
-          checked {pay.disclaimer.checked}
-        </cite>
-      </blockquote>
+      <PayDisclaimer d={pay.disclaimer} />
     </div>
   );
 }

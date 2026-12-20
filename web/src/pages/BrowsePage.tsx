@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import type { SiteData } from '../App';
 import { searchListing } from '../components/CosmicHero';
+import { PayDisclaimer } from '../components/PayDisclaimer';
 import { spaLinkClick } from '../spaLink';
 import {
   DIRECTION_ARROW,
@@ -217,6 +218,7 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
               occupation to an ANZSCO group ({Object.values(meta.mapping_tiers).map((t) => t.label).join('; ')}).
             </p>
           </details>
+          <PayDisclaimer d={meta.pay_disclaimer} compact />
           <div className="browse-table-wrap">
             <table className="browse-table">
               <thead>

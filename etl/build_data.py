@@ -221,9 +221,14 @@ def main(root):
     try:
         with open(os.path.join(out, "attribution_public.json"), encoding="utf-8") as f:
             attribution_sections = json.load(f)
-        from ingest_tahatu import public_text_of
+        from ingest_tahatu import check_fixed_split, public_text_of
         if public_text_of(attribution_sections) != attribution:
             errors.append("attribution_public.json does not rebuild attribution_public.txt: "
+                          "re-run write_attribution() in ingest_tahatu.py.")
+        try:
+            check_fixed_split(attribution_sections)
+        except (AssertionError, KeyError) as e:
+            errors.append(f"attribution_public.json: TEC fixed paragraph not split as expected ({e!r}): "
                           "re-run write_attribution() in ingest_tahatu.py.")
     except FileNotFoundError:
         errors.append("out/attribution_public.json missing: re-run write_attribution() in ingest_tahatu.py.")

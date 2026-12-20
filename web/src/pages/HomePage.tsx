@@ -4,6 +4,7 @@ import { CosmicHero } from '../components/CosmicHero';
 import { CoveragePanel } from '../components/CoveragePanel';
 import { MajorTrendChart } from '../components/MajorTrendChart';
 import { PayByField } from '../components/PayByField';
+import { PayDisclaimer } from '../components/PayDisclaimer';
 import { spaLinkClick } from '../spaLink';
 import { formatSignedPct, loadMajorDemand, quarterLabel, useAsync } from '../data/api';
 
@@ -104,21 +105,23 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
       </section>
 
       <section className="bleed home-section" aria-labelledby="pay-heading">
-        <div className="section-split">
-          <div>
-            <div className="eyebrow">Tahatū pay · {site.listing.length} occupations</div>
-            <h2 id="pay-heading" className="h2" style={{ marginTop: '10px' }}>
-              Where each field's pay sits
-            </h2>
-            <p className="lede" style={{ marginTop: '14px' }}>
-              One dot per occupation, placed at the midpoint between Tahatū's mid-lower and mid-upper
-              pay points (our calculation from Tahatū's figures).
-            </p>
-            <p className="caption" style={{ marginTop: '12px' }}>
-              Tahatū's figures are estimates; see the pay note on any profile.
-            </p>
+        <div className="page">
+          <div className="pay-intro">
+            <div>
+              <div className="eyebrow">Tahatū pay · {site.listing.length} occupations</div>
+              <h2 id="pay-heading" className="h2" style={{ marginTop: '10px' }}>
+                Where each field's pay sits
+              </h2>
+              <p className="lede" style={{ marginTop: '14px' }}>
+                One dot per occupation, placed at the midpoint between Tahatū's mid-lower and mid-upper
+                pay points (our calculation from Tahatū's figures).
+              </p>
+            </div>
+            <PayDisclaimer d={site.meta.pay_disclaimer} compact />
           </div>
-          <PayByField listing={site.listing} />
+          <div style={{ marginTop: '20px' }}>
+            <PayByField listing={site.listing} />
+          </div>
         </div>
       </section>
 

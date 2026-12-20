@@ -413,13 +413,25 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
        共用 `web/src/spaLink.ts`：只接管普通左键，Ctrl/⌘/Shift/中键交给浏览器
      - `occupations.json` 加了比较字段，定义写在 `meta.json` 的 `comparisons` 和契约第 8 条（见下文「比较字段」）
    - **第二段（2026-12-20 做完，待确认）**：详情页三张卡加分布带（无数据的卡写明为什么没有）、首页小倍数图
-     （4×2，共用 y 轴）、首页薪资分布（对数轴，每个点都画）与数据覆盖面板、详情页两栏（右栏速览）、Browse 提高密度
+     （4×2，共用 y 轴）、首页薪资分布（线性轴，见下面第二步修正）与数据覆盖面板、详情页两栏（右栏速览）、Browse 提高密度
      （图例折叠、领域单行、行高压低）、署名改成小标题并折叠、y 轴收紧（`web/src/components/axis.ts`：含 0，不裁点）。
      需求方向标签旁边始终带数字，带宽说明写在标签出现的页面上。选中按同比排序时，MBIE 的警告显示在排序控件旁边。
      配色、字体、英雄区和线条动画没动
    - 署名的结构化版本：`write_attribution()` 另写 `out/attribution_public.json`（入库，和 txt 同类），按段给出 heading / body，
      并断言它能逐字拼回 txt。`build_data.py` 再核一遍，然后写进 `meta.json` 的 `attribution_sections`。页脚用它显示小标题，
      **不在前端按 `==` 解析**
+   - **第二段之后的修正（2026-12-21）**：
+     - TEC 段（Schedule 1 固定措辞）**不折叠**，常显在页脚：它含 TEC 的免责声明，不只是署名。生成端把 TEC 节拆成
+       `fixed`（固定段）和 `rest`（我们的修改说明），`check_fixed_split()` 断言 `fixed + "\n" + rest == body`，
+       `build_data.py` 再调一次（篡改实测会报错）。其余各段和修改说明照旧折叠
+     - **Tahatū 薪资免责声明跟着每一处薪资数字走**（`web/src/components/PayDisclaimer.tsx`，逐字）：详情页顶部薪资卡、
+       「What you would earn」一节、Browse 表格上方（不折叠）、首页薪资图旁。核查时发现它此前只在「What you would earn」一节
+     - 详情页单栏时（≤1024px）右栏里与「How to get in」重复的两块（Getting in、Registration）隐藏，只留领域和映射来源
+     - 首页薪资图改回**线性轴**，从 $0 起，截在 $250k。超出的职业画在轴右端（▸），逐个标名字和真实值，不删、不合并成「其他」；
+       标题写明截断点。依据（2026-12-21 量的，2026-06 那一期）：836 条，中位数 $83.5k，90% 在 $50k–$120k；
+       > $200k 29 条（24 个医疗专科并列 $226,680），> $250k 只有 4 条（Judge、Iwi chief executive、Chief executive、Coroner）。
+       不用对数轴的理由：薪资是绝对金额，偏斜本身就是结论；需求指数是比例量，用对数轴是另一回事。
+       详情页薪资分布带保持线性 $10k 分箱
    约束不变：排名和进度条只能用变化率，不能按指数水平排名，「大数字」不能是职位数量
 
 ### 比较字段（2026-12-20 定，`build_data.py`）
