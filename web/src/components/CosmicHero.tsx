@@ -12,8 +12,8 @@ type Star = { x: number; y: number; r: number; vx: number; vy: number; a: number
 const LINE_COLOURS = ['#34E8A4', '#7CC6FE', '#FF6B4A', '#34E8A4', '#7CC6FE', '#FF6B4A', '#34E8A4', '#7CC6FE'];
 
 // Background decoration: the 8 ANZSCO major groups' annual % change (yoy_pct), drawn
-// on one shared % scale. Year-on-year change is comparable across series; the index
-// levels are not (CLAUDE.md hard constraint 1), so levels are never drawn here.
+// on one shared % scale: growth rates, comparable across series. Not index levels and
+// never a size (CLAUDE.md hard constraint 1).
 function useHeroLines() {
   const major = useAsync(loadMajorDemand, []);
   return useMemo(() => {

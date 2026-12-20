@@ -15,9 +15,10 @@ export function Footer({ meta }: { meta: Meta }) {
         <div className="footer-grid">
           <p className="footer-col">
             <strong style={{ color: 'var(--ink-2)' }}>Demand data</strong> is MBIE Jobs Online, to{' '}
-            {quarterLabel(q)}. Our note: each MBIE series is an index rebased to 100 at Dec 2010 on
-            its own, so this site shows only change over time, never levels compared between
-            series.
+            {quarterLabel(q)}. Our note: every MBIE index series is set to 100 at Dec 2010 (we check
+            this on each data run). Levels of different series compare only as change since Dec 2010,
+            never as size: a series at 150 does not have more ads than one at 120. This site shows
+            annual change, the only figure MBIE publishes for detailed occupation groups.
           </p>
           <p className="footer-col">
             <strong style={{ color: 'var(--ink-2)' }}>Occupation and pay data</strong> is from

@@ -62,8 +62,10 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
               against the same quarter a year earlier.
             </p>
             <p className="caption" style={{ marginTop: '12px', color: 'var(--ink-3)', fontSize: '14px' }}>
-              This is <b style={{ color: 'var(--ink)' }}>change</b> within each series, not job volume
-              or market share.
+              Every bar, and every cell of the chart below, shows the{' '}
+              <b style={{ color: 'var(--ink)' }}>change</b> against the same quarter a year earlier, and the
+              cells share one y axis. So the groups compare directly as growth rates. They are not job
+              volume or market share.
             </p>
             <p className="caption mono" style={{ marginTop: '12px' }}>
               MBIE data to {quarterLabel(asOf)}

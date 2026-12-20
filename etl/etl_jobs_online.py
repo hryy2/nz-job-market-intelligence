@@ -85,6 +85,9 @@ def write_csv(path, fieldnames, rows):
 
 
 # ------------------------------------------------------------------ #
+BASE_PERIOD = '2010-12-01'
+
+
 def build_quarterly(path):
     """Consolidated quarterly index: KEYA x KEYBB long table.
 
@@ -129,6 +132,16 @@ def build_quarterly(path):
         prev = datetime.date(d.year - 1, d.month, 1).isoformat()
         base = s.get(prev)
         r['yoy_pct'] = round((r['index_value'] / base - 1) * 100, 1) if base else ''
+    # Common base, asserted: every series starts at the Dec 2010 quarter and equals
+    # 100 there. Comparing index levels across series as change since that quarter
+    # rests on this (CLAUDE.md hard constraint 1); a refresh that breaks it stops here.
+    base_errors = [f'{k}: first {min(s)}, Dec 2010 {s.get(BASE_PERIOD)!r}'
+                   for k, s in series.items()
+                   if min(s) != BASE_PERIOD or s.get(BASE_PERIOD) != 100.0]
+    if base_errors:
+        sys.exit('base check failed (every series must start at 2010-12-01 = 100):\n  '
+                 + '\n  '.join(base_errors[:20]))
+    print(f'  base check: all {len(series)} series start at {BASE_PERIOD} = 100')
     out.sort(key=lambda r: (r['scope'], r['dim_type'], r['dim_value'], r['period_start']))
     return out
 
@@ -293,11 +306,15 @@ def main():
         'critical_caveats': [
             'Every measure is an INDEX or a PERCENTAGE CHANGE. There are no absolute '
             'vacancy counts anywhere in the public Jobs Online release.',
-            'Because each series is rebased to 100 independently, levels are NOT '
-            'comparable across series. "Auckland IT = 52" and "Northland IT = 52" do '
-            'not mean equal vacancy numbers. Never compute shares or rank regions by level.',
-            'Valid comparisons: change over time within one series, and growth rates '
-            'between series.',
+            'Every series is set to 100 at the Dec 2010 quarter (checked on each run: '
+            'every series starts there at exactly 100). Levels of different series can '
+            'be compared only as change since that common base quarter: "Auckland IT = 52" '
+            'means Auckland IT ads are 48% below their own Dec 2010 level. A level is never '
+            'a size: "Auckland IT = 52" and "Northland IT = 52" do not mean equal vacancy '
+            'numbers, and 150 vs 120 does not mean more ads. Never compute shares or volumes.',
+            'Wherever several index series are shown together, the label must say what is '
+            'compared ("change since Dec 2010"). Annual % change compares between series '
+            'as a growth rate.',
             'Jobs Online counts online job ADVERTISEMENTS. MBIE: "Jobs Online monitors changes in an index of online job advertisements, not the number of actual online job advertisements." and "Online job advertisements are a proxy for all job advertisements as there are other forms of advertising." (mbie.govt.nz Jobs Online page, About Jobs Online, checked 2026-12-16)',
             'SkilledIndex / UnskilledIndex are separate series in the source file. Our check (National, 63 quarters, June 2026 download): SkilledIndex never equals the sum of Highly-Skilled + Skilled + Semi-Skilled and lies within their range every quarter; likewise UnskilledIndex vs Low-Skilled + Unskilled. Never add skill_level series together.',
         ],

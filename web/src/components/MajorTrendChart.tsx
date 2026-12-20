@@ -6,8 +6,8 @@ const WINDOW = 16; // last four years of quarters
 type Props = { major: MajorDemand; asOfQuarter: string | undefined };
 
 // Annual % change (yoy_pct) of the 8 ANZSCO major groups as small multiples: 4 x 2
-// cells on one shared y axis, so the cells compare change rates directly. Only change
-// rates are plotted: the index levels of different series are not comparable.
+// cells on one shared y axis, so the cells compare change rates directly. The caption
+// says so (CLAUDE.md hard constraint 1: wherever series sit together, say what is compared).
 export function MajorTrendChart({ major, asOfQuarter }: Props) {
   const codes = Object.keys(major.groups).sort();
   const full = major.groups[codes[0]].series;
