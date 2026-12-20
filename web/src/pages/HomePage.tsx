@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
 import type { SiteData } from '../App';
-import { CosmicHero } from '../components/CosmicHero';
 import { CoveragePanel } from '../components/CoveragePanel';
 import { MajorTrendChart } from '../components/MajorTrendChart';
-import { PayByField } from '../components/PayByField';
+import { AXIS_MAX, median, PayByField } from '../components/PayByField';
 import { PayDisclaimer } from '../components/PayDisclaimer';
 import { spaLinkClick } from '../spaLink';
-import { formatSignedPct, loadMajorDemand, quarterLabel, useAsync } from '../data/api';
+import { formatNZDCompact, formatNZDk1, formatSignedPct, loadMajorDemand, quarterLabel, useAsync } from '../data/api';
 
 type HomePageProps = {
   site: SiteData;
@@ -32,6 +31,17 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
   }, [major]);
   const maxAbs = Math.max(1, ...bars.map((b) => Math.abs(b.pct)));
 
+  // Facts for the lead chart's sentence, computed from the data, never written in.
+  const payStats = useMemo(() => {
+    const vals = site.listing.map((o) => o.pay_mid_band_midpoint).filter((v): v is number => v !== null);
+    return {
+      n: vals.length,
+      median: median(vals),
+      over: vals.filter((v) => v > AXIS_MAX).length,
+      noPay: site.listing.length - vals.length,
+    };
+  }, [site.listing]);
+
   // Tahatū's own groups, used for navigation only (never joined to ANZSCO).
   const fields = useMemo(() => {
     const m = new Map<string, { code: string; name: string; occs: typeof site.listing }>();
@@ -48,7 +58,33 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
 
   return (
     <main>
-      <CosmicHero site={site} onNavigate={onNavigate} />
+      <section className="bleed pay-hero" aria-labelledby="pay-heading">
+        <div className="page">
+          <div className="pay-intro">
+            <div>
+              <div className="eyebrow">
+                Tahatū pay · {site.listing.length} careers
+              </div>
+              <h1 id="pay-heading" className="h1" style={{ marginTop: '8px', fontSize: 'clamp(30px, 3.6vw, 42px)' }}>
+                What New Zealand careers pay
+              </h1>
+              <p className="lede" style={{ marginTop: '14px' }}>
+                {payStats.n} occupations, one dot each, placed at the midpoint of Tahatū's middle pay band
+                (our calculation); the median is {formatNZDk1(payStats.median)} a year. One row per Tahatū field.
+              </p>
+              <p className="caption" style={{ marginTop: '10px' }}>
+                NZD a year, linear axis from $0, cut at {formatNZDCompact(AXIS_MAX)}: the {payStats.over} occupations
+                above it are pinned at the right end (▸) with their actual values. | marks each row's median (our
+                calculation). {payStats.noPay} occupations have no Tahatū pay and are not drawn. Hover or tap a dot for its range.
+              </p>
+            </div>
+            <PayDisclaimer d={site.meta.pay_disclaimer} compact />
+          </div>
+          <div style={{ marginTop: '24px' }}>
+            <PayByField listing={site.listing} />
+          </div>
+        </div>
+      </section>
 
       <section className="bleed home-section" aria-labelledby="hiring-heading">
         <div className="section-split">
@@ -106,26 +142,6 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
         </div>
       </section>
 
-      <section className="bleed home-section" aria-labelledby="pay-heading">
-        <div className="page">
-          <div className="pay-intro">
-            <div>
-              <div className="eyebrow">Tahatū pay · {site.listing.length} occupations</div>
-              <h2 id="pay-heading" className="h2" style={{ marginTop: '10px' }}>
-                Where each field's pay sits
-              </h2>
-              <p className="lede" style={{ marginTop: '14px' }}>
-                One dot per occupation, placed at the midpoint between Tahatū's mid-lower and mid-upper
-                pay points (our calculation from Tahatū's figures).
-              </p>
-            </div>
-            <PayDisclaimer d={site.meta.pay_disclaimer} compact />
-          </div>
-          <div style={{ marginTop: '20px' }}>
-            <PayByField listing={site.listing} />
-          </div>
-        </div>
-      </section>
 
       <section className="bleed home-section" aria-labelledby="fields-heading">
         <div className="page">

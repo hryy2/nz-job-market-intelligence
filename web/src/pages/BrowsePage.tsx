@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import type { SiteData } from '../App';
-import { searchListing } from '../components/CosmicHero';
+import { searchListing } from '../data/search';
 import { PayDisclaimer } from '../components/PayDisclaimer';
 import { spaLinkClick } from '../spaLink';
 import {

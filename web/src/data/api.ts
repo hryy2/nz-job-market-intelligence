@@ -231,6 +231,11 @@ export function formatNZD(value: number): string {
   return new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD', maximumFractionDigits: 0 }).format(value);
 }
 
+// "$83.5k": one decimal, for a figure quoted in a sentence where rounding to $84k would misstate it.
+export function formatNZDk1(value: number): string {
+  return `$${(Math.round(value / 100) / 10).toString()}k`;
+}
+
 export function formatNZDCompact(value: number): string {
   return `$${Math.round(value / 1000)}k`;
 }
