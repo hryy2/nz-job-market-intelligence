@@ -196,17 +196,18 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           </h2>
           <div className="sec-intro">
             <p className="lede">
-              Change in online job advertising for the eight ANZSCO major groups, {quarterLabel(asOf)} against the
-              same quarter a year earlier.
+              How much more or less each of the eight ANZSCO major groups was advertised online in{' '}
+              {quarterLabel(asOf)} than a year earlier. MBIE publishes an index for these groups, not a yearly
+              change, so we calculated the change from its index.
             </p>
             <SecInfo
               rows={[
-                { label: 'Source', value: 'MBIE Jobs Online, national, ANZSCO major groups' },
+                { label: 'Source', value: 'MBIE Jobs Online index, national, ANZSCO major groups; annual change calculated by us' },
                 { label: 'Data', value: `${quarterLabel(asOf)} vs the same quarter a year earlier` },
               ]}
             >
               <p>
-                <strong>—</strong> means MBIE published no figure: it is not zero.
+                <strong>—</strong> means there is no figure: it is not zero.
               </p>
               <p>{flatBandNote(meta)} The shaded band around zero marks it; bars inside it are grey.</p>
             </SecInfo>
@@ -265,17 +266,18 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           </h2>
           <div className="sec-intro">
             <p className="lede">
-              Every cell shows the same measure, annual % change, quarter by quarter, and all cells share{' '}
+              Each cell shows how much more or less a major group was advertised online than a year earlier,
+              quarter by quarter, calculated by us from MBIE's index for that group. All cells share{' '}
               <strong>one y axis</strong>. So the slopes compare directly as growth rates. They are not job volume
               or market share.
             </p>
             <SecInfo
               rows={[
-                { label: 'Source', value: 'MBIE Jobs Online, national, ANZSCO major groups' },
+                { label: 'Source', value: 'MBIE Jobs Online index, national, ANZSCO major groups; annual change calculated by us' },
                 { label: 'Data', value: `${quarterLabel(trendStart)} to ${quarterLabel(asOf)}, ${TREND_WINDOW} quarters` },
               ]}
             >
-              <p>A gap in a line is a quarter MBIE did not publish, never zero.</p>
+              <p>A gap in a line is a quarter with no figure, never zero.</p>
             </SecInfo>
           </div>
           {major.status === 'ok' && <MajorTrendChart major={major.data} asOfQuarter={asOf} flatBand={flatBand} />}

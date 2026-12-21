@@ -76,10 +76,17 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
       )}
       {title && <h3 className="demand-title">{title}</h3>}
       {title && (
-        <div className="mono demand-sub">
-          Annual % change in online job advertising, each quarter vs the same quarter a year
-          earlier · MBIE Jobs Online, data to {quarterLabel(asOf)}
-        </div>
+        // Meaning first, then where the figure comes from. Two kinds of annual change
+        // reach this chart: MBIE publishes it for unit groups, and we calculate it from
+        // MBIE's index for major groups (MBIE publishes no annual change for those).
+        <p className="demand-sub">
+          {ownSeries
+            ? 'How much more or less this group was advertised online than in the same quarter a year earlier, as published by MBIE.'
+            : demand.mode === 'unit_sparse'
+              ? "MBIE has published figures for this occupation's own group in only a few quarters, so this shows the whole major group instead: how much more or less it was advertised than a year earlier, calculated by us from MBIE's index for that group."
+              : "MBIE does not publish figures for this occupation's own group, so this shows the whole major group instead: how much more or less it was advertised than a year earlier, calculated by us from MBIE's index for that group."}{' '}
+          <span className="mono">Data to {quarterLabel(asOf)}.</span>
+        </p>
       )}
       <MappingPanel occupation={occupation} />
     </>
@@ -133,7 +140,7 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const endRow = lastVis >= 0 ? vis[lastVis] : null;
   const endsEarly = ownSeries && endRow !== null && lastVis < vis.length - 1;
   const primaryName = ownSeries && unit ? `ANZSCO ${unit.anzsco_code}` : demand.major?.name ?? '';
-  const compareName = demand.major ? `${demand.major.name} (major group)` : '';
+  const compareName = demand.major ? `${demand.major.name} (whole major group, calculated by us from MBIE's index)` : '';
 
   return (
     <div className="demand-block">
@@ -151,7 +158,7 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
           {ownSeries && demand.major && (
             <label style={{ fontSize: '13px', color: 'var(--ink-3)', display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
               <input type="checkbox" checked={showCompare} onChange={(e) => setShowCompare(e.target.checked)} />
-              Compare with major group
+              Compare with the whole major group (calculated by us from MBIE's index)
             </label>
           )}
           <div className="g-tabs" role="group" aria-label="Time range">

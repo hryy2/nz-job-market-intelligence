@@ -115,7 +115,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
       // own figure: direction label, always with its number
       const dir = listingEntry?.demand_direction;
       demandText = `${dir ? DIRECTION_TEXT[dir] + ' ' : ''}${formatSignedPct(last.annual_pct_change)}`;
-      demandSub = `vs a year earlier · ANZSCO ${unit.anzsco_code} · ${quarterLabel(last.quarter)}`;
+      demandSub = `vs a year earlier, as published by MBIE · ANZSCO ${unit.anzsco_code} · ${quarterLabel(last.quarter)}`;
       tone = dir === 'flat' ? 'neutral' : last.annual_pct_change >= 0 ? 'up' : 'down';
     } else {
       demandText = '—';
@@ -125,7 +125,11 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
     const s = major.groups[demand.major.code].series;
     const last = s[s.length - 1];
     demandText = formatSignedPct(last.yoy_pct);
-    demandSub = `whole '${demand.major.name}' major group, not this occupation · ${quarterLabel(last.quarter)}`;
+    demandSub = `${
+      demand.mode === 'unit_sparse'
+        ? "MBIE has published only a few quarters for this occupation's group"
+        : "MBIE publishes no figures for this occupation's group"
+    }, so this is the whole '${demand.major.name}' major group, calculated by us from MBIE's index · ${quarterLabel(last.quarter)}`;
     tone = last.yoy_pct === null ? 'neutral' : last.yoy_pct >= 0 ? 'up' : 'down';
   }
 
@@ -216,7 +220,15 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         ? `Whole major group '${demand.major.name}', not this occupation`
         : 'None: no MBIE series matches this occupation';
   const info2 = [
-    { label: 'Source', value: 'MBIE Jobs Online job-ad index' },
+    {
+      label: 'Source',
+      value:
+        (demand.mode === 'unit' || demand.mode === 'unit_unpublished') && unit
+          ? 'MBIE Jobs Online: the annual change MBIE publishes for this group'
+          : demand.major
+            ? "MBIE Jobs Online index for the major group; annual change calculated by us"
+            : 'MBIE Jobs Online',
+    },
     { label: 'Series', value: seriesText },
     {
       label: 'Data',
