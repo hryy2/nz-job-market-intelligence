@@ -1917,22 +1917,28 @@ svg {
   gap: 6px 12px;
   align-items: baseline;
 }
+/* Source tier chips. Never the up / down colours (--pos / --neg): those mean job ads
+   rose or fell, not how a mapping was made. One navy scale, told apart by form as well
+   as weight: solid (verified), outlined (model, index agrees), dashed (model only). */
 .mapping__tier {
+  display: inline-block;
   font-family: var(--font-mono);
   font-size: 12.5px;
   font-weight: 500;
-  padding: 2px 8px;
+  padding: 1px 8px;
   border-radius: 3px;
-  background: var(--fog-2);
-  color: var(--ink-2);
+  border: 1px solid var(--navy);
+  background: var(--paper);
+  color: var(--navy);
 }
 .mapping--t1 .mapping__tier {
-  background: var(--pos-tint);
-  color: var(--pos);
+  background: var(--navy);
+  color: #fff;
 }
 .mapping--t3 .mapping__tier {
-  background: var(--neg-bg);
-  color: var(--neg);
+  border-style: dashed;
+  border-color: var(--ink-muted);
+  color: var(--ink-muted);
 }
 .mapping__target {
   color: var(--ink-2);

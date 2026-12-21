@@ -22,7 +22,12 @@ export function CoveragePanel({ meta }: { meta: Meta }) {
     major_fallback: `belong to an ANZSCO group MBIE does not publish. The page shows the whole major group instead, labelled as such.`,
     none: 'could not be matched to any ANZSCO group: no demand chart.',
   };
+  // The five counts must cover every published occupation: the page's sentence says
+  // 'N published occupations in all' from meta.counts.published.
   const total = ORDER.reduce((n, m) => n + (meta.demand_modes[m] ?? 0), 0);
+  if (total !== meta.counts.published) {
+    throw new Error(`demand_modes sum to ${total}, not the ${meta.counts.published} published occupations`);
+  }
 
   return (
     <div className="coverage">
@@ -46,10 +51,6 @@ export function CoveragePanel({ meta }: { meta: Meta }) {
           </li>
         ))}
       </ul>
-      <p className="caption" style={{ marginTop: '10px' }}>
-        {total} published occupations in all. Which ANZSCO group an occupation belongs to is this site's
-        mapping, not an official concordance; each profile shows how its match was made.
-      </p>
     </div>
   );
 }

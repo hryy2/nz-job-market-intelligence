@@ -161,6 +161,15 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
                 One bar per Tahatū field. Each occupation counts once, at the midpoint of Tahatū's middle pay band
                 (our calculation).
               </p>
+              <p className="caption" style={{ marginTop: '8px' }}>
+                Each mark on a bar is one real occupation's value in that row (nearest-rank, nothing interpolated).
+                NZD a year, linear axis from $0, cut at {formatNZDCompact(AXIS_MAX)}. Hover, tap or tab to a row for its
+                exact five numbers.
+              </p>
+              <p className="caption" style={{ marginTop: '8px' }}>
+                {payStats.noPay} occupations have no Tahatū pay and are not in the chart; that is no figure, not $0.
+                {payStats.noField > 0 && ` ${payStats.noField} with pay have no Tahatū field and are only in the first row.`}
+              </p>
             </div>
             <SecInfo
               rows={[
@@ -178,11 +187,6 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
               <span><i className="pf-key__med" aria-hidden="true" />median, value above</span>
               <span>▸ highest, beyond {formatNZDCompact(AXIS_MAX)}</span>
             </p>
-            <p className="caption">
-              Each mark is one real occupation's value in that row (nearest-rank, nothing interpolated). NZD a year,
-              linear axis from $0, cut at {formatNZDCompact(AXIS_MAX)}. Hover, tap or tab to a row for its exact five
-              numbers.
-            </p>
           </div>
           <div style={{ marginTop: '16px' }}>
             <PayByField listing={listing} />
@@ -195,9 +199,7 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
                 {o.title_en} {formatNZDk1(payValue(o))}
               </span>
             ))}
-            ; a row's highest beyond the cut is pinned at the axis end (▸) with its name.{' '}
-            {payStats.noPay} occupations have no Tahatū pay and are not in the chart; that is no figure, not $0.
-            {payStats.noField > 0 && ` ${payStats.noField} with pay have no Tahatū field and are only in the first row.`}
+            ; a row's highest beyond the cut is pinned at the axis end (▸) with its name.
           </p>
         </section>
 
@@ -208,11 +210,17 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
             Which kinds of work are advertised more than a year ago
           </h2>
           <div className="sec-intro">
-            <p className="lede">
-              How much more or less each of the eight ANZSCO major groups was advertised online in{' '}
-              {quarterLabel(asOf)} than a year earlier. MBIE publishes an index for these groups, not a yearly
-              change, so we calculated the change from its index.
-            </p>
+            <div>
+              <p className="lede" style={{ marginBottom: 0 }}>
+                How much more or less each of the eight ANZSCO major groups was advertised online in{' '}
+                {quarterLabel(asOf)} than a year earlier. MBIE publishes an index for these groups, not a yearly
+                change, so we calculated the change from its index.
+              </p>
+              <p className="caption" style={{ marginTop: '12px' }}>
+                <strong>Reading the bars.</strong> Each bar is a <strong>change rate</strong>, not job volume or
+                market share. Right of the zero line: more ads than a year earlier; left: fewer.
+              </p>
+            </div>
             <SecInfo
               rows={[
                 { label: 'Source', value: 'MBIE Jobs Online index, national, ANZSCO major groups; annual change calculated by us' },
@@ -227,10 +235,6 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           </div>
           <div className="bar-split">
             <div className="bar-note">
-              <p>
-                <strong>Reading the bars.</strong> Each bar is a <strong>change rate</strong>, not job volume or
-                market share. Right of the zero line: more ads than a year earlier; left: fewer.
-              </p>
               <div className="legend-inline mono">
                 <span><i style={{ background: 'var(--pos)' }} />Up</span>
                 <span><i style={{ background: 'var(--ink-muted)' }} />Flat (±{flatBand}%)</span>
@@ -355,10 +359,16 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
               What demand data each occupation has
             </h2>
             <div className="sec-intro">
-              <p className="lede">
-                Not every career here has job-ad figures of its own. MBIE publishes job-ad series for ANZSCO groups,
-                not for Tahatū's occupations, and not for every group in every quarter.
-              </p>
+              <div>
+                <p className="lede" style={{ marginBottom: 0 }}>
+                  Not every career here has job-ad figures of its own. MBIE publishes job-ad series for ANZSCO groups,
+                  not for Tahatū's occupations, and not for every group in every quarter.
+                </p>
+                <p className="caption" style={{ marginTop: '12px' }}>
+                  {meta.counts.published} published occupations in all. Which ANZSCO group an occupation belongs to is
+                  this site's mapping, not an official concordance; each profile shows how its match was made.
+                </p>
+              </div>
               <SecInfo
                 rows={[
                   { label: 'Source', value: "MBIE Jobs Online detailed occupations; this site's Tahatū to ANZSCO mapping" },
