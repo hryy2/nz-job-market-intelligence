@@ -638,12 +638,14 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
   （合并空白、拆成列表或表格）不单独写。写规则（"cut to at most 90 characters"），不写条数，免得过期。
   宁可多说给出去的内容，不可少说
   只重写署名、不碰 4 张表：`python -I -c "import sys; sys.path.insert(0,'etl'); import ingest_tahatu as t; t.write_attribution('out')"`
-- **CC BY 署名四要素（2026-12-21 定）**：凡是按 CC BY 使用的来源，署名里必须同时有：来源标识、版权声明、
-  指明所用授权、授权链接。只写来源不算完成署名。
+- **CC BY 署名规则（2026-12-21 定，同日修订）**：凡是按 CC BY 使用的来源，署名里必须指明所用授权并给出授权链接。
+  版权声明和作者标识按授权方实际提供的内容保留 —— 对方没有提供的，不得替它编写。
+  （初版写成「来源、版权、授权、链接四要素必须同时有」，不准确：CC BY 4.0 要求保留的是授权方**所提供的**版权声明，
+  对方没提供就没有要保留的东西。）
   落实（2026-12-21）：`write_attribution()` 给五段都附 `LICENCE_LINE`（CC BY 4.0 链接），并断言每段都含它；
   TEC 那行落在 `rest`，固定措辞不动；页脚把署名里的 URL 渲染成链接（文字逐字不变，`data-attr` 比对照旧通过）。
-  版权声明只写来源自己给出的：MBIE「Crown Copyright ©」、Stats NZ「Crown copyright ©」、ANZSCO 两行 ©；
-  TEC 与 O*NET 规定的署名措辞里没有版权行（TEC：https://tahatu.govt.nz/using-our-content，2026-12-21 核对），**不替它们编**。
+  版权声明照各来源提供的写：MBIE「Crown Copyright ©」、Stats NZ「Crown copyright ©」、ANZSCO 两行 ©；
+  TEC 用它规定的署名措辞（https://tahatu.govt.nz/using-our-content，2026-12-21 核对），O*NET 同理。
   MBIE 没有规定署名用语（https://www.mbie.govt.nz/copyright，2026-12-21），用 CC BY 通用形式，并写明我们算了同比。
   页面内各信息框的「Source: …」是出处标注，不是署名：每页都有页脚的完整署名，所以不在每个信息框里重复授权
 - **项目名只有一个：`NZ Job Market Intelligence`**（2026-12-16 定）—— 署名、网站标题、README、`package.json` 都用它，
