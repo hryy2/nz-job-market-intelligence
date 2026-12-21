@@ -470,9 +470,11 @@ def main(root):
                 n = du["quarters_since_last"]
                 first_gap = axis[pos[du["last_period"]] + 1][1]
                 # Observation only: MBIE does not say why a group has no figure.
+                banner = (f"MBIE published no figure for this group for {q_end_label}." if n == 1
+                          else f"MBIE published no figure for this group from {first_gap} "
+                               f"to {q_end_label} ({n} quarters).")
                 return {"mode": "unit_unpublished", "unit": unit, "major": m, "_source": src,
-                        "banner": (f"MBIE published no figure for this group from {first_gap} "
-                                   f"to {q_end_label} ({n} quarter{'s' if n != 1 else ''}).")}
+                        "banner": banner}
             return {"mode": "unit_sparse", "unit": None, "major": m, "_source": src,
                     "banner": (f"Not data for {title}. MBIE has published ANZSCO {code} "
                                f"{dim_occ[code]['anzsco_title']} in only {du['quarters_present']} "
