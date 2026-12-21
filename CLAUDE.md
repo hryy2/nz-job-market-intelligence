@@ -309,7 +309,7 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 3. **合并校验**（`crosswalk_llm.py merge`）—— 落 `crosswalk_tahatu_anzsco.csv`。
    必须校验 ANZSCO 码真实存在、无重复、无遗漏；幻觉出来的码会被拒绝置空并报告，不会悄悄流进应用
 4. 人工抽查，改过的置 `reviewed=true`，**merge 不覆盖这些行**。
-   ~~按 confidence 升序~~ 已作废：confidence 实测零信号（见「界面显示规则」）。
+   ~~按 confidence 升序~~ 已作废：confidence 不能当准确度用（见「界面显示规则」；不是「零信号」，那个说法已更正）。
    改为优先看 `index_agrees=false` 的行，其中替代名称指向别处的（`out/crosswalk_index_check.csv`）最先看
 5. 前端标注为「可能对应的职业分类」，带置信度，留手动修正入口
 
@@ -361,13 +361,19 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 模型判断的映射**要显示**。界面显示的是"答案怎么来的"这两个事实：
 
 - 显示 `method` 和 `index_agrees`，**不显示 `confidence`**
-- `confidence` 是模型自评，本项目实测对正确性**零信号**
-  （15 处已确认错误的分布是 high 5 / medium 5 / low 5），仅作为原始记录保留在 CSV 里
+- `confidence` 是模型自评，**不展示**，仅作为原始记录保留在 CSV 里。
+  ~~本项目实测对正确性零信号（15 处已确认错误的分布是 high 5 / medium 5 / low 5）~~ **这个结论是错的（2026-12-21 更正）**：
+  当初只看了出错行里各档的条数（分子），没有除以各档的总条数（分母）。各档基数是 high 481 / medium 243 / low 130
+  （`crosswalk_tahatu_anzsco.pre_fix.csv` 的 854 行，method 全是 llm）。复核前后改了组的 24 行里 high 5 / medium 7 / low 12，
+  出错率 1.0% / 2.9% / 9.2%，low 约是 high 的 9 倍 —— 有信号。算法：逐行比 pre_fix 与现行 CSV 的 `(anzsco_code, absent_code)`。
+  但这不是错误率：被复核的只有能和 ABS 标题对上的行（确定性匹配器 + 标题索引），对不上的那些错多少未知，从没抽过随机样本。
+  不展示的理由因此是：(1) 每一档都出过错，包括 high；(2) 从未对随机样本核对；(3) 界面展示的是来源这个事实（method / index_agrees），
+  不是模型的自我报告
 - 三档：
   1. **已核实** —— `method` = `deterministic` 或 `manual`，含义是"官方索引查表确定，或人工逐条核验"
   2. **模型推断且索引印证** —— `method` = `llm` 且 `index_agrees` = `true`
   3. **仅模型推断** —— `method` = `llm` 且 `index_agrees` = `false`
-- 仅模型推断那一档按实测错误率（6%–12%）约有 10% 有误，**README 要写明**
+- ~~仅模型推断那一档按实测错误率（6%–12%）约有 10% 有误，README 要写明~~ 这个数从仓库里的数据算不出来（没有随机抽样），README 没写，写的是「没有测过的错误率，按未核实对待」（2026-12-21）
 - **`manual` 不是可靠性排名。** Forest manager、Die caster、Business analyst 三条判断行
   恰恰是因为标题证据和内容证据冲突才标成 `manual` 的，不比第二档更确定（Business analyst 本身就有歧义）。
   细节由 `reason` 承担：界面上点开某条时**显示 `reason` 原文**，不要只给档名
@@ -403,7 +409,7 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
    页面上每条已有来源档和 `reason`，而且条数是会过期的硬编码数字
 2. ~~`meta.json` 的 `todo` 字段移走~~ **已完成（2026-12-16）**：字段已删（内容是 `period_range` 待办，原样在下文「TODO：下次换 MBIE 数据时」）；
    `build_data.py` 加 `todo_markers()` 守卫（key 名含 todo 或字符串值含 TODO 即退出 1、不写入），两种注入都实测会失败。
-   **未做**：README 方法论一节的 ANZSCO 许可陈述 —— 仓库根目录还没有 README。下面是原始说明：
+   ~~未做：README 方法论一节的 ANZSCO 许可陈述~~ **已完成（2026-12-21）**：README「Licence terms for ANZSCO and MBIE data」，见硬约束三。下面是原始说明：
    **`meta.json` 的 `todo` 字段移走**（`contract`、`data_as_of_note` 保留，它们是给读数据的人看的）。
    `/data/meta.json` 上线后公开可访问。ANZSCO 许可未核实，改成面向读者的陈述写进 README 方法论一节；
    内部待办只留在本文件和 `ATTRIBUTION.txt`。同时补守卫缺口：现在 `build_data.py` 只查公开署名文件含不含 TODO，
@@ -621,9 +627,9 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
 - 展示 Tahatū 数据处必须带固定措辞署名，措辞不能改。
   署名文本由 `ingest_tahatu.py` 的 `write_attribution()` 生成**两份**（都入库）：
   - `out/attribution_public.txt` —— 网站显示的唯一版本，`build_data.py` 只读这份写进 `meta.json` 的 `attribution_text`。
-    含 TEC 段（协议 Schedule 1 固定措辞，不能改）+ 修改说明、O*NET 段、ANZSCO 段（来源 + 版权 + 致谢，**不声明许可版本**）、
+    含 TEC 段（协议 Schedule 1 固定措辞，不能改）+ 修改说明、O*NET 段、ANZSCO 段（来源 + 版权 + 致谢 + 许可：ABS 部分 CC BY 4.0，Stats NZ 部分用 Stats NZ 规定的「改编或收入合集」署名句，逐字，2026-12-21 起）、
     Stats NZ / IDI / IRD 段、MBIE 来源、"not affiliated" 一行
-  - `out/ATTRIBUTION.txt` —— 内部记录：公开各段原样 + 措辞核对日期、`STATSNZ_ADAPTATIONS` 改动清单、ANZSCO 文件来历与许可 TODO。不发布
+  - `out/ATTRIBUTION.txt` —— 内部记录：公开各段原样 + 措辞核对日期、`STATSNZ_ADAPTATIONS` 改动清单、ANZSCO 文件来历与许可核对记录（2026-12-21 已核实，原 TODO 已关闭）。不发布
   两份由同一组段落字符串拼出，脚本断言公开段落逐字出现在两份里、内部标记（TODO、`Changes:` 等）不出现在公开版；
   `build_data.py` 遇到公开版含 TODO 直接报错。**拆分在生成端做，不要在 build 端按分隔符解析。**
   **整份文件由脚本生成，要改署名就改脚本，不要手改 txt**，否则重跑会静默覆盖。
@@ -642,8 +648,9 @@ ANZSCO 覆盖率每季浮动（150–237 / 250），必然有职业映到「本�
   原因见「入库惯例」：从来源取回的输入不入库。（旧理由「三方署名未定稿」已不成立：署名已定稿并逐字核过，
   CC BY 4.0 也准许带署名再分发。）
 - **ABS 原始发布文件 `12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and Specialisations v3.xls` 不入库**（已在 `.gitignore`）。
-  原因：从来源取回的输入（「入库惯例」）；另外 ANZSCO 的许可条款还没核实（`ATTRIBUTION.txt` ANZSCO 段的 TODO）。
-  派生 CSV 加署名入库，和转发 ABS 原始发布文件是两回事；许可定之前不做后一步。
+  原因：从来源取回的输入（「入库惯例」）；许可已于 2026-12-21 核实（我们的读法，见 README 与 `ATTRIBUTION.txt` ANZSCO 段）：ABS 与 Stats NZ 网站默认 CC BY 4.0，
+  索引文件上两行 © 是归属声明、不是授权声明；ABS 页上「产品内未标示授权则适用完整版权条款」那句的上下文是给个别客户的客制化报告，
+  我们认为不适用于公开下载。原始 xls 仍不入库：理由是「入库惯例」，不再是许可未定。
   由它派生的 `anzsco_v12_index.csv` 入库（`etl/build_anzsco_index.py` 生成，含断言）。
   取得方式：ABS 1220.0 ANZSCO Version 1.2（2013-06-26）页面的 Downloads 标签 → Data Cubes →
   "12200 ANZSCO Version 1.2 Index of principal titles, alternative titles and specialisations"，
@@ -870,7 +877,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - **抽查要抽最可能错的，不是抽顺眼的。** PieceTrack 用写手留出法（整人扣出）
   而不是随机划分，因为真实场景就是遇到没见过的人。
   本项目对应：映射表优先抽 `index_agrees=false`、且替代名称证据与现值冲突的行
-  （原先写的「按 confidence 升序」已作废，confidence 实测零信号）。
+  （原先写的「按 confidence 升序」已作废：confidence 不是准确度。它并非零信号，但被复核的行不是随机样本，见「界面显示规则」）。
 
 ---
 

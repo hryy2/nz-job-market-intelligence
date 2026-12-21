@@ -32,7 +32,7 @@ This data is sourced from the Tertiary Education Commission through the Tahatū 
 
 This project includes information from O*NET OnLine by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was first modified by the Tertiary Education Commission for Tahatū, and has been further modified (restructured, and shortened or partly left out only in the excerpts used for ANZSCO mapping) by NZ Job Market Intelligence. USDOL/ETA has not approved, endorsed, or tested these modifications.
 
-This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the source. The classification content has not been modified.
+This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the source. The classification content has not been modified. The ABS material is used under the Creative Commons Attribution 4.0 International licence. This work includes Stats NZ’s data which are licensed by Stats NZ for reuse under the Creative Commons Attribution 4.0 International licence.
 
 The full attribution, with notes on how the wording was checked:
 `out/ATTRIBUTION.txt`.

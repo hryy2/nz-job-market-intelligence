@@ -15,13 +15,31 @@ Modifications made in this project: Tahatū content has been restructured into t
 This project includes information from O*NET OnLine by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was first modified by the Tertiary Education Commission for Tahatū, and has been further modified (restructured, and shortened or partly left out only in the excerpts used for ANZSCO mapping) by NZ Job Market Intelligence. USDOL/ETA has not approved, endorsed, or tested these modifications.
 
 == ANZSCO (ABS / Stats NZ) ==
-TODO: confirm the exact licence and required notice for the 2013 ANZSCO v1.2
-release against an ABS or Stats NZ source. Until then the public text names
-source and copyright and claims no licence. Source and copyright are from
-this project's records (CROSSWALK_FIX_SPEC.md section 1).
+Licence: checked 2026-12-21, resolved (previously an open item).
+The index file carries two ownership lines on every sheet, "© Commonwealth of
+Australia 2013" and "© Crown Copyright New Zealand 2013", and no licence notice.
+ABS half: https://www.abs.gov.au/website-privacy-copyright-and-disclaimer says all
+material on the website is CC BY 4.0, with listed exceptions; the only one naming
+a classification is "Occupation Standard Classification for Australia (OSCA)
+branding and artwork". The sentence "Where no indication of licensing is provided
+within the product, full copyright terms will apply." sits in the paragraph on
+customised data reports for individual clients; we read it as not covering
+public downloads. The archived 1220.0 v1.2 page links to that page as
+"Creative commons".
+NZ half: https://www.stats.govt.nz/about-us/copyright says content Stats NZ
+produces is CC BY 4.0 unless otherwise specified, except photos, graphics, logos
+or anything with a specific copyright statement. We read "© Crown Copyright New
+Zealand 2013" as an ownership notice, not such a statement, because the same
+page says all Stats NZ material is protected by Crown copyright and then
+licenses it. Our reading, not a statement by ABS or Stats NZ.
+Public text now: ABS material used under CC BY 4.0, plus the Stats NZ statement
+for adapted / collected content ("includes"): the CSVs restructure the files and
+the project combines them with other sources.
+Source and copyright lines are from this project's records (CROSSWALK_FIX_SPEC.md
+section 1) and the index file itself.
 Provenance: Structure (anzsco_v12_occupations.csv, anzsco_v12_unit_groups.csv): not downloaded from the ABS website directly; taken from the open-source nzherald/ANZSCO data package, which bundles the original ABS release file "1220.0 ANZSCO Version 1.2 Structure v3.xls" and a CSV derived from it (provenance and verification: CROSSWALK_FIX_SPEC.md section 1). Title index (anzsco_v12_index.csv): extracted from the ABS release file "12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and Specialisations v3.xls", downloaded from the ABS 1220.0 Version 1.2 page; the original file is not redistributed in this repository. anzsco_v12_unit_groups.csv is an extraction to one row per unit group, with lower-cased column names and an added in_mbie_menu flag, and anzsco_v12_index.csv separates the index markers (P/A/S/N, Aus/NZ) into their own columns.
 
-This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the source. The classification content has not been modified.
+This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the source. The classification content has not been modified. The ABS material is used under the Creative Commons Attribution 4.0 International licence. This work includes Stats NZ’s data which are licensed by Stats NZ for reuse under the Creative Commons Attribution 4.0 International licence.
 
 == Stats NZ / IDI / Inland Revenue (Tahatū pay data) ==
 Adapted from the Disclaimers on https://tahatu.govt.nz/our-data (checked

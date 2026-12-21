@@ -46,14 +46,20 @@ ONET_ATTRIBUTION = (
 
 # anzsco_v12_occupations.csv / anzsco_v12_unit_groups.csv (repo root).
 # Provenance and the checks that justify trusting them: CROSSWALK_FIX_SPEC.md §1.
-# Public part: source, copyright, acknowledgement. No licence is claimed until
-# it is confirmed (see the TODO in ATTRIBUTION_FILE).
+# Public part: source, copyright, acknowledgement, licence. Licence checked
+# 2026-12-21 against both owners' copyright pages (see the note in ATTRIBUTION_FILE).
+# The last sentence is Stats NZ's prescribed statement for content that is
+# adapted or included in a collection, with "based on/includes" resolved to
+# "includes"; it must stay word for word (curly apostrophe included).
 ANZSCO_ATTRIBUTION = (
     'This project uses the Australian and New Zealand Standard Classification of '
     'Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau '
     'of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / '
     '© Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the '
-    'source. The classification content has not been modified.'
+    'source. The classification content has not been modified. The ABS material '
+    'is used under the Creative Commons Attribution 4.0 International licence. '
+    'This work includes Stats NZ’s data which are licensed by Stats NZ for reuse '
+    'under the Creative Commons Attribution 4.0 International licence.'
 )
 # Internal record: where the files came from and what was done to them.
 ANZSCO_PROVENANCE = (
@@ -213,10 +219,28 @@ and must not be altered. (The website's general-reuse version differs slightly:
 """
 
 INTERNAL_NOTES = {
-    'anzsco': ('TODO: confirm the exact licence and required notice for the 2013 ANZSCO v1.2\n'
-               'release against an ABS or Stats NZ source. Until then the public text names\n'
-               'source and copyright and claims no licence. Source and copyright are from\n'
-               "this project's records (CROSSWALK_FIX_SPEC.md section 1).\n"
+    'anzsco': ('Licence: checked 2026-12-21, resolved (previously an open item).\n'
+               'The index file carries two ownership lines on every sheet, "© Commonwealth of\n'
+               'Australia 2013" and "© Crown Copyright New Zealand 2013", and no licence notice.\n'
+               'ABS half: https://www.abs.gov.au/website-privacy-copyright-and-disclaimer says all\n'
+               'material on the website is CC BY 4.0, with listed exceptions; the only one naming\n'
+               'a classification is "Occupation Standard Classification for Australia (OSCA)\n'
+               'branding and artwork". The sentence "Where no indication of licensing is provided\n'
+               'within the product, full copyright terms will apply." sits in the paragraph on\n'
+               'customised data reports for individual clients; we read it as not covering\n'
+               'public downloads. The archived 1220.0 v1.2 page links to that page as\n'
+               '"Creative commons".\n'
+               'NZ half: https://www.stats.govt.nz/about-us/copyright says content Stats NZ\n'
+               'produces is CC BY 4.0 unless otherwise specified, except photos, graphics, logos\n'
+               'or anything with a specific copyright statement. We read "© Crown Copyright New\n'
+               'Zealand 2013" as an ownership notice, not such a statement, because the same\n'
+               'page says all Stats NZ material is protected by Crown copyright and then\n'
+               'licenses it. Our reading, not a statement by ABS or Stats NZ.\n'
+               'Public text now: ABS material used under CC BY 4.0, plus the Stats NZ statement\n'
+               'for adapted / collected content ("includes"): the CSVs restructure the files and\n'
+               'the project combines them with other sources.\n'
+               "Source and copyright lines are from this project's records (CROSSWALK_FIX_SPEC.md\n"
+               'section 1) and the index file itself.\n'
                'Provenance: ' + ANZSCO_PROVENANCE),
     'statsnz': STATSNZ_ADAPTATIONS,
 }
