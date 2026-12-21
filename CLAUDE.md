@@ -443,7 +443,7 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
        `fixed`（固定段）和 `rest`（我们的修改说明），`check_fixed_split()` 断言 `fixed + "\n" + rest == body`，
        `build_data.py` 再调一次（篡改实测会报错）。其余各段和修改说明照旧折叠
      - **Tahatū 薪资免责声明跟着每一处薪资数字走**（`web/src/components/PayDisclaimer.tsx`，逐字）：详情页顶部薪资卡、
-       「What you would earn」一节、Browse 表格上方（不折叠）、首页薪资图旁。核查时发现它此前只在「What you would earn」一节
+       「What you would earn」一节、Browse 标题区信息框（不折叠，2026-12-21 起，此前在表格上方）、首页薪资图旁。核查时发现它此前只在「What you would earn」一节
      - 详情页单栏时（≤1024px）右栏里与「How to get in」重复的两块（Getting in、Registration）隐藏，只留领域和映射来源
      - 首页薪资图改回**线性轴**，从 $0 起，截在 $250k。超出的职业画在轴右端（▸），逐个标名字和真实值，不删、不合并成「其他」；
        标题写明截断点。依据（2026-12-21 量的，2026-06 那一期）：836 条，中位数 $83.5k，90% 在 $50k–$120k；
@@ -469,6 +469,12 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
      2026-12-21 在浏览器里从 `occupations.json` 独立重算 13 行，全部一致；12 个领域条数之和 = 836。
      同比条形：零线位置由数据定，±5% 平区间画成阴影带，区间内的条为灰色，旁边写 `flatBandNote()` 和「— 不是零」。
      截图在 `design/screenshots/`（不入库，用 DevTools 协议按精确视口截：Chrome 新 headless 窗口最窄约 500px，390 宽不能直接 `--window-size`）
+   - **Browse 按首页的分区标题规矩重做（2026-12-21）**：小标 → 通栏大标题 → 分隔线 → 左导语 | 右信息框（`SecInfo`），
+     Tahatū 薪资免责声明逐字放进信息框，不再横在表格上方。筛选框占主要宽度（placeholder 完整显示），排序下拉按选项定宽：
+     选项用短名，选中非默认排序时控件下方写出完整的「Sorted on …」（排哪个数照旧写明）。领域筛选条改成换行排布，不再横向滚动截断。
+     行密度：薪资列不换行（区间 + middle 两行），右两列表头缩成 `MBIE series` / `Mapping`；1440 下 100 行平均约 47px（此前 73px）。
+     需求模式五档的短标签各不相同（`unit_sparse` 与 `major_fallback` 此前都写 "Major group only"，现分开），单元格悬停给出
+     `meta.demand_rules` 全文，图例逐条列出五档和三档映射来源。名字行只放 te reo 名和 T 码（不截断），领域移出该行
    - 同比网格（250 个四位组、每组一格）试渲染过后**作废**（2026-12-21）：每格 59 季挤在 ~44px 里读不出单季，
      画面被 2021–22 一次贴边的反弹主导；草图未入库、已删
    约束不变：排名和进度条只能用变化率（同比，或写明「相对 2010 年 12 月」的累计变化），不能把指数水平当规模，

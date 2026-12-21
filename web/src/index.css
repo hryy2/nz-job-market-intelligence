@@ -2216,22 +2216,32 @@ svg {
    BROWSE: denser header, one-row field filter, folded legend
    ========================================================= */
 .browse-head {
-  padding: 20px 0 14px;
+  padding: 28px 0 16px;
+}
+/* same section head as home (.sec-intro), tighter below because the controls follow */
+.browse-intro {
+  margin: var(--s-4) 0 var(--s-5);
+  padding-top: var(--s-4);
+}
+.b-header .infobox {
+  background: var(--paper);
 }
 .browse-controls {
-  margin-top: 14px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 10px;
   align-items: center;
 }
+/* the filter is typed into, so it takes the width; the sort select is as wide as its options */
 .browse-q {
-  flex: 0 1 380px;
+  flex: 1 1 420px;
+  min-width: 0;
   height: 38px;
   padding: 0 12px;
   border: 1.5px solid var(--navy);
   border-radius: 4px;
   background: #fff;
+  font-size: 14px;
 }
 .browse-sort-label {
   margin-left: 8px;
@@ -2239,13 +2249,19 @@ svg {
   color: var(--ink-muted);
 }
 .browse-sort {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   max-width: 100%;
   height: 38px;
   padding: 0 10px;
   border: 1.5px solid var(--navy);
   border-radius: 4px;
   background: #fff;
+}
+.browse-sort-note {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
 }
 .browse-sort-caveat {
   flex: 1 1 100%;
@@ -2258,19 +2274,18 @@ svg {
   color: var(--ink-2);
   max-width: 72ch;
 }
+/* wraps onto a second row rather than scrolling: every field is visible, none cut at the edge */
 .chip-row {
   margin-top: 12px;
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
   gap: 6px;
-  padding-bottom: 4px;
-  scrollbar-width: thin;
 }
 .chip-row .chip {
   flex: 0 0 auto;
   margin: 0;
-  padding: 5px 12px;
+  padding: 4px 11px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .browse-legend {
@@ -2290,18 +2305,23 @@ svg {
   margin: 8px 0 4px;
   line-height: 1.6;
 }
+/* density: two lines per cell at most, ~45px a row */
+.browse-table td {
+  padding: 4px 12px;
+  line-height: 1.35;
+}
 .browse-table td:first-child {
-  min-width: 260px;
-  max-width: 340px;
+  min-width: 320px;
+}
+.browse-table .tt {
+  line-height: 1.3;
 }
 .browse-table .ts {
-  margin-top: 1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  margin-top: 0;
+  line-height: 1.35;
 }
-.browse-table td:nth-child(2) .ts {
-  white-space: normal;
+.browse-table td:nth-child(2) {
+  white-space: nowrap;
 }
 .dir {
   white-space: nowrap;

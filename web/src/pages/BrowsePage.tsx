@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState } from 'react';
 import type { SiteData } from '../App';
 import { searchListing } from '../data/search';
 import { PayDisclaimer } from '../components/PayDisclaimer';
+import { SecInfo } from '../components/SecInfo';
 import { spaLinkClick } from '../spaLink';
 import {
   DIRECTION_ARROW,
@@ -21,11 +22,13 @@ type BrowsePageProps = {
   onNavigate: (hash: string) => void;
 };
 
+// Each mode keeps its own short label, so the five stay distinguishable in the column;
+// the cell's title is the full rule from meta.demand_rules.
 export const DEMAND_MODE_SHORT: Record<DemandMode, string> = {
   unit: 'Own ANZSCO group',
   unit_unpublished: 'Own group, no latest figure',
-  unit_sparse: 'Major group only',
-  major_fallback: 'Major group only',
+  unit_sparse: 'Major group: own group sparse',
+  major_fallback: 'Major group: own group not published',
   none: 'No MBIE data',
 };
 
@@ -51,7 +54,8 @@ const MBIE_AVI_CAVEAT = {
 // treated as 0: they go after all valued rows, under their own divider.
 type SortId = 'title' | 'pay_lower' | 'pay_upper' | 'training' | 'yoy';
 type SortSpec = {
-  label: string;
+  label: string; // full statement of what is sorted on, shown under the controls
+  short: string; // the option text
   key?: (o: ListingEntry) => number | null;
   desc?: boolean;
   tiebreak?: (o: ListingEntry) => number;
@@ -60,24 +64,28 @@ type SortSpec = {
 
 function sortSpecs(quarter: string): Record<SortId, SortSpec> {
   return {
-    title: { label: 'Title, A to Z' },
+    title: { label: 'Title, A to Z', short: 'Title, A to Z' },
     pay_lower: {
       label: "Starting pay: Tahatū's lower pay point, highest first",
+      short: 'Starting pay, highest first',
       key: (o) => o.pay?.lower ?? null, desc: true,
       noValue: 'No pay published by Tahatū',
     },
     pay_upper: {
       label: "Top of range: Tahatū's upper pay point, highest first",
+      short: 'Top of pay range, highest first',
       key: (o) => o.pay?.upper ?? null, desc: true,
       noValue: 'No pay published by Tahatū',
     },
     training: {
       label: "Quickest way in: lower end of Tahatū's training range, shortest first",
+      short: 'Quickest way in, shortest first',
       key: (o) => o.training.min_years, tiebreak: (o) => o.training.max_years ?? 0,
       noValue: "'No specific training' in Tahatū: no duration given, so not ranked with the years",
     },
     yoy: {
       label: `Job ads: annual change for the occupation's own ANZSCO group, ${quarter}, highest first`,
+      short: 'Job ads annual change, highest first',
       key: (o) => o.latest_annual_pct_change, desc: true,
       noValue: `No MBIE figure for the occupation's own group in ${quarter}: not zero, not ranked`,
     },
@@ -122,7 +130,7 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
     const found = search.trim() ? searchListing(inField, search) : [...inField].sort((a, b) => a.title_en.localeCompare(b.title_en));
     return applySort(found, specs[sortId]);
   }, [listing, fieldFilter, search, specs, sortId]);
-  const titleLabel = search.trim() ? 'Best match to the filter text' : specs.title.label;
+  const titleLabel = search.trim() ? 'Best match to the filter text' : specs.title.short;
   const COLS = 6;
 
   return (
@@ -132,13 +140,21 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
           <div className="eyebrow">
             Directory · {meta.counts.published} occupations · MBIE data to {quarterLabel(asOf)}
           </div>
-          <h1 className="h1" style={{ marginTop: '6px', fontSize: 'clamp(30px, 4vw, 38px)' }}>
-            Every career, side by side
-          </h1>
-          <p className="lede" style={{ marginTop: '6px' }}>
-            Every published Tahatū occupation, with its pay range and training time from Tahatū and
-            the latest annual change in MBIE job advertising for its own ANZSCO group.
-          </p>
+          <h1 className="h1 sec__title">Every career, side by side</h1>
+          <div className="sec-intro browse-intro">
+            <p className="lede">
+              Every published Tahatū occupation, with its pay range and training time from Tahatū and
+              the latest annual change in MBIE job advertising for its own ANZSCO group.
+            </p>
+            <SecInfo
+              rows={[
+                { label: 'Source', value: 'Pay and training: Tahatū. Job ads: MBIE Jobs Online' },
+                { label: 'Data', value: `${meta.counts.published} occupations; MBIE to ${quarterLabel(asOf)}` },
+              ]}
+            >
+              <PayDisclaimer d={meta.pay_disclaimer} compact />
+            </SecInfo>
+          </div>
 
           <div className="browse-controls">
             <label htmlFor="browse-q" className="sr-only">
@@ -169,10 +185,11 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
             >
               {(Object.keys(specs) as SortId[]).map((id) => (
                 <option key={id} value={id}>
-                  {id === 'title' ? titleLabel : specs[id].label}
+                  {id === 'title' ? titleLabel : specs[id].short}
                 </option>
               ))}
             </select>
+            {sortId !== 'title' && <p className="browse-sort-note">Sorted on {specs[sortId].label}</p>}
             {sortId === 'yoy' && (
               <p className="browse-sort-caveat" role="note">
                 MBIE on its index: “{MBIE_AVI_CAVEAT.text}” (
@@ -214,11 +231,13 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
               <strong>—</strong> in <em>Pay</em>: Tahatū publishes no pay for this job.
               Pay is Tahatū's yearly range, lowest to highest point; the smaller line is its middle band.
               <br />
-              <em>Training</em> is Tahatū's own wording. <em>ANZSCO mapping</em>: how this site matched the
-              occupation to an ANZSCO group ({Object.values(meta.mapping_tiers).map((t) => t.label).join('; ')}).
+              <em>Training</em> is Tahatū's own wording. <em>MBIE series</em>: which MBIE series the occupation's
+              page charts ({(Object.keys(DEMAND_MODE_SHORT) as DemandMode[]).map((k) => `${DEMAND_MODE_SHORT[k]}: ${meta.demand_rules.modes[k]}`).join('; ')}).
+              <br />
+              <em>Mapping</em>: how this site matched the occupation to an ANZSCO group (
+              {([1, 2, 3] as const).map((t) => `${TIER_SHORT[t]}: ${meta.mapping_tiers[String(t)]?.label}`).join('; ')}).
             </p>
           </details>
-          <PayDisclaimer d={meta.pay_disclaimer} compact />
           <div className="browse-table-wrap">
             <table className="browse-table">
               <thead>
@@ -227,8 +246,8 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
                   <th scope="col">Pay a year (Tahatū)</th>
                   <th scope="col">Training (Tahatū)</th>
                   <th scope="col">Job ads, annual change ({quarterLabel(asOf)})</th>
-                  <th scope="col">MBIE demand series</th>
-                  <th scope="col">ANZSCO mapping</th>
+                  <th scope="col">MBIE series</th>
+                  <th scope="col">Mapping</th>
                 </tr>
               </thead>
               <tbody>
@@ -258,9 +277,11 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
                         >
                           {o.title_en}
                         </a>
-                        <span className="ts">
-                          {[o.title_mi, o.code, o.field?.name ?? NO_FIELD].filter(Boolean).join(' · ')}
-                          {!o.has_description && ' · no description in Tahatū'}
+                        <span className="ts" title={o.field ? `Field in Tahatū: ${o.field.name}` : undefined}>
+                          {[o.title_mi, o.code].filter(Boolean).join(' · ')}
+                          {!o.field && !o.has_description
+                            ? ' · no field or description in Tahatū'
+                            : `${!o.field ? ` · ${NO_FIELD}` : ''}${!o.has_description ? ' · no description in Tahatū' : ''}`}
                         </span>
                       </td>
                       <td>
@@ -286,7 +307,9 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
                           </span>
                         )}
                       </td>
-                      <td>{o.demand_mode === 'none' ? <span className="na">{DEMAND_MODE_SHORT.none}</span> : DEMAND_MODE_SHORT[o.demand_mode]}</td>
+                      <td title={meta.demand_rules.modes[o.demand_mode]}>
+                        {o.demand_mode === 'none' ? <span className="na">{DEMAND_MODE_SHORT.none}</span> : DEMAND_MODE_SHORT[o.demand_mode]}
+                      </td>
                       <td title={meta.mapping_tiers[String(o.mapping_tier)]?.label}>{TIER_SHORT[o.mapping_tier]}</td>
                     </tr>
                     </Fragment>
