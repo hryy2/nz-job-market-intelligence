@@ -94,7 +94,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
       // own figure: direction label, always with its number
       const dir = listingEntry?.demand_direction;
       demandText = `${dir ? DIRECTION_TEXT[dir] + ' ' : ''}${formatSignedPct(last.annual_pct_change)}`;
-      demandSub = `vs a year earlier, as published by MBIE · ANZSCO ${unit.anzsco_code} · ${quarterLabel(last.quarter)}`;
+      demandSub = `as published by MBIE · ANZSCO ${unit.anzsco_code} · ${quarterLabel(last.quarter)}`;
       tone = dir === 'flat' ? 'neutral' : last.annual_pct_change >= 0 ? 'up' : 'down';
     } else {
       demandText = '—';
