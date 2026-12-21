@@ -1,10 +1,11 @@
 import { ExternalLink } from 'lucide-react';
+import { useCallback, useRef } from 'react';
 import type { SiteData } from '../App';
 import { DemandChart } from '../components/DemandChart';
 import { DistBand } from '../components/DistBand';
 import { MappingSummary } from '../components/MappingPanel';
-import { PayDisclaimer } from '../components/PayDisclaimer';
 import { PayRangeChart } from '../components/PayRangeChart';
+import { SecInfo } from '../components/SecInfo';
 import { spaLinkClick } from '../spaLink';
 import {
   DIRECTION_ARROW,
@@ -42,7 +43,29 @@ async function loadAll(code: string): Promise<Loaded> {
   return { occ, unit, major };
 }
 
+// The pinned "At a glance" card's height, written as --glance-h on the grid so each
+// section's info box can pin just below it (and section 1 is never shorter than it);
+// the last box's height as --last-info-h, so the card is released together with it.
+function useGlanceHeight() {
+  const obs = useRef<ResizeObserver | null>(null);
+  return useCallback((el: HTMLElement | null) => {
+    obs.current?.disconnect();
+    obs.current = null;
+    if (!el || !el.parentElement) return;
+    const grid = el.parentElement;
+    const last = grid.querySelector<HTMLElement>('.ps-info--4');
+    obs.current = new ResizeObserver(() => {
+      grid.style.setProperty('--glance-h', `${el.offsetHeight}px`);
+      // the card must leave with the last box, not sit pinned while that box is pushed up under it
+      grid.style.setProperty('--last-info-h', `${last?.offsetHeight ?? 0}px`);
+    });
+    obs.current.observe(el);
+    if (last) obs.current.observe(last);
+  }, []);
+}
+
 export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerProfilePageProps) {
+  const glanceRef = useGlanceHeight();
   const known = occupationCode && site.listing.some((o) => o.code === occupationCode);
   const state = useAsync(() => (known ? loadAll(occupationCode!) : Promise.reject(new Error('unknown'))), [occupationCode]);
 
@@ -186,6 +209,24 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
     </p>
   );
 
+  const seriesText =
+    (demand.mode === 'unit' || demand.mode === 'unit_unpublished') && unit
+      ? `ANZSCO ${unit.anzsco_code}, this occupation's own group`
+      : (demand.mode === 'unit_sparse' || demand.mode === 'major_fallback') && demand.major
+        ? `Whole major group '${demand.major.name}', not this occupation`
+        : 'None: no MBIE series matches this occupation';
+  const info2 = [
+    { label: 'Source', value: 'MBIE Jobs Online job-ad index' },
+    { label: 'Series', value: seriesText },
+    {
+      label: 'Data',
+      value:
+        demand.mode === 'unit_unpublished' && unit?.last_quarter
+          ? `to ${qLatest}; last figure ${quarterLabel(unit.last_quarter)}`
+          : `to ${qLatest}`,
+    },
+  ];
+
   return (
     <main style={{ paddingBottom: '72px' }}>
       <section className="b-header bleed">
@@ -223,7 +264,6 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
                 {pay ? 'a year · mid-lower to mid-upper (Tahatū)' : 'Tahatū has no pay figures for this job'}
               </div>
               <div className="vit-band">{payBand}</div>
-              {pay && <PayDisclaimer d={site.meta.pay_disclaimer} compact />}
             </div>
 
             <div className="b-vit">
@@ -257,8 +297,8 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
       </section>
 
       <div className="page profile-body">
-        <div className="profile-main">
-      <section className="b-sec">
+      <div className="ps-row ps-row--1">
+      <section className="b-sec ps ps--1">
         <div>
           <h2 className="h2">
             <span className="b-step">1</span>What you would earn
@@ -266,8 +306,10 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
           <PayRangeChart occupation={occ} />
         </div>
       </section>
+      </div>
 
-      <section className="b-sec">
+      <div className="ps-row ps-row--2">
+      <section className="b-sec ps ps--2">
         <div>
           <h2 className="h2">
             <span className="b-step">2</span>Whether job advertising is rising or falling
@@ -275,8 +317,13 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
           <DemandChart key={occ.code} occupation={occ} unit={unit} major={major} meta={site.meta} />
         </div>
       </section>
+      <SecInfo className="ps-info ps-info--2" label="About section 2" rows={info2}>
+        <p>Annual % change on a year earlier, not a count of ads. A gap is a quarter with no MBIE figure: not zero.</p>
+      </SecInfo>
+      </div>
 
-      <section className="b-sec">
+      <div className="ps-row ps-row--3">
+      <section className="b-sec ps ps--3">
         <div>
           <h2 className="h2">
             <span className="b-step">3</span>What the work is
@@ -331,8 +378,23 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
           ))}
         </div>
       </section>
+      <SecInfo
+        className="ps-info ps-info--3"
+        label="About section 3"
+        rows={[
+          { label: 'Source', value: 'Tahatū occupation record (Tertiary Education Commission)' },
+          { label: 'Updated', value: `${occ.last_updated.slice(0, 10)} (Tahatū)` },
+        ]}
+      >
+        <p>Description, life on the job and work activities are Tahatū's own wording.</p>
+        {what.tasks.some((t) => t.tasks.length > 0) && (
+          <p>Group tasks describe the whole Tahatū group named above them, not only this job.</p>
+        )}
+      </SecInfo>
+      </div>
 
-      <section className="b-sec" style={{ borderBottom: 0 }}>
+      <div className="ps-row ps-row--4">
+      <section className="b-sec ps ps--4" style={{ borderBottom: 0 }}>
         <div>
           <h2 className="h2">
             <span className="b-step">4</span>How to get in
@@ -400,68 +462,56 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
           </p>
         </div>
       </section>
-        </div>
-
-        <aside className="profile-aside" aria-labelledby="glance-heading">
-          <h2 id="glance-heading" className="aside-h">At a glance</h2>
-
-          <div className="aside-block aside-block--dup">
-            <div className="aside-k">Getting in</div>
-            {entry.summary ? <p className="aside-v">{entry.summary}</p> : <p className="aside-v aside-na">Tahatū gives no entry summary.</p>}
-            {entry.training_duration && (
-              <p className="aside-v">
-                <span className="aside-sub">Training</span> {entry.training_duration}
-              </p>
-            )}
-            {entry.you_need.length > 0 && (
+      <SecInfo
+        className="ps-info ps-info--4"
+        label="About section 4"
+        rows={[
+          { label: 'Source', value: 'Tahatū entry requirements' },
+          { label: 'Updated', value: `${occ.last_updated.slice(0, 10)} (Tahatū)` },
+          {
+            label: 'Register',
+            value: entry.registration ? (
               <>
-                <div className="aside-sub" style={{ marginTop: '8px' }}>You need</div>
-                <ul className="plain-list aside-list">
-                  {entry.you_need.slice(0, 4).map((x, i) => (
-                    <li key={i}>{x}</li>
-                  ))}
-                </ul>
-                {entry.you_need.length > 4 && (
-                  <p className="aside-more">+{entry.you_need.length - 4} more under How to get in</p>
-                )}
-              </>
-            )}
-          </div>
-
-          <div className="aside-block aside-block--dup">
-            <div className="aside-k">Registration</div>
-            {entry.registration ? (
-              <p className="aside-v">
                 {entry.registration.authority}{' '}
                 {entry.registration.url && (
                   <a href={entry.registration.url} target="_blank" rel="noopener noreferrer" className="lnk">
                     Official site <ExternalLink size={12} style={{ display: 'inline' }} />
                   </a>
                 )}
-              </p>
+              </>
             ) : (
-              <p className="aside-v aside-na">Tahatū lists no registration body.</p>
-            )}
-          </div>
+              'Tahatū lists no registration body'
+            ),
+          },
+        ]}
+      >
+        <p>
+          {entry.training_duration
+            ? 'Training is the duration Tahatū gives, in its own words.'
+            : 'Tahatū gives no training duration for this job.'}
+          {le?.training.no_specific_training && ' “No specific training” is not a number of years; it is not zero.'}
+        </p>
+      </SecInfo>
+      </div>
 
-          <div className="aside-block">
-            <div className="aside-k">Field in Tahatū</div>
-            <p className="aside-v">{fieldLabel}</p>
-            <div className="aside-sub" style={{ marginTop: '6px' }}>Related fields</div>
+      <aside ref={glanceRef} className="profile-aside" aria-labelledby="glance-heading">
+        <h2 id="glance-heading" className="aside-h">At a glance</h2>
+
+        <div className="aside-block">
+          <div className="aside-k">Field in Tahatū</div>
+          <p className="aside-v">{fieldLabel}</p>
+          {relatedFields.length > 0 && (
             <p className="aside-v">
-              {relatedFields.length > 0 ? relatedFields.map((f) => f.name).join(', ') : <span className="aside-na">none</span>}
+              <span className="aside-sub">Related:</span> {relatedFields.map((f) => f.name).join(', ')}
             </p>
-          </div>
+          )}
+        </div>
 
-          <div className="aside-block">
-            <div className="aside-k">Where the demand data comes from</div>
-            <MappingSummary occupation={occ} />
-            <p className="aside-more">
-              MBIE data to {quarterLabel(site.meta.data_as_of.fact_occupation_annual_change?.quarter)} · Tahatū record updated{' '}
-              {occ.last_updated.slice(0, 10)}
-            </p>
-          </div>
-        </aside>
+        <div className="aside-block">
+          <div className="aside-k">Where the demand data comes from</div>
+          <MappingSummary occupation={occ} />
+        </div>
+      </aside>
       </div>
     </main>
   );

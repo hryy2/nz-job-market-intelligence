@@ -98,7 +98,9 @@ body {
   font-family: var(--font-sans);
   font-size: var(--fs-body);
   line-height: 1.6;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes body a scroll container, and then nothing
+     inside it (masthead, profile side column) can be position: sticky */
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -2001,24 +2003,55 @@ svg {
 /* =========================================================
    PROFILE: two columns (text column + at-a-glance aside)
    ========================================================= */
+/* One grid: sections 1-4 in column 1, one row each. "At a glance" spans every row of
+   column 2 and stays pinned; sections 2-4 each have an info box in their own row of
+   column 2, pinned just below the card while that section is on screen, then carried
+   off with it. --glance-h (the card's live height) is set by the page. */
 .profile-body {
+  --glance-top: calc(var(--header-h) + 20px);
+  --glance-h: 0px;
+  --last-info-h: 0px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 56px;
+  column-gap: 56px;
   align-items: start;
 }
-.profile-main {
+/* Each section and its info box share a row wrapper: a sticky grid item is held inside
+   its grid container, so the wrapper is what limits a box to its own section. */
+.ps-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: start;
+}
+.ps-row--1 { grid-row: 1; }
+.ps-row--2 { grid-row: 2; }
+.ps-row--3 { grid-row: 3; }
+.ps-row--4 { grid-row: 4; }
+.ps {
+  grid-column: 1;
   min-width: 0;
 }
+.ps--1 { min-height: calc(var(--glance-h) + 60px); }
 .profile-aside {
+  grid-column: 2;
+  grid-row: 1 / 5;
   position: sticky;
-  top: calc(var(--header-h) + 20px); /* clear the sticky masthead */
+  top: var(--glance-top);
+  z-index: 2;
   margin-top: 44px;
-  padding: 18px 20px;
+  margin-bottom: calc(var(--last-info-h, 0px) + 16px);
+  padding: 14px 18px;
   border: 1px solid var(--rule);
   border-radius: 6px;
   background: var(--fog);
   font-size: 14px;
+}
+.ps-info {
+  grid-column: 2;
+  position: sticky;
+  top: calc(var(--glance-top) + var(--glance-h) + 16px);
+  margin-top: 44px;
 }
 .aside-h {
   margin: 0 0 4px;
@@ -2026,7 +2059,7 @@ svg {
   color: var(--navy);
 }
 .aside-block {
-  padding: 12px 0;
+  padding: 9px 0;
   border-bottom: 1px solid var(--rule);
 }
 .aside-block:last-child {
@@ -2068,18 +2101,31 @@ svg {
   font-size: 14px;
 }
 @media (max-width: 1024px) {
+  /* Single column, document order: each info box follows its section, the card comes last. */
   .profile-body {
     grid-template-columns: 1fr;
     gap: 0;
   }
-  .profile-aside {
+  .profile-body > *,
+  .ps-row > * {
+    grid-column: 1;
+    grid-row: auto;
     position: static;
-    margin: 0 0 44px;
   }
-  /* Single column: the aside sits below "How to get in", which already shows these
-     in full. Only the blocks found nowhere else stay. */
-  .aside-block--dup {
-    display: none;
+  .ps-row {
+    display: block;
+  }
+  .ps--1 {
+    min-height: 0;
+  }
+  .ps-info {
+    margin: 0 0 8px;
+  }
+  .profile-aside {
+    margin: 36px 0 44px;
+  }
+  .profile-body .profile-aside {
+    margin-bottom: 44px;
   }
 }
 

@@ -443,8 +443,8 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
        `fixed`（固定段）和 `rest`（我们的修改说明），`check_fixed_split()` 断言 `fixed + "\n" + rest == body`，
        `build_data.py` 再调一次（篡改实测会报错）。其余各段和修改说明照旧折叠
      - **Tahatū 薪资免责声明跟着每一处薪资数字走**（`web/src/components/PayDisclaimer.tsx`，逐字）：详情页顶部薪资卡、
-       「What you would earn」一节、Browse 标题区信息框（不折叠，2026-12-21 起，此前在表格上方）、首页薪资图旁。核查时发现它此前只在「What you would earn」一节
-     - 详情页单栏时（≤1024px）右栏里与「How to get in」重复的两块（Getting in、Registration）隐藏，只留领域和映射来源
+       「What you would earn」一节（详情页顶部薪资卡那份 2026-12-21 删了：同一页不重复）、Browse 标题区信息框（不折叠，2026-12-21 起，此前在表格上方）、首页薪资图旁。核查时发现它此前只在「What you would earn」一节
+     - ~~详情页单栏时右栏里与「How to get in」重复的两块隐藏~~ 2026-12-21 起两种宽度都删了，见下「详情页右栏」
      - 首页薪资图改回**线性轴**，从 $0 起，截在 $250k。超出的职业画在轴右端（▸），逐个标名字和真实值，不删、不合并成「其他」；
        标题写明截断点。依据（2026-12-21 量的，2026-06 那一期）：836 条，中位数 $83.5k，90% 在 $50k–$120k；
        > $200k 29 条（24 个医疗专科并列 $226,680），> $250k 只有 4 条（Judge、Iwi chief executive、Chief executive、Coroner）。
@@ -475,6 +475,18 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
      行密度：薪资列不换行（区间 + middle 两行），右两列表头缩成 `MBIE series` / `Mapping`；1440 下 100 行平均约 47px（此前 73px）。
      需求模式五档的短标签各不相同（`unit_sparse` 与 `major_fallback` 此前都写 "Major group only"，现分开），单元格悬停给出
      `meta.demand_rules` 全文，图例逐条列出五档和三档映射来源。名字行只放 te reo 名和 T 码（不截断），领域移出该行
+   - **详情页右栏（2026-12-21）**：「At a glance」只留 Field 和映射来源（`MappingSummary`：来源档 + `reason` 原文；
+     method / index_agrees 的逐项说明在第 2 节图表旁的 `MappingPanel`，契约要求的是那一块，不靠右栏），整页吸顶。
+     第 2、3、4 节各有一个信息框（`SecInfo`：来源、数据期、关键提醒；第 4 节写注册机构或「Tahatū lists no registration body」），
+     每节和它的信息框包在一个 `.ps-row`（subgrid）里：Chrome 把吸顶的 grid item 限制在**整个 grid 容器**里而不是它的格子，
+     所以只有包一层才能让信息框随本节离开。信息框吸在卡片下方（卡片高度由 ResizeObserver 写进 `--glance-h`），
+     卡片 `margin-bottom` = 最后一个信息框的高度，两者一起离场。Related fields 为空时整行不渲染。
+     验证（headless Chrome 逐 20px 滚动，1440×900 与 1440×700）：T00131 / K00001 / T00048 / T00487 / T00082 / T00139
+     钉住期间零重叠、信息框完整可见；本节结束时信息框从卡片下方滑走（卡片不透明、在上层），不算重叠。
+     卡片 294px；有相关领域的职业更高（K00001 三个相关领域 336px），700px 下仍放得下。
+     单栏（≤1024px）：信息框跟在各自小节后面，卡片在最后
+   - **吸顶此前从未生效（2026-12-21 查出）**：`body { overflow-x: hidden }` 让 body 成为滚动容器，里面所有 `position: sticky`
+     （导航栏、详情页右栏）都不起作用。改成 `overflow-x: clip`（同样裁掉横向溢出，但不建滚动容器）
    - 同比网格（250 个四位组、每组一格）试渲染过后**作废**（2026-12-21）：每格 59 季挤在 ~44px 里读不出单季，
      画面被 2021–22 一次贴边的反弹主导；草图未入库、已删
    约束不变：排名和进度条只能用变化率（同比，或写明「相对 2010 年 12 月」的累计变化），不能把指数水平当规模，
