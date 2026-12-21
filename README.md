@@ -1,5 +1,7 @@
 # NZ Job Market Intelligence
 
+**Live site: [nz-job-market-intelligence.pages.dev](https://nz-job-market-intelligence.pages.dev/)**
+
 Explore 853 New Zealand occupations in one place. Search for an occupation to see what the work involves, how people enter the field, the available pay guidance, and how online job advertising for its occupation group has changed over time.
 
 This is a static portfolio project built from public data. It is not an official labour-market service and is not affiliated with, approved by, or endorsed by TEC, USDOL/ETA, ABS, Stats NZ or MBIE.
@@ -182,6 +184,8 @@ On that reading, the ANZSCO content is used under CC BY 4.0. The attribution abo
 
 ## Run locally
 
+To look at the site, open the [live site](https://nz-job-market-intelligence.pages.dev/); there is nothing to install. The steps below are for changing the code or re-running the data pipeline.
+
 **The website builds and runs from a fresh clone; re-running the data ingestion needs Tahatū API credentials, which come from TEC.** The site's JSON (`build/data/`) is committed, so step 4 works without credentials: skip `etl/build_data.py` and go straight to `cd web`. Rebuilding that JSON needs four Tahatū tables that are not in the repository, and the only way to produce them is to fetch the data from the Tahatū API with a client ID and key (step 1). Without credentials you can still run the MBIE ETL (step 2) and rebuild the ANZSCO title index (step 3).
 
 ### 1. Import Tahatū data
@@ -226,11 +230,14 @@ The development server serves `../build/data` at `/data/`. On Windows, use `pyth
 
 ### Deploy (Cloudflare Pages)
 
+The site is deployed on Cloudflare Pages at [nz-job-market-intelligence.pages.dev](https://nz-job-market-intelligence.pages.dev/), live since 2026-12-22. Build settings:
+
 | Setting | Value |
 |---|---|
 | Root directory | `web` |
 | Build command | `npm run build` |
 | Build output directory | `dist` (relative to the root directory, so `web/dist`) |
+| Environment variable | `NODE_VERSION=24` |
 
 The build copies the committed `build/data/` from the repository root into `dist/data/`, so it needs the whole repository checked out, not only `web/`. Verified 2026-12-22 from a fresh clone with Node 24.18 / npm 11.16: `npm install` and `npm run build` succeed, and `dist/data/` matches `build/data/` byte for byte (1,106 files). The site uses hash routes (`#/browse`), so no redirect rules are needed.
 

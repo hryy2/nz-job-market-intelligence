@@ -89,8 +89,8 @@ out/
   2. MBIE 7 张表 + `metadata.json` 入库：自带时间戳（`period_range`、`generated_utc`），方便做「重跑并逐字节比对」的验证。
   3. `build/data/` 入库（2026-12-22 加）：Cloudflare Pages 从干净仓库构建时没有 Tahatū 四张派生表，跑不起 `build_data.py`。把它（1,106 个文件，4.6 MB）直接入库，谁 clone 下来都能跑网站。代价是**以后每次刷新数据或改了 `build_data.py`，记得重跑并把 `build/data/` 一起提交**。比对时排除 `meta.json` 的 `generated_utc`（其余 1,105 个文件逐字节一致）。
 
-> **Cloudflare Pages 构建配置**（2026-12-22 干净 clone 实测通过，Node 24.18 / npm 11.16）：
-> Root directory `web`、Build command `npm run build`、Build output directory `dist`（插件读 `../build/data`，默认检出整个仓库即可）。Vite 会报一条 `__dirname` 相关的警告，不影响当前构建。
+> **Cloudflare Pages 构建配置**（**已上线**，2026-12-22 起：https://nz-job-market-intelligence.pages.dev/ ；同日干净 clone 实测通过，Node 24.18 / npm 11.16）：
+> Root directory `web`、Build command `npm run build`、Build output directory `dist`、环境变量 `NODE_VERSION=24`（插件读 `../build/data`，默认检出整个仓库即可）。Vite 会报一条 `__dirname` 相关的警告，不影响当前构建。
 
 > ### ⚠️ 新 clone 的 `data/` 是空的，重跑 ETL 需手动下数据
 >
