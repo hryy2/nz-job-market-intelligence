@@ -106,6 +106,11 @@ out/
     1,106 个文件、4.6 MB（2026-12-22 量的）。里面有 Tahatū 内容，署名随行：`meta.json` 带 `attribution_text` / `attribution_sections`，
     页脚从它渲染。**维护代价：以后每次刷新数据（MBIE 或 Tahatū）或改 `build_data.py`，都要重跑 `build_data.py` 并把 `build/data/` 一起重新提交**，
     否则线上是旧数据而外表看不出来。比对时排除 `meta.json` 的 `generated_utc`：两次构建之间只有它会变（2026-12-22 实测，其余 1,105 个文件逐字节一致）
+    **干净 clone 构建已验证（2026-12-22）**：从 GitHub 重新 clone（没有 Tahatū 派生表）→ `cd web && npm install && npm run build` 成功，
+    `dist/data/` 与 `build/data/` 1,106 个文件逐字节一致，`vite preview` 下首页和详情页的 `/data/*.json` 全部 200、无控制台错误。
+    Node 24.18 / npm 11.16。Cloudflare Pages：Root directory `web`、Build command `npm run build`、Build output directory `dist`
+    （相对 root，即 `web/dist`；插件读 `../build/data`，所以必须检出整个仓库，Pages 默认就是）。仓库没有固定 Node 版本；
+    构建有一条 Vite 警告（`vite.config.ts` 用了 `__dirname`，将来 `configLoader: 'native'` 成默认时不支持），不影响当前构建
 
 > ### ⚠️ 新 clone 的 `data/` 是空的，ETL 跑不起来
 >

@@ -224,6 +224,16 @@ npm run build    # creates the static site in web/dist/
 
 The development server serves `../build/data` at `/data/`. On Windows, use `python` if `python3` opens the Microsoft Store.
 
+### Deploy (Cloudflare Pages)
+
+| Setting | Value |
+|---|---|
+| Root directory | `web` |
+| Build command | `npm run build` |
+| Build output directory | `dist` (relative to the root directory, so `web/dist`) |
+
+The build copies the committed `build/data/` from the repository root into `dist/data/`, so it needs the whole repository checked out, not only `web/`. Verified 2026-12-22 from a fresh clone with Node 24.18 / npm 11.16: `npm install` and `npm run build` succeed, and `dist/data/` matches `build/data/` byte for byte (1,106 files). The site uses hash routes (`#/browse`), so no redirect rules are needed.
+
 ## Repository structure
 
 ```text
