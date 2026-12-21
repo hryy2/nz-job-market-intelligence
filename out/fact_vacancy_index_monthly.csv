@@ -230,6 +230,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,composite,All vacancies,105.1
 2026-06-01,composite,All vacancies,101.8
 2026-07-01,composite,All vacancies,104.0
+2026-08-01,composite,All vacancies,105.4
+2026-09-01,composite,All vacancies,110.7
+2026-10-01,composite,All vacancies,104.7
+2026-11-01,composite,All vacancies,94.1
 2007-05-01,composite,SkilledIndex,100.0
 2007-06-01,composite,SkilledIndex,91.5
 2007-07-01,composite,SkilledIndex,95.3
@@ -461,6 +465,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,composite,SkilledIndex,106.7
 2026-06-01,composite,SkilledIndex,104.0
 2026-07-01,composite,SkilledIndex,105.0
+2026-08-01,composite,SkilledIndex,105.9
+2026-09-01,composite,SkilledIndex,113.8
+2026-10-01,composite,SkilledIndex,106.1
+2026-11-01,composite,SkilledIndex,97.7
 2007-05-01,composite,UnskilledIndex,100.0
 2007-06-01,composite,UnskilledIndex,92.5
 2007-07-01,composite,UnskilledIndex,94.9
@@ -692,6 +700,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,composite,UnskilledIndex,95.9
 2026-06-01,composite,UnskilledIndex,93.3
 2026-07-01,composite,UnskilledIndex,95.1
+2026-08-01,composite,UnskilledIndex,97.8
+2026-09-01,composite,UnskilledIndex,98.1
+2026-10-01,composite,UnskilledIndex,94.3
+2026-11-01,composite,UnskilledIndex,80.8
 2007-05-01,industry,Business services,100.0
 2007-06-01,industry,Business services,91.6
 2007-07-01,industry,Business services,93.2
@@ -923,6 +935,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,industry,Business services,51.1
 2026-06-01,industry,Business services,49.0
 2026-07-01,industry,Business services,50.0
+2026-08-01,industry,Business services,48.0
+2026-09-01,industry,Business services,47.9
+2026-10-01,industry,Business services,45.3
+2026-11-01,industry,Business services,40.6
 2007-05-01,industry,Construction,100.0
 2007-06-01,industry,Construction,92.5
 2007-07-01,industry,Construction,96.8
@@ -1154,6 +1170,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,industry,Construction,187.5
 2026-06-01,industry,Construction,183.4
 2026-07-01,industry,Construction,183.7
+2026-08-01,industry,Construction,179.7
+2026-09-01,industry,Construction,181.3
+2026-10-01,industry,Construction,182.4
+2026-11-01,industry,Construction,158.3
 2007-05-01,industry,Education,100.0
 2007-06-01,industry,Education,97.4
 2007-07-01,industry,Education,71.5
@@ -1385,6 +1405,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,industry,Education,162.1
 2026-06-01,industry,Education,143.1
 2026-07-01,industry,Education,141.6
+2026-08-01,industry,Education,194.1
+2026-09-01,industry,Education,273.3
+2026-10-01,industry,Education,215.5
+2026-11-01,industry,Education,248.4
 2007-05-01,industry,Health care,100.0
 2007-06-01,industry,Health care,91.4
 2007-07-01,industry,Health care,104.2
@@ -1616,6 +1640,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,industry,Health care,281.4
 2026-06-01,industry,Health care,260.5
 2026-07-01,industry,Health care,254.9
+2026-08-01,industry,Health care,257.1
+2026-09-01,industry,Health care,273.9
+2026-10-01,industry,Health care,248.8
+2026-11-01,industry,Health care,228.9
 2007-05-01,industry,Hospitality,100.0
 2007-06-01,industry,Hospitality,86.7
 2007-07-01,industry,Hospitality,104.2
@@ -1847,6 +1875,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,industry,Hospitality,134.2
 2026-06-01,industry,Hospitality,125.7
 2026-07-01,industry,Hospitality,159.9
+2026-08-01,industry,Hospitality,174.2
+2026-09-01,industry,Hospitality,185.9
+2026-10-01,industry,Hospitality,190.7
+2026-11-01,industry,Hospitality,144.8
 2007-05-01,industry,IT,100.0
 2007-06-01,industry,IT,93.8
 2007-07-01,industry,IT,95.9
@@ -2078,6 +2110,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,industry,IT,34.5
 2026-06-01,industry,IT,34.0
 2026-07-01,industry,IT,36.3
+2026-08-01,industry,IT,33.2
+2026-09-01,industry,IT,33.4
+2026-10-01,industry,IT,28.6
+2026-11-01,industry,IT,27.6
 2007-05-01,industry,Manufacturing,100.0
 2007-06-01,industry,Manufacturing,93.5
 2007-07-01,industry,Manufacturing,96.4
@@ -2309,6 +2345,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,industry,Manufacturing,175.3
 2026-06-01,industry,Manufacturing,172.1
 2026-07-01,industry,Manufacturing,175.0
+2026-08-01,industry,Manufacturing,170.7
+2026-09-01,industry,Manufacturing,188.7
+2026-10-01,industry,Manufacturing,184.6
+2026-11-01,industry,Manufacturing,164.7
 2007-05-01,industry,Other,100.0
 2007-06-01,industry,Other,90.8
 2007-07-01,industry,Other,90.8
@@ -2540,6 +2580,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,industry,Other,255.1
 2026-06-01,industry,Other,252.2
 2026-07-01,industry,Other,261.9
+2026-08-01,industry,Other,261.2
+2026-09-01,industry,Other,260.8
+2026-10-01,industry,Other,249.3
+2026-11-01,industry,Other,223.6
 2007-05-01,industry,Primary,100.0
 2007-06-01,industry,Primary,66.3
 2007-07-01,industry,Primary,74.8
@@ -2771,6 +2815,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,industry,Primary,311.0
 2026-06-01,industry,Primary,347.9
 2026-07-01,industry,Primary,352.8
+2026-08-01,industry,Primary,355.0
+2026-09-01,industry,Primary,351.8
+2026-10-01,industry,Primary,327.7
+2026-11-01,industry,Primary,278.0
 2007-05-01,industry,Sales,100.0
 2007-06-01,industry,Sales,92.9
 2007-07-01,industry,Sales,102.0
@@ -3002,6 +3050,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,industry,Sales,76.4
 2026-06-01,industry,Sales,77.4
 2026-07-01,industry,Sales,76.6
+2026-08-01,industry,Sales,81.7
+2026-09-01,industry,Sales,82.0
+2026-10-01,industry,Sales,78.5
+2026-11-01,industry,Sales,67.9
 2007-05-01,occupation_group,Clerical and Administrative Workers,100.0
 2007-06-01,occupation_group,Clerical and Administrative Workers,95.2
 2007-07-01,occupation_group,Clerical and Administrative Workers,95.9
@@ -3233,6 +3285,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,occupation_group,Clerical and Administrative Workers,57.5
 2026-06-01,occupation_group,Clerical and Administrative Workers,52.8
 2026-07-01,occupation_group,Clerical and Administrative Workers,54.5
+2026-08-01,occupation_group,Clerical and Administrative Workers,52.7
+2026-09-01,occupation_group,Clerical and Administrative Workers,51.7
+2026-10-01,occupation_group,Clerical and Administrative Workers,49.6
+2026-11-01,occupation_group,Clerical and Administrative Workers,42.0
 2007-05-01,occupation_group,Community and Personal Service Workers,100.0
 2007-06-01,occupation_group,Community and Personal Service Workers,91.7
 2007-07-01,occupation_group,Community and Personal Service Workers,97.3
@@ -3464,6 +3520,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,occupation_group,Community and Personal Service Workers,206.8
 2026-06-01,occupation_group,Community and Personal Service Workers,202.0
 2026-07-01,occupation_group,Community and Personal Service Workers,218.9
+2026-08-01,occupation_group,Community and Personal Service Workers,220.8
+2026-09-01,occupation_group,Community and Personal Service Workers,229.5
+2026-10-01,occupation_group,Community and Personal Service Workers,226.9
+2026-11-01,occupation_group,Community and Personal Service Workers,198.6
 2007-05-01,occupation_group,Labourers,100.0
 2007-06-01,occupation_group,Labourers,89.2
 2007-07-01,occupation_group,Labourers,89.5
@@ -3695,6 +3755,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,occupation_group,Labourers,259.9
 2026-06-01,occupation_group,Labourers,242.2
 2026-07-01,occupation_group,Labourers,245.0
+2026-08-01,occupation_group,Labourers,254.6
+2026-09-01,occupation_group,Labourers,263.8
+2026-10-01,occupation_group,Labourers,258.8
+2026-11-01,occupation_group,Labourers,215.4
 2007-05-01,occupation_group,Machinery Operators and Drivers,100.0
 2007-06-01,occupation_group,Machinery Operators and Drivers,80.2
 2007-07-01,occupation_group,Machinery Operators and Drivers,92.3
@@ -3926,6 +3990,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,occupation_group,Machinery Operators and Drivers,244.5
 2026-06-01,occupation_group,Machinery Operators and Drivers,262.9
 2026-07-01,occupation_group,Machinery Operators and Drivers,263.5
+2026-08-01,occupation_group,Machinery Operators and Drivers,260.1
+2026-09-01,occupation_group,Machinery Operators and Drivers,250.1
+2026-10-01,occupation_group,Machinery Operators and Drivers,245.6
+2026-11-01,occupation_group,Machinery Operators and Drivers,221.9
 2007-05-01,occupation_group,Managers,100.0
 2007-06-01,occupation_group,Managers,89.7
 2007-07-01,occupation_group,Managers,96.4
@@ -4157,6 +4225,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,occupation_group,Managers,93.9
 2026-06-01,occupation_group,Managers,91.8
 2026-07-01,occupation_group,Managers,92.2
+2026-08-01,occupation_group,Managers,89.3
+2026-09-01,occupation_group,Managers,93.4
+2026-10-01,occupation_group,Managers,93.1
+2026-11-01,occupation_group,Managers,86.2
 2007-05-01,occupation_group,Professionals,100.0
 2007-06-01,occupation_group,Professionals,92.1
 2007-07-01,occupation_group,Professionals,92.9
@@ -4388,6 +4460,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,occupation_group,Professionals,93.1
 2026-06-01,occupation_group,Professionals,90.3
 2026-07-01,occupation_group,Professionals,88.5
+2026-08-01,occupation_group,Professionals,93.1
+2026-09-01,occupation_group,Professionals,105.7
+2026-10-01,occupation_group,Professionals,90.7
+2026-11-01,occupation_group,Professionals,88.8
 2007-05-01,occupation_group,Sales Workers,100.0
 2007-06-01,occupation_group,Sales Workers,93.8
 2007-07-01,occupation_group,Sales Workers,98.7
@@ -4619,6 +4695,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,occupation_group,Sales Workers,70.3
 2026-06-01,occupation_group,Sales Workers,69.6
 2026-07-01,occupation_group,Sales Workers,69.8
+2026-08-01,occupation_group,Sales Workers,76.0
+2026-09-01,occupation_group,Sales Workers,77.5
+2026-10-01,occupation_group,Sales Workers,67.9
+2026-11-01,occupation_group,Sales Workers,60.8
 2007-05-01,occupation_group,Technicians and Trades Workers,100.0
 2007-06-01,occupation_group,Technicians and Trades Workers,88.3
 2007-07-01,occupation_group,Technicians and Trades Workers,97.2
@@ -4850,6 +4930,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,occupation_group,Technicians and Trades Workers,167.7
 2026-06-01,occupation_group,Technicians and Trades Workers,165.7
 2026-07-01,occupation_group,Technicians and Trades Workers,173.6
+2026-08-01,occupation_group,Technicians and Trades Workers,172.3
+2026-09-01,occupation_group,Technicians and Trades Workers,173.0
+2026-10-01,occupation_group,Technicians and Trades Workers,179.2
+2026-11-01,occupation_group,Technicians and Trades Workers,146.4
 2007-05-01,region,Auckland,100.0
 2007-06-01,region,Auckland,91.8
 2007-07-01,region,Auckland,96.4
@@ -5081,6 +5165,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,region,Auckland,62.1
 2026-06-01,region,Auckland,58.7
 2026-07-01,region,Auckland,60.8
+2026-08-01,region,Auckland,60.7
+2026-09-01,region,Auckland,62.8
+2026-10-01,region,Auckland,57.6
+2026-11-01,region,Auckland,52.6
 2007-05-01,region,Canterbury,100.0
 2007-06-01,region,Canterbury,94.1
 2007-07-01,region,Canterbury,98.6
@@ -5312,6 +5400,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,region,Canterbury,181.8
 2026-06-01,region,Canterbury,184.2
 2026-07-01,region,Canterbury,182.2
+2026-08-01,region,Canterbury,192.7
+2026-09-01,region,Canterbury,206.1
+2026-10-01,region,Canterbury,191.7
+2026-11-01,region,Canterbury,166.7
 2007-05-01,region,North Island Other,100.0
 2007-06-01,region,North Island Other,94.4
 2007-07-01,region,North Island Other,95.5
@@ -5543,6 +5635,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,region,North Island Other,209.5
 2026-06-01,region,North Island Other,202.8
 2026-07-01,region,North Island Other,206.1
+2026-08-01,region,North Island Other,202.0
+2026-09-01,region,North Island Other,240.0
+2026-10-01,region,North Island Other,227.7
+2026-11-01,region,North Island Other,206.5
 2007-05-01,region,South Island Other,100.0
 2007-06-01,region,South Island Other,76.6
 2007-07-01,region,South Island Other,84.0
@@ -5774,6 +5870,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,region,South Island Other,314.4
 2026-06-01,region,South Island Other,297.5
 2026-07-01,region,South Island Other,326.4
+2026-08-01,region,South Island Other,342.8
+2026-09-01,region,South Island Other,362.5
+2026-10-01,region,South Island Other,371.7
+2026-11-01,region,South Island Other,345.7
 2007-05-01,region,Wellington,100.0
 2007-06-01,region,Wellington,93.5
 2007-07-01,region,Wellington,95.1
@@ -6005,6 +6105,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,region,Wellington,68.1
 2026-06-01,region,Wellington,67.1
 2026-07-01,region,Wellington,65.1
+2026-08-01,region,Wellington,67.0
+2026-09-01,region,Wellington,66.9
+2026-10-01,region,Wellington,63.0
+2026-11-01,region,Wellington,53.7
 2007-05-01,skill_level,Highly-Skilled,100.0
 2007-06-01,skill_level,Highly-Skilled,91.2
 2007-07-01,skill_level,Highly-Skilled,95.1
@@ -6236,6 +6340,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,skill_level,Highly-Skilled,92.4
 2026-06-01,skill_level,Highly-Skilled,90.6
 2026-07-01,skill_level,Highly-Skilled,90.0
+2026-08-01,skill_level,Highly-Skilled,88.4
+2026-09-01,skill_level,Highly-Skilled,92.4
+2026-10-01,skill_level,Highly-Skilled,85.5
+2026-11-01,skill_level,Highly-Skilled,80.3
 2007-05-01,skill_level,Low-Skilled,100.0
 2007-06-01,skill_level,Low-Skilled,92.8
 2007-07-01,skill_level,Low-Skilled,94.1
@@ -6467,6 +6575,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,skill_level,Low-Skilled,89.0
 2026-06-01,skill_level,Low-Skilled,88.2
 2026-07-01,skill_level,Low-Skilled,89.0
+2026-08-01,skill_level,Low-Skilled,90.1
+2026-09-01,skill_level,Low-Skilled,88.0
+2026-10-01,skill_level,Low-Skilled,84.4
+2026-11-01,skill_level,Low-Skilled,71.5
 2007-05-01,skill_level,Semi-Skilled,100.0
 2007-06-01,skill_level,Semi-Skilled,89.6
 2007-07-01,skill_level,Semi-Skilled,101.7
@@ -6698,6 +6810,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,skill_level,Semi-Skilled,224.2
 2026-06-01,skill_level,Semi-Skilled,223.5
 2026-07-01,skill_level,Semi-Skilled,226.9
+2026-08-01,skill_level,Semi-Skilled,225.5
+2026-09-01,skill_level,Semi-Skilled,220.8
+2026-10-01,skill_level,Semi-Skilled,230.0
+2026-11-01,skill_level,Semi-Skilled,188.1
 2007-05-01,skill_level,Skilled,100.0
 2007-06-01,skill_level,Skilled,92.8
 2007-07-01,skill_level,Skilled,93.7
@@ -6929,6 +7045,10 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,skill_level,Skilled,106.5
 2026-06-01,skill_level,Skilled,100.5
 2026-07-01,skill_level,Skilled,105.5
+2026-08-01,skill_level,Skilled,114.2
+2026-09-01,skill_level,Skilled,138.1
+2026-10-01,skill_level,Skilled,122.0
+2026-11-01,skill_level,Skilled,116.2
 2007-05-01,skill_level,Unskilled,100.0
 2007-06-01,skill_level,Unskilled,91.2
 2007-07-01,skill_level,Unskilled,97.4
@@ -7160,3 +7280,7 @@ period_start,dim_type,dim_value,index_value
 2026-05-01,skill_level,Unskilled,119.7
 2026-06-01,skill_level,Unskilled,110.7
 2026-07-01,skill_level,Unskilled,116.4
+2026-08-01,skill_level,Unskilled,124.2
+2026-09-01,skill_level,Unskilled,132.9
+2026-10-01,skill_level,Unskilled,128.4
+2026-11-01,skill_level,Unskilled,113.1

@@ -179,8 +179,9 @@ def text_or_none(s):
 
 
 def quarter_label(period_start):
-    # period_start is the first month of the window: 2026-04-01 -> Apr-Jun 2026.
-    # The source files carry their own quarter column; this is only used for monthly.
+    # Monthly tables only: period_start is the month itself. (In the quarterly tables
+    # period_start is the LAST month of the window, e.g. 2026-09-01 = Jul-Sep 2026; those
+    # tables carry their own quarter column, which is what we use for them.)
     return period_start[:7]
 
 
@@ -633,9 +634,9 @@ def main(root):
                    if fam == "quarterly" else {"month": quarter_label(ends[t])})}
             for fam, tables in FAMILIES.items() for t in tables
         },
-        "data_as_of_note": "period_end is the first month of the last window: for quarterly "
-                           "tables 2026-06-01 means the Apr-Jun 2026 quarter. Families come from "
-                           "different MBIE downloads and may end on different periods.",
+        "data_as_of_note": (f"period_end is the last month of the latest window: for quarterly "
+                            f"tables {q_end} means the {q_end_label} quarter, which ends that month. "
+                            f"Families come from different MBIE downloads and may end on different periods."),
         "mapping_tiers": {str(k): {"label": v,
                                    "count": sum(1 for o in listing if o["mapping_tier"] == k)}
                           for k, v in TIERS.items()},

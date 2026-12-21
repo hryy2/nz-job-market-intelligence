@@ -1,11 +1,11 @@
 {
-  "generated_utc": "2026-12-20T21:37:46+00:00",
+  "generated_utc": "2026-12-21T08:49:43+00:00",
   "source": "MBIE Jobs Online (public release), New Zealand",
   "row_counts": {
-    "fact_vacancy_index_quarterly": 18018,
-    "fact_vacancy_index_monthly": 7161,
-    "fact_national_annual_change_monthly": 231,
-    "fact_occupation_annual_change": 11507,
+    "fact_vacancy_index_quarterly": 18304,
+    "fact_vacancy_index_monthly": 7285,
+    "fact_national_annual_change_monthly": 235,
+    "fact_occupation_annual_change": 11702,
     "dim_occupation": 250,
     "dim_region": 10,
     "dim_skill_level": 5
@@ -17,10 +17,10 @@
       "base_period": "2010-12-01 quarter = 100, rebased INDEPENDENTLY per series",
       "period_range": [
         "2010-12-01",
-        "2026-06-01"
+        "2026-09-01"
       ],
       "scope": "National + 10 regions",
-      "note": "period_start is the first month of the 3-month window; 2026-06-01 means the Apr-Jun 2026 quarter."
+      "note": "period_start (historical name) is the LAST month of the 3-month window; 2026-09-01 means the Jul-Sep 2026 quarter."
     },
     "fact_vacancy_index_monthly": {
       "grain": "period_start x dim_type x dim_value",
@@ -28,7 +28,7 @@
       "base_period": "2007-05-01 = 100",
       "period_range": [
         "2007-05-01",
-        "2026-07-01"
+        "2026-11-01"
       ],
       "scope": "National only; regions collapsed to 5 broad areas",
       "note": "Strongly seasonal -- June peaks, December troughs. Compare year-on-year, never month-on-month."
@@ -36,7 +36,7 @@
     "fact_occupation_annual_change": {
       "grain": "period_start x anzsco_code",
       "measure": "annual_pct_change (percent, already a change)",
-      "note": "Coverage varies by quarter across 59 quarters. MBIE published no figure for an absent occupation that quarter; MBIE does not state why, and we do not know. Do not read absence as zero or low demand. dim_occupation.coverage_pct shows how often each group is published."
+      "note": "Coverage varies by quarter across 60 quarters. MBIE published no figure for an absent occupation that quarter; MBIE does not state why, and we do not know. Do not read absence as zero or low demand. dim_occupation.coverage_pct shows how often each group is published."
     }
   },
   "critical_caveats": [

@@ -44,7 +44,7 @@ The site is intended to help explore occupation information and job-advertising 
 - **The job-advertising figures are indexes, not job counts.** MBIE's `AVI_SUM` series are each indexed to 100 in their own December 2010 quarter. A value of 150 means that series is 50% above its own December 2010 level. It does not mean that it has more advertisements than a different series at 120. The data does not provide vacancy counts, market shares or a size ranking, and the site does not present it as doing so.
 - **Four-digit occupation groups have annual percentage change, not an index.** These groups can be compared by rate of change only.
 - **The site shows two kinds of annual change, because of what MBIE publishes.** For the 250 four-digit occupation groups, MBIE publishes an annual percentage change and no index, so the site shows MBIE's own figure; there is no index from which to calculate it any other way. For the eight ANZSCO major groups, MBIE publishes an index and no annual change, so the project calculates the change itself, comparing each quarter's index with the same quarter a year earlier. Having both is a consequence of what MBIE releases, not a choice between methods. MBIE's published figures appear in the Browse table's annual-change column and in an occupation's own demand chart. The project's calculated figures appear in the home page's major-group bars and small multiples, the major-group comparison line on occupation pages, and the chart and headline figure for occupations whose own group has no usable MBIE series. Each of these places says which kind it shows.
-- **The MBIE series have gaps.** Across 250 groups and 59 quarters (2011Q4 to 2026Q2), 78% of group-quarter combinations have a published figure. The number of groups with a figure varies over time: 150 in the first quarter, 195 in the latest quarter, and between 150 and 237 across the full period.
+- **The MBIE series have gaps.** Across 250 groups and 60 quarters (2011Q4 to 2026Q3), 78% of group-quarter combinations have a published figure. The number of groups with a figure varies over time: 150 in the first quarter, 195 in the latest quarter, and between 150 and 237 across the full period.
 - **The reason for missing figures is unknown.** The project found no explanation in MBIE's published material. Missing values are shown as gaps, not as zero or as evidence of low demand. If an occupation's own group has no figure in the latest quarter but has at least five earlier quarters, its line ends at its last available figure. Otherwise, the site shows the major-group trend and labels it.
 - **The flat-trend band is a project definition.** The site treats annual changes between -5% and +5% as flat. MBIE does not define this band.
 - **Pay figures are estimates from Tahatū.** 836 of the 853 occupations have a Tahatū pay range, shown as four annual pay points. Tahatū's note appears alongside the pay information on the site:
@@ -53,7 +53,7 @@ The site is intended to help explore occupation information and job-advertising 
   >
   > — Tahatū, https://tahatu.govt.nz/our-data (Pay data), checked 2026-12-16
 
-- **The MBIE data needs refreshing.** The data currently included in the site runs to 2026Q2 for quarterly figures and 2026-07 for monthly figures. MBIE has published newer data since this snapshot was prepared.
+- **The MBIE data is a snapshot.** The data currently included in the site runs to 2026Q3 for quarterly figures and 2026-11 for monthly figures, the latest MBIE had published when it was refreshed on 2026-12-21. MBIE releases new data monthly and quarterly; the site is refreshed by hand, so it falls behind until the next refresh.
 
 ## How the data is processed
 
@@ -68,7 +68,7 @@ The project uses Python's standard library for the data pipeline. Each stage wri
 | 5. Build site data | `etl/build_data.py` | Static JSON files in `build/data/`; validation runs before files are written |
 | 6. Build the website | `web/` | React and Vite static site; no server or API calls at runtime |
 
-The MBIE quarterly index contains 286 series across 63 quarters (18,018 rows). The site reads the generated static files and does not call the Tahatū API at runtime. The project ingests Tahatū data once and serves processed files. This follows the project's interpretation of clause 3(c) of the TEC API agreement, which it understands to restrict passing on the API and its content.
+The MBIE quarterly index contains 286 series across 64 quarters (18,304 rows). The site reads the generated static files and does not call the Tahatū API at runtime. The project ingests Tahatū data once and serves processed files. This follows the project's interpretation of clause 3(c) of the TEC API agreement, which it understands to restrict passing on the API and its content.
 
 ## Matching occupations to ANZSCO
 
@@ -242,7 +242,7 @@ CLAUDE.md            Project notes and implementation decisions
 
 The repository keeps files that are difficult to recreate and avoids committing source downloads that can be fetched again.
 
-- Source downloads and the Tahatū API cache are not committed. They can be retrieved again, and keeping old copies in the repository could make outdated data look current.
+- Source downloads and the Tahatū API cache are not committed. They can be retrieved again, and keeping old copies in the repository could make outdated data look current. The exception is earlier MBIE releases: MBIE offers only the latest one, so before each refresh the previous files are archived locally under `data/` (still not committed; see `data/README.txt`).
 - The reviewed occupation-to-ANZSCO mapping, its pre-review version, and the LLM prompts and responses are committed because they record work that cannot be reproduced exactly after the source data changes.
 - Generated site files and temporary validation reports are not committed; they can be rebuilt from the inputs.
 - The ANZSCO v1.2 reference CSVs are committed because the classification is fixed to that version and the mapping checks depend on it.

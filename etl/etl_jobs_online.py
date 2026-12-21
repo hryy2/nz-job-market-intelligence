@@ -61,13 +61,25 @@ def classify(value, region_set):
 
 
 def parse_dmy(s):
-    """MBIE writes d/mm/yyyy; the day is always 1 and marks the period START."""
+    """MBIE writes d/mm/yyyy; the day is always 1. In the quarterly files the month is the
+    LAST month of the 3-month window (1/12/2010 = Oct-Dec 2010), checked against the monthly
+    series; the output column keeps the historical name period_start."""
     d, m, y = s.strip().split('/')
     return datetime.date(int(y), int(m), int(d))
 
 
 def quarter_label(d):
     return f'{d.year}Q{(d.month - 1) // 3 + 1}'
+
+
+_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+
+def window_label(iso):
+    """'2026-09-01' -> 'Jul-Sep 2026': the 3-month window ending in that month."""
+    y, m = int(iso[:4]), int(iso[5:7])
+    assert m % 3 == 0, f'quarterly period not a quarter-end month: {iso}'
+    return f'{_MON[m - 3]}-{_MON[m - 1]} {y}'
 
 
 def read_csv(path):
@@ -284,8 +296,8 @@ def main():
                 'base_period': '2010-12-01 quarter = 100, rebased INDEPENDENTLY per series',
                 'period_range': [qd[0], qd[-1]],
                 'scope': 'National + 10 regions',
-                'note': 'period_start is the first month of the 3-month window; '
-                        '2026-06-01 means the Apr-Jun 2026 quarter.',
+                'note': f'period_start (historical name) is the LAST month of the 3-month window; '
+                        f'{qd[-1]} means the {window_label(qd[-1])} quarter.',
             },
             'fact_vacancy_index_monthly': {
                 'grain': 'period_start x dim_type x dim_value',

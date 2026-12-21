@@ -83,6 +83,11 @@ out/
   - Tahatū 的 `out/raw_occupations.json` 和四张派生表 → `etl/ingest_tahatu.py`（要 API 凭证）
 
   原因有二：都能从各自来源重新取得；committed 的快照会过期，而外表看不出来。
+
+  **例外：MBIE 的旧一期（2026-12-21 定）。** MBIE 只挂最新一期，旧一期被替换后网上再也下不到，
+  「可以重新取得」对它不成立。所以**每次刷新前，先把 `data/` 里现有三个 CSV 移到 `data/archive-<上一期>/`**
+  （如 `archive-2026q2/`），再放新文件。归档仍不入库（`/data/*` 整个忽略），只在本机；做法写在 `data/README.txt`。
+  这条只改「要不要留」，不改「入不入库」
 - **无法复现的工作成果入库**：`crosswalk_tahatu_anzsco.csv`（含 27 条人工复核）、`llm_batches/`、`llm_results/`。
   `llm_batches/` 的准确理由：它是当时实际发给模型的内容的记录，与 `llm_results/` 一一对应。
   输入不变时 `prepare` 能逐字重现（2026-12-20 在临时目录实测，29 份一致），但 Tahatū 数据一旦刷新，
@@ -102,13 +107,14 @@ out/
 > 但如果要重跑（换新一期数据时），必须先从 MBIE 官网下载三个 CSV 放进 `data/`，
 > **并改成脚本期望的文件名**：
 >
-> | 脚本期望的文件名 | MBIE 官网下载时的原名 |
+> | 脚本期望的文件名 | MBIE 官网下载时的原名（2026Q3 那一期，连字符 + 全称月份） |
 > |---|---|
-> | `consolidated_quarterly.csv` | `jobsonlineallunadjustedquarterlydataconsolidatedjune2026.csv` |
-> | `monthly_series.csv` | `jolmonthlyunadjustedseriesfrommay2007july2026.csv` |
-> | `detailed_occupational.csv` | `jobsonlinedetailedoccupationaldatajune2026quarter.csv` |
+> | `consolidated_quarterly.csv` | `jobs-online-all-unadjusted-quarterly-data-consolidated-september-2026.csv` |
+> | `monthly_series.csv` | `jol-monthly-unadjusted-series-from-may-2007-november-2026.csv` |
+> | `detailed_occupational.csv` | `jobs-online-detailed-occupational-data-september-2026-quarter.csv` |
 >
-> 然后 `python3 -I etl/etl_jobs_online.py data out`。
+> （2026Q2 那一期的名字是无连字符的 `...consolidatedjune2026.csv` 一类，MBIE 换过命名。）
+> **放新文件之前先归档上一期**（见「入库惯例」的例外）。然后 `python3 -I etl/etl_jobs_online.py data out`。
 > 第四个源文件 `jobsonlinevacanciesbyskills...xlsx` **不要下**，已验证完全冗余。
 
 **依赖：Python 3 标准库，没有第三方包。** 不需要 pandas、openpyxl 或 xlrd：
@@ -122,11 +128,11 @@ MBIE 唯一的 xlsx 源文件已排除；ABS 的 .xls 由 `etl/xls_reader.py` �
 ### 已完成：MBIE Jobs Online
 
 `etl_jobs_online.py` 输出 7 张表 + `metadata.json`，已校验：
-286 序列 × 63 季度 = 18,018 行，零缺口零空值。
+286 序列 × 64 季度 = 18,304 行，零缺口零空值（2026Q3 那一期；2026Q2 那一期是 63 季 / 18,018 行）。
 
 主要表：
 - `fact_vacancy_index_quarterly.csv` — 季度指数，含 `yoy_pct`
-- `fact_occupation_annual_change.csv` — ANZSCO 四位码同比，11,507 行
+- `fact_occupation_annual_change.csv` — ANZSCO 四位码同比，11,702 行（60 季，2011Q4–2026Q3）
 - `dim_occupation.csv` — 250 个 ANZSCO 码，含 `coverage_pct`
 
 源文件里 `...vacanciesbyskills....xlsx` **逐格验证为完全冗余**（3,150 个值全部一致），已排除，别再去解析它的合并表头。
@@ -169,16 +175,24 @@ MBIE 重做了 Jobs Online 的数据处理管线（2024 年 7 月），官网明
 - **一致性比对时排除 `generated_utc`**：它是 `metadata.json` 里唯一预期每次都会变的字段。
   2026-12-16 用 june2026 / july2026 源文件重跑 ETL，7 张表逐字节一致，`metadata.json` 只有这一项不同（commit `73a2bed`）
 
-### ⚠️ 当前数据落后一期（2026-12-16）
+### 已刷新到 2026Q3 / 2026-11（2026-12-21）
 
-MBIE 已发布 **2026Q3 季度**数据和截至 **2026-11** 的月度序列；仓库用的仍是 june2026（季度、详细职业）/ july2026（月度）。
+（原标题「当前数据落后一期（2026-12-16）」。）现在用的是 september-2026（季度、详细职业）/ november-2026（月度）。
+先在临时目录试跑，再正式刷新，7 张表与试跑逐字节一致。新旧对照（2026-12-21 量的）：
 
-- **上线前必须刷新**。刷新后要重算、不能沿用的：
+- **旧值零修订**：季度指数 18,018 格、四位组 11,507 格、月度 7,161 + 231 行，新旧完全相同，没有丢行。
+  这一期只在末尾追加一季（月度追加四个月）。以后每期都要再比一次，不能当成规律
+- 250 码菜单不增不减、标题不变 → crosswalk 候选集不变；`index_agrees` 重跑后不变（true 313 / false 541）
+- 最新一季仍是 195 个组，但换了两进两出：7122（2023Q3 后停发、2026Q3 恢复）、5122 回来；2124、7311 在 2026Q3 没有数字
+- 需求模式 568 / 102 / 10 / 172 / 1 → **562 / 108 / 10 / 172 / 1**（unit / unit_unpublished / unit_sparse / major_fallback / none）：
+  2124 的 8 个、7311 的 2 个职业 unit → unit_unpublished；7122 的 4 个职业 unit_unpublished → unit
+- 旧一期源文件归档在 `data/archive-2026q2/`
+
+下次刷新照同样顺序：归档 → 临时目录试跑 → 正式刷新 → 与试跑比对。刷新后要重算、不能沿用的：
   - `index_agrees`（MBIE 的 250 码菜单可能变，`anzsco_code` / `absent_code` 的划分跟着变）→ 重跑 `build_crosswalk_index_match.py`
   - 需求模式分档（`unit` / `unit_unpublished` / `unit_sparse` …，`build_data.py` 构建时打印）
   - README 里的覆盖数字（每季有数字的码数，见「README 要用的事实」）
-- **待办，在上线前夜之前做**：先用 2026Q3 的三个文件把 ETL 跑到**临时目录**
-  （`python3 -I etl/etl_jobs_online.py <临时data目录> <临时out目录>`），只验证新一期能被正确读进来 ——
+- 试跑：`python3 -I etl/etl_jobs_online.py <临时data目录> <临时out目录>`，只验证新一期能被正确读进来 ——
   MBIE 改过管线，列名或格式可能变。**不动 `data/` 和 `out/` 里已提交的数据**；能吃进去之后再正式刷新
 
 ### 发布日历
@@ -205,6 +219,9 @@ MBIE 有公开的发布日历（Jobs Online → Release calendar）。季度报�
 `AVI_SUM` 是**指数**，且每条序列**各自独立**地把 2010 年 12 月季度设为 100。
 
 （验证方式：月度序列三月取平均、用 2010 年 10–12 月均值重定基，与季度文件逐季吻合到 0.1 指数点内。）
+**⚠️ 2026-12-21 复核，上面这句只对部分序列成立，待查**：全国 28 条两边都有的序列，按「季度日期 = 窗口最后一个月」重算，
+最大偏差在 0.1 以内的只有 9 条；地区、行业、技能等级多在 0.07–0.27，八个 ANZSCO 大类 0.56–4.5（Professionals 4.5）。
+2026Q2 和 2026Q3 两期结果相同。原因没查，不要推断；「季度日期是窗口最后一个月」这一点不受影响（按「第一个月」算偏差到 81.9）
 
 ### 跨序列比较：什么有效、什么永远无效（2026-12-21 定）
 
@@ -221,7 +238,7 @@ MBIE 有公开的发布日历（Jobs Online → Release calendar）。季度报�
 
 依据是断言，不是假设：`etl_jobs_online.py` 的 `build_quarterly()` 每次运行都断言**每条序列的第一个季度是 2010-12-01，
 且该季等于 100.0**，不过即退出、不写文件（故意改一个值实测会退出 1）。
-2026-12-21 对现有数据（june2026 季度文件）跑的结果：**286 / 286 条通过**，全部从 2010Q4 开始。
+2026-12-21 对 june2026 与 september2026 两期季度文件各跑一次：都是 **286 / 286 条通过**，全部从 2010Q4 开始。
 跑法：`python -I etl/etl_jobs_online.py data <临时目录>`，输出里有 `base check: all 286 series start at 2010-12-01 = 100`。
 
 **只适用于这 286 条指数序列**（地区、行业、ANZSCO 八个大类、技能等级、Skilled/Unskilled）。
@@ -250,7 +267,11 @@ MBIE 有公开的发布日历（Jobs Online → Release calendar）。季度报�
 - `SkilledIndex` / `UnskilledIndex` 是源文件里的独立序列，**不等于**技能等级序列之和 ——
   **我们算的**（全国，63 季，2026-06 下载）：SkilledIndex 没有一季等于三个 skilled 档之和，且每季落在三档区间内；
   UnskilledIndex 对两个 unskilled 档同理。「综合指数」这个叫法没有出处，不要用（`dim_type=composite` 只是本项目的分类标签）
-- `period_start` 是窗口起月：`2026-06-01` 指 Apr–Jun 2026 季度
+- ~~`period_start` 是窗口起月~~ **错的（2026-12-21 更正）**：季度表的 `period_start` 是窗口的**最后一个月**，
+  列名是历史遗留。`2026-06-01` 指 Apr–Jun 2026、`2026-09-01` 指 Jul–Sep 2026（这两个例子本身一直是对的）。
+  依据：用月度序列按「最后一个月」取三月均值重定基，与季度值对得上；按「第一个月」对不上（上一条）。
+  前端只读 `quarter` 列，界面上的季度从来是对的；错的是 `metadata.json` / `meta.json` 的说明句，已改为从数据生成。
+  列名未改（牵涉全部表与前端）
 
 ---
 
@@ -550,7 +571,10 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
   - `none`：无 ANZSCO 组
   - 为什么不是「最新一季无数据就切大类」：2026-12-16 实测 112 条最新一季无数据的职业，
     历史有数据季度中位数 14（四分位 7 / 24），只有 10 条 < 5 季；
-    但 93 条最近 8 季一季都没有 —— 是**停发两三年**，不是断一季，所以横幅必须写出最后有数据的季度
+    但 93 条最近 8 季一季都没有 —— 是**停发两三年**，不是断一季，所以横幅必须写出最后有数据的季度。
+    2026Q3 那一期重算（2026-12-21）：118 条最新一季无数据，历史季度中位数 14.5（四分位 7 / 29.75），10 条 < 5 季，
+    **99 条**最近 8 季一季都没有。停发不等于永久：全部历史里，四位组在 ≥ 8 个空季度之后又有数字的情况出现过 10 次
+    （7122 三次，含 2023Q3 → 2026Q3）。所以横幅只写「从…到…没有数字」，不写「已停止发布」
 - **断档不是暴跌（契约第 6 条）**：`demand/unit/*.json` 的序列铺满整条季度轴，未发布季度为 `null`。
   前端不得跨 `null` 连线、不得补零、不得插值；本职业的线在最后有数据的季度干净结束，端点加标记，之后留空
 - 大类横幅里的组数用的是
@@ -563,9 +587,9 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 
 **原本打算在 README 写的「覆盖 250 个单元组」要改写**：250 是至少有一季有数字的码的总数，
 任一季有数字的码数是变化的。`fact_occupation_annual_change` 每季码数：
-2023Q2 为 **236**，降到 2025Q2 的 **190**，2026Q2 为 195；全期最少 150、最多 237。
+2023Q2 为 **236**，降到 2025Q2 的 **190**，2026Q2 为 195，2026Q3 为 195；全期最少 150、最多 237。
 
-- 来源与算法：`fact_occupation_annual_change.csv` 按 `quarter` 计数（2026-06 那一期下载，2026-12-16 算）。
+- 来源与算法：`fact_occupation_annual_change.csv` 按 `quarter` 计数（2026-06 那一期下载，2026-12-16 算；2026Q3 那一期 2026-12-21 重算，前面各季不变）。
   换数据后重算再写，不要照抄这几个数（见「MBIE 必须整份重下」）
 - README 里这样说：只陈述这几个数（注明是我们算的），再引用 MBIE 关于管线的原话，**不给因果解释**。
   早先写过的「MBIE 重建过管线，覆盖变化不一定反映市场」已删除：方向与 MBIE 原话相反
@@ -770,7 +794,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
   高重叠的几对反而是数据问题（T01144 即由此发现）
 - 地区维度深度下钻 —— 地区之间只能比「相对 2010 年 12 月的变化」或同比，比不出哪里职位多；
   月度文件只有 5 个大区、季度 10 个，也接不起来。能讲的太少，不值得做下钻
-- 需求时间序列预测 —— 技术上可行（63 季 / 231 月），但有强季节性和 COVID 结构断点，优先级低
+- 需求时间序列预测 —— 技术上可行（64 季 / 235 月，2026Q3 那一期），但有强季节性和 COVID 结构断点，优先级低
 - 任何绝对职位数量功能 —— 除非接 Stats NZ 就业人数
 
 ---
@@ -835,7 +859,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 
 ### 首页英雄区（2026-12-21）
 
-`web/src/components/HeroLines.tsx`。背景线是 `demand/major.json` 的 8 个 ANZSCO 大类 `index_value`，2010Q4 到最新一季，全部 63 季：
+`web/src/components/HeroLines.tsx`。背景线是 `demand/major.json` 的 8 个 ANZSCO 大类 `index_value`，2010Q4 到最新一季，全部季度（2026Q3 那一期 64 季）：
 - 直线段连季度点，不平滑、不插值、null 断开；线性 y 轴含 0（`fitAxis`）。只降低不透明度，不改形状
 - 组件断言：恰好 8 组、季度轴一致、首季 = 100
 - 高亮规则写明在说明行里：最新一季**最高**（亮绿）和**最低**（天蓝）两条，其余六条压低；8 条都画
