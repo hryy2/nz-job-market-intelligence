@@ -98,17 +98,15 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
       tone = dir === 'flat' ? 'neutral' : last.annual_pct_change >= 0 ? 'up' : 'down';
     } else {
       demandText = '—';
-      demandSub = `MBIE published no figure for ANZSCO ${unit.anzsco_code} in ${quarterLabel(last.quarter)}; last figure ${quarterLabel(unit.last_quarter)}`;
+      demandSub = `no MBIE figure for ANZSCO ${unit.anzsco_code} in ${quarterLabel(last.quarter)}; last ${quarterLabel(unit.last_quarter)}`;
     }
   } else if ((demand.mode === 'unit_sparse' || demand.mode === 'major_fallback') && demand.major && major) {
     const s = major.groups[demand.major.code].series;
     const last = s[s.length - 1];
     demandText = formatSignedPct(last.yoy_pct);
-    demandSub = `${
-      demand.mode === 'unit_sparse'
-        ? "MBIE has published only a few quarters for this occupation's group"
-        : "MBIE publishes no figures for this occupation's group"
-    }, so this is the whole '${demand.major.name}' major group, calculated by us from MBIE's index · ${quarterLabel(last.quarter)}`;
+    // Why it is the major group (own group sparse / not published) is said in section 2,
+    // in the chart subtitle and the banner; the card keeps what the figure is for.
+    demandSub = `whole '${demand.major.name}' major group, calculated by us from MBIE's index · ${quarterLabel(last.quarter)}`;
     tone = last.yoy_pct === null ? 'neutral' : last.yoy_pct >= 0 ? 'up' : 'down';
   }
 
@@ -182,7 +180,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         label={`Middle-band midpoint ${formatNZDCompact(le.pay_mid_band_midpoint)}, ${ordinal(le.pay_mid_band_midpoint_percentile)} percentile of ${cmp.pay_mid_band_midpoint.compared} occupations with Tahatū pay`}
       />
       <p className="vit-band-note">
-        Compared on the midpoint of the middle band, {formatNZDCompact(le.pay_mid_band_midpoint)}:{' '}
+        Compared on the midpoint of the middle band (mid-lower to mid-upper, a year), {formatNZDCompact(le.pay_mid_band_midpoint)}:{' '}
         <b>{ordinal(le.pay_mid_band_midpoint_percentile)} percentile</b> of {cmp.pay_mid_band_midpoint.compared} occupations with pay
         {le.pay_mid_band_midpoint_percentile_in_field !== null && le.field && (
           <>; {ordinal(le.pay_mid_band_midpoint_percentile_in_field)} percentile of the {le.field_occupations_with_pay} occupations with pay in {le.field.name}</>
@@ -307,43 +305,42 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
             </p>
           )}
 
-          <div className="b-vitals">
-            <div className="b-vit">
-              <div style={{ fontSize: '13px', color: 'var(--ink-4)' }}>Pay, middle band</div>
-              <div className="num" style={{ fontSize: '24px', fontWeight: 600, color: pay ? 'var(--navy)' : 'var(--ink-4)', marginTop: '4px' }}>
+          <div className="vitals-strip">
+            <div className="vital">
+              <div className="vital-label">Pay, middle band</div>
+              <div className={`vital-val num${pay ? '' : ' vital-val--na'}`}>
                 {pay ? `${formatNZDCompact(pay.mid_lower)} – ${formatNZDCompact(pay.mid_upper)}` : 'Not published'}
               </div>
-              <div style={{ fontSize: '13px', color: 'var(--ink-4)', marginTop: '2px' }}>
-                {pay ? 'a year, the middle of Tahatū\'s range (mid-lower to mid-upper)' : 'Tahatū has no pay figures for this job'}
+              <div className="vital-note">
+                {pay
+                  ? le?.pay_mid_band_midpoint_percentile != null
+                    ? `a year · ${ordinal(le.pay_mid_band_midpoint_percentile)} percentile of ${cmp.pay_mid_band_midpoint.compared} occupations with pay`
+                    : 'a year'
+                  : 'Tahatū has no pay figures for this job'}
               </div>
-              <div className="vit-band">{payBand}</div>
             </div>
 
-            <div className="b-vit">
-              <div style={{ fontSize: '13px', color: 'var(--ink-4)' }}>Training</div>
-              <div className="num" style={{ fontSize: '24px', fontWeight: 600, color: entry.training_duration ? 'var(--navy)' : 'var(--ink-4)', marginTop: '4px' }}>
+            <div className="vital">
+              <div className="vital-label">Training duration</div>
+              <div className={`vital-val num${entry.training_duration ? '' : ' vital-val--na'}`}>
                 {entry.training_duration ?? 'Not stated'}
               </div>
-              <div style={{ fontSize: '13px', color: 'var(--ink-4)', marginTop: '2px' }}>training duration (Tahatū)</div>
-              <div className="vit-band">{trainBand}</div>
+              <div className="vital-note">
+                {le && le.training.max_years !== null && le.training_max_years_percentile !== null
+                  ? `upper end ${le.training.max_years} year${le.training.max_years === 1 ? '' : 's'} · ${ordinal(le.training_max_years_percentile)} percentile of ${cmp.training_max_years_percentile.compared}`
+                  : le?.training.no_specific_training
+                    ? 'Tahatū’s wording, not a number of years'
+                    : 'Tahatū gives no duration'}
+              </div>
             </div>
 
-            <div className={`b-vit ${tone === 'up' ? 'b-vit--up' : tone === 'down' ? 'b-vit--down' : ''}`}>
-              <div style={{ fontSize: '13px', color: 'var(--ink-4)' }}>Job ads, annual change</div>
-              <div
-                className="num"
-                style={{
-                  fontSize: '24px',
-                  fontWeight: 600,
-                  color: tone === 'up' ? 'var(--fern)' : tone === 'down' ? 'var(--terra)' : 'var(--ink-4)',
-                  marginTop: '4px',
-                }}
-              >
+            <div className="vital">
+              <div className="vital-label">Job ads, annual change</div>
+              <div className={`vital-val num${tone === 'up' ? ' vital-val--up' : tone === 'down' ? ' vital-val--down' : demandText === 'No data' || demandText === '—' ? ' vital-val--na' : ''}`}>
                 {dir ? `${DIRECTION_ARROW[dir]} ` : tone === 'up' ? '↗ ' : tone === 'down' ? '↘ ' : ''}
                 {demandText}
               </div>
-              <div style={{ fontSize: '13px', color: 'var(--ink-4)', marginTop: '2px' }}>{demandSub}</div>
-              <div className="vit-band">{demandBand}</div>
+              <div className="vital-note">{demandSub}</div>
             </div>
           </div>
         </div>
@@ -356,7 +353,12 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
           <h2 className="h2">
             <span className="b-step">1</span>What you would earn
           </h2>
-          <PayRangeChart occupation={occ} />
+          <PayRangeChart occupation={occ}>
+            <div className="cmp">
+              <h3 className="h3-sub">Compared with other occupations</h3>
+              {payBand}
+            </div>
+          </PayRangeChart>
         </div>
       </section>
       </div>
@@ -368,6 +370,10 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
             <span className="b-step">2</span>Whether job advertising is rising or falling
           </h2>
           <DemandChart key={occ.code} occupation={occ} unit={unit} major={major} meta={site.meta} />
+          <div className="cmp">
+            <h3 className="h3-sub">Compared with other occupations</h3>
+            {demandBand}
+          </div>
         </div>
       </section>
       <SecInfo className="ps-info ps-info--2" label="About section 2" rows={info2}>
@@ -509,6 +515,10 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
                 </div>
               </div>
             )}
+          </div>
+          <div className="cmp">
+            <h3 className="h3-sub">Compared with other occupations</h3>
+            {trainBand}
           </div>
           <p className="caption" style={{ marginTop: '14px' }}>
             Tahatū record last updated {occ.last_updated.slice(0, 10)}.

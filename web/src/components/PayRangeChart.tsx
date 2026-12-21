@@ -1,22 +1,27 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { formatNZD, formatNZDCompact, type OccupationDetail } from '../data/api';
 import { PayDisclaimer } from './PayDisclaimer';
 
-type PayRangeChartProps = { occupation: OccupationDetail };
+// children: shown after the chart and before Tahatū's pay note, so the note stays last
+// under every pay figure in the section.
+type PayRangeChartProps = { occupation: OccupationDetail; children?: ReactNode };
 
 // Four points from Tahatū (pay_lower, pay_mid_lower, pay_mid_upper, pay_upper),
 // NZD per year per the Tahatū API spec. Labels are the field names: what each
 // point represents beyond that is not stated in our data, so it is not described.
-export function PayRangeChart({ occupation }: PayRangeChartProps) {
+export function PayRangeChart({ occupation, children }: PayRangeChartProps) {
   const [hoveredPt, setHoveredPt] = useState<'low' | 'mid' | 'high' | null>(null);
   const pay = occupation.pay;
 
   if (!pay) {
     return (
-      <p className="lede" style={{ marginTop: '12px' }}>
-        Tahatū publishes no pay figures for {occupation.title_en.toLowerCase()}. No estimate is
-        substituted.
-      </p>
+      <>
+        <p className="lede" style={{ marginTop: '12px' }}>
+          Tahatū publishes no pay figures for {occupation.title_en.toLowerCase()}. No estimate is
+          substituted.
+        </p>
+        {children}
+      </>
     );
   }
 
@@ -98,6 +103,7 @@ export function PayRangeChart({ occupation }: PayRangeChartProps) {
       <p className="caption" style={{ marginTop: '14px' }}>
         Four points published by Tahatū, {pay.unit}.
       </p>
+      {children}
       <PayDisclaimer d={pay.disclaimer} />
     </div>
   );
