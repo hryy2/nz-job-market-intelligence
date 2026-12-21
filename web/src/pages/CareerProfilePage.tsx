@@ -1,5 +1,4 @@
 import { ExternalLink } from 'lucide-react';
-import { useCallback, useRef } from 'react';
 import type { SiteData } from '../App';
 import { DemandChart } from '../components/DemandChart';
 import { DistBand } from '../components/DistBand';
@@ -45,29 +44,7 @@ async function loadAll(code: string): Promise<Loaded> {
   return { occ, unit, major };
 }
 
-// The pinned "At a glance" card's height, written as --glance-h on the grid so each
-// section's info box can pin just below it (and section 1 is never shorter than it);
-// the last box's height as --last-info-h, so the card is released together with it.
-function useGlanceHeight() {
-  const obs = useRef<ResizeObserver | null>(null);
-  return useCallback((el: HTMLElement | null) => {
-    obs.current?.disconnect();
-    obs.current = null;
-    if (!el || !el.parentElement) return;
-    const grid = el.parentElement;
-    const last = grid.querySelector<HTMLElement>('.ps-info--4');
-    obs.current = new ResizeObserver(() => {
-      grid.style.setProperty('--glance-h', `${el.offsetHeight}px`);
-      // the card must leave with the last box, not sit pinned while that box is pushed up under it
-      grid.style.setProperty('--last-info-h', `${last?.offsetHeight ?? 0}px`);
-    });
-    obs.current.observe(el);
-    if (last) obs.current.observe(last);
-  }, []);
-}
-
 export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerProfilePageProps) {
-  const glanceRef = useGlanceHeight();
   const known = occupationCode && site.listing.some((o) => o.code === occupationCode);
   const state = useAsync(() => (known ? loadAll(occupationCode!) : Promise.reject(new Error('unknown'))), [occupationCode]);
 
@@ -570,7 +547,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
       </SecInfo>
       </div>
 
-      <aside ref={glanceRef} className="profile-aside" aria-labelledby="glance-heading">
+      <aside className="profile-aside" aria-labelledby="glance-heading">
         <h2 id="glance-heading" className="aside-h">At a glance</h2>
 
         <div className="aside-block">

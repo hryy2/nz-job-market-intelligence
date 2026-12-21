@@ -99,7 +99,7 @@ body {
   font-size: var(--fs-body);
   line-height: 1.6;
   /* clip, not hidden: hidden makes body a scroll container, and then nothing
-     inside it (masthead, profile side column) can be position: sticky */
+     inside it (the masthead) can be position: sticky */
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -2054,21 +2054,18 @@ svg {
 /* =========================================================
    PROFILE: two columns (text column + at-a-glance aside)
    ========================================================= */
-/* One grid: sections 1-4 in column 1, one row each. "At a glance" spans every row of
-   column 2 and stays pinned; sections 2-4 each have an info box in their own row of
-   column 2, pinned just below the card while that section is on screen, then carried
-   off with it. --glance-h (the card's live height) is set by the page. */
+/* One grid: sections 1-4 in column 1, one row each. Column 2 holds "At a glance" beside
+   section 1 and each section's info box beside that section. Nothing in column 2 is
+   sticky (2026-12-21): two sticky things in one column kept sliding under each other.
+   Column 2 has gaps where a section is longer than its box; gaps beat overlap. */
 .profile-body {
-  --glance-top: calc(var(--header-h) + 20px);
-  --glance-h: 0px;
-  --last-info-h: 0px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   column-gap: 56px;
   align-items: start;
 }
-/* Each section and its info box share a row wrapper: a sticky grid item is held inside
-   its grid container, so the wrapper is what limits a box to its own section. */
+/* Each section and its info box share a row wrapper (subgrid), so the box starts level
+   with its section. */
 .ps-row {
   grid-column: 1 / -1;
   display: grid;
@@ -2083,15 +2080,10 @@ svg {
   grid-column: 1;
   min-width: 0;
 }
-.ps--1 { min-height: calc(var(--glance-h) + 60px); }
 .profile-aside {
   grid-column: 2;
-  grid-row: 1 / 5;
-  position: sticky;
-  top: var(--glance-top);
-  z-index: 2;
+  grid-row: 1;
   margin-top: 44px;
-  margin-bottom: calc(var(--last-info-h, 0px) + 16px);
   padding: 14px 18px;
   border: 1px solid var(--rule);
   border-radius: 6px;
@@ -2100,8 +2092,6 @@ svg {
 }
 .ps-info {
   grid-column: 2;
-  position: sticky;
-  top: calc(var(--glance-top) + var(--glance-h) + 16px);
   margin-top: 44px;
 }
 .aside-h {
@@ -2161,13 +2151,9 @@ svg {
   .ps-row > * {
     grid-column: 1;
     grid-row: auto;
-    position: static;
   }
   .ps-row {
     display: block;
-  }
-  .ps--1 {
-    min-height: 0;
   }
   .ps-info {
     margin: 0 0 8px;
