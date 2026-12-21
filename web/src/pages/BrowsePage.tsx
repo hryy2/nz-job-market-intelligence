@@ -283,6 +283,8 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
                             ? ' · no field or description in Tahatū'
                             : `${!o.field ? ` · ${NO_FIELD}` : ''}${!o.has_description ? ' · no description in Tahatū' : ''}`}
                         </span>
+                        {/* No hover on touch screens: there the field gets its own line instead of a title. */}
+                        {o.field && <span className="ts ts-field">{o.field.name}</span>}
                       </td>
                       <td>
                         {o.pay ? (

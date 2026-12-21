@@ -2323,6 +2323,14 @@ svg {
 .browse-table td:nth-child(2) {
   white-space: nowrap;
 }
+.browse-table .ts-field {
+  display: none;
+}
+@media (max-width: 900px), (hover: none) {
+  .browse-table .ts-field {
+    display: block;
+  }
+}
 .dir {
   white-space: nowrap;
 }
