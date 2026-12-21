@@ -171,10 +171,19 @@ const cache = new Map<string, Promise<unknown>>();
 function getJSON<T>(path: string): Promise<T> {
   let p = cache.get(path);
   if (!p) {
-    p = fetch(`/data/${path}`).then((r) => {
-      if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-      return r.json();
-    });
+    // A rejected fetch() means no HTTP response at all (the server is down or unreachable);
+    // say so and name the file, instead of the browser's bare "Failed to fetch". Files fetched
+    // earlier stay in this cache, so after the server stops those pages still open and only
+    // new ones fail: without the path the error looked like a data problem. No retry here.
+    p = fetch(`/data/${path}`).then(
+      (r) => {
+        if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+        return r.json();
+      },
+      () => {
+        throw new Error(`/data/${path}: no response from the server (is it running?)`);
+      }
+    );
     p.catch(() => cache.delete(path));
     cache.set(path, p);
   }
