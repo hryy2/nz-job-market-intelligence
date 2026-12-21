@@ -1,0 +1,2 @@
+# shell scripts must stay LF, or Git Bash fails on \r
+*.sh text eol=lf

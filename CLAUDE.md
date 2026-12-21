@@ -59,6 +59,7 @@ etl/
   apply_crosswalk_fixes.py         # 15 处已确认修正（可重跑）
   apply_index_fixes.py             # 索引层 12 条决定：9 查表 + 3 判断（可重跑）
   build_data.py                    # out/ 的 CSV → build/data/ 静态 JSON（含数据契约与排除表）
+scripts/check_staged_secrets.sh    # 提交前密钥检查（见「提交约定」）
 build/data/                        # 前端用 JSON，虽然是派生物但入库（见下面例外）
 web/                               # 前端 React 源码（AI Studio 导出，本仓库是唯一副本）
 out/
@@ -285,6 +286,18 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 ## 提交约定
 
 - **不用 `git add -A` / `git add .`**：按文件名显式暂存，暂存前先看一遍 `git status`，确认没有意料之外的文件（工作区里用户自己放的东西不归我们提交）。起因：`1d1fbb5` 用 `git add -A` 把 `design/screenshots.zip`（2.9 MB 截图）带进了提交并推送过。
+- **提交前跑密钥检查，结果不是 `CLEAN` 就停下，不要提交。** 暂存完、提交前，在仓库根目录（Git Bash）跑：
+
+  ```bash
+  bash scripts/check_staged_secrets.sh
+  ```
+
+  - 检查范围：暂存区（`git diff --cached`）的**新增行和文件名**。
+  - 检查内容：① `.env` / 环境变量里 `TAHATU_API_KEY`、`TAHATU_CLIENT_ID` 的**真实值**（运行时读取，不写进任何文件）；② 常见令牌前缀 `AIza`、`ya29.`、`sk-`、`ghp_`、`github_pat_`（后面要跟足够长的串才算）；③ 泛匹配 `api[_-]?key` / `client[_-]?secret` 后跟 `=` 或 `:` 和长值；④ 不该入库的文件名（`.env`、`.pem`、`credentials.json` 等，`.env.example` 除外）。
+  - 输出：命中只报「文件 + 规则名」，不打印匹配到的内容（免得真 key 出现在终端或聊天记录里）。最后一行是 `CLEAN`（退出码 0）或 `NOT CLEAN (n hit(s))`（退出码 1）；没暂存任何东西也算 `NOT CLEAN`。
+  - 命中了就先把那个文件撤出暂存区、改掉，再重跑，直到 `CLEAN`。是误报的话改脚本规则，别跳过检查。
+- **Co-Authored-By 用标准形式，不带模型版本号**：`Co-Authored-By: Claude <noreply@anthropic.com>`。
+  不带版本号是因为带了以后，提交历史里会出现一堆写法不一致的署名；之前为了改其中一条，已经强推过一次。
 
 本地另有 `CLAUDE.local.md`（不入库），记录工作方式，Claude Code 会一并读取。
 
