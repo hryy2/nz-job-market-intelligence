@@ -208,7 +208,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         Compared on the midpoint of the middle band, {formatNZDCompact(le.pay_mid_band_midpoint)}:{' '}
         <b>{ordinal(le.pay_mid_band_midpoint_percentile)} percentile</b> of {cmp.pay_mid_band_midpoint.compared} occupations with pay
         {le.pay_mid_band_midpoint_percentile_in_field !== null && le.field && (
-          <>; {ordinal(le.pay_mid_band_midpoint_percentile_in_field)} of {le.field_occupations_with_pay} in {le.field.name}</>
+          <>; {ordinal(le.pay_mid_band_midpoint_percentile_in_field)} percentile of the {le.field_occupations_with_pay} occupations with pay in {le.field.name}</>
         )}
         .
       </p>
