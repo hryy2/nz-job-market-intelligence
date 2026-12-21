@@ -2269,6 +2269,22 @@ svg {
   margin: var(--s-4) 0 var(--s-5);
   padding-top: var(--s-4);
 }
+.browse-keys {
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 680px;
+}
+.browse-keys li {
+  padding: 6px 0 6px 12px;
+  border-left: 2px solid var(--rule);
+}
+.browse-keys li + li {
+  margin-top: 4px;
+}
 .b-header .infobox {
   background: var(--paper);
 }

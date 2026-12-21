@@ -142,10 +142,20 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
           </div>
           <h1 className="h1 sec__title">Every career, side by side</h1>
           <div className="sec-intro browse-intro">
-            <p className="lede">
-              Every published Tahatū occupation, with its pay range and training time from Tahatū and
-              the latest annual change in MBIE job advertising for its own ANZSCO group.
-            </p>
+            <div>
+              <p className="lede">
+                Every published Tahatū occupation, with its pay range and training time from Tahatū and
+                the latest annual change in MBIE job advertising for its own ANZSCO group.
+              </p>
+              <ul className="browse-keys">
+                <li>
+                  <strong>—</strong> means no figure, not zero: Tahatū publishes no pay for the job, or MBIE published
+                  no figure for its own ANZSCO group in {quarterLabel(asOf)}.
+                </li>
+                <li>{flatBandNote(meta)}</li>
+                <li>Job-ad change is a rate of change on a year earlier, not a number of ads.</li>
+              </ul>
+            </div>
             <SecInfo
               rows={[
                 { label: 'Source', value: 'Pay and training: Tahatū. Job ads: MBIE Jobs Online' },
@@ -220,7 +230,7 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
         <div className="page">
           <details className="browse-legend">
             <summary>
-              <strong>—</strong> means no figure, not zero. {flatBandNote(meta)} <span className="lnk">What each column means</span>
+              <span className="lnk">What each column means</span>
             </summary>
             <p className="prose-limit">
               <strong>—</strong> in <em>Job ads</em>: MBIE published no figure for the occupation's own ANZSCO

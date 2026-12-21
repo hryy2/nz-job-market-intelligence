@@ -474,7 +474,9 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
      选项用短名，选中非默认排序时控件下方写出完整的「Sorted on …」（排哪个数照旧写明）。领域筛选条改成换行排布，不再横向滚动截断。
      行密度：薪资列不换行（区间 + middle 两行），右两列表头缩成 `MBIE series` / `Mapping`；1440 下 100 行平均约 47px（此前 73px）。
      需求模式五档的短标签各不相同（`unit_sparse` 与 `major_fallback` 此前都写 "Major group only"，现分开），单元格悬停给出
-     `meta.demand_rules` 全文，图例逐条列出五档和三档映射来源。名字行只放 te reo 名和 T 码（不截断），领域移出该行
+     `meta.demand_rules` 全文，图例逐条列出五档和三档映射来源。名字行只放 te reo 名和 T 码（不截断），领域移出该行；窄屏（≤900px）或无悬停的设备上领域单独一行显示，不能只靠悬停。
+     读表三条（— 不是零 / ±5% 平区间是我们定的 / 同比是变化率不是条数）常显在标题区左栏导语下，表格上方只留折叠的「What each column means」。
+     领域筛选保持 chips（1440 下三行），**不改成下拉**：12 个领域一眼全看得见更重要（2026-12-21 定）
    - **详情页右栏（2026-12-21）**：「At a glance」只留 Field 和映射来源（`MappingSummary`：来源档 + `reason` 原文；
      method / index_agrees 的逐项说明在第 2 节图表旁的 `MappingPanel`，契约要求的是那一块，不靠右栏），整页吸顶。
      第 2、3、4 节各有一个信息框（`SecInfo`：来源、数据期、关键提醒；第 4 节写注册机构或「Tahatū lists no registration body」），
