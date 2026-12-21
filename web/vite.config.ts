@@ -4,9 +4,9 @@ import path from 'path';
 import {defineConfig, type Plugin} from 'vite';
 
 // The site's only data input is build/data/ at the repo root, written by
-// `python3 -I etl/build_data.py`. It is gitignored (Tahatū content), so it is
-// served from there in dev and copied into dist/data/ at build time, never
-// copied into web/.
+// `python3 -I etl/build_data.py`, and committed (a clean clone, as the deploy
+// platform uses, has it). It is served from there in dev and copied into
+// dist/data/ at build time, never copied into web/.
 const DATA_DIR = path.resolve(__dirname, '..', 'build', 'data');
 
 function buildData(): Plugin {

@@ -64,7 +64,7 @@ etl/
   apply_crosswalk_fixes.py         # 15 处已确认修正（可重跑）
   apply_index_fixes.py             # 索引层 12 条决定：9 查表 + 3 判断（可重跑）
   build_data.py                    # out/ 的 CSV → build/data/ 静态 JSON（含数据契约与发布层排除表）
-build/data/                        # 前端用 JSON，纯派生物，不入库（见「入库惯例」）
+build/data/                        # 前端用 JSON，派生物但入库（第三条例外，见「入库惯例」）
 web/                               # 前端 React 源码（AI Studio 导出，本仓库是唯一副本），见「下一步」
 out/
   MBIE 7 张表 + metadata.json      # 成品，入库
@@ -93,13 +93,19 @@ out/
   `llm_batches/` 的准确理由：它是当时实际发给模型的内容的记录，与 `llm_results/` 一一对应。
   输入不变时 `prepare` 能逐字重现（2026-12-20 在临时目录实测，29 份一致），但 Tahatū 数据一旦刷新，
   重跑就生成不同的文件，当初这一批无法重建。`prepare` 会覆盖目录里的批次文件（`README.md` 除外）
-- **纯派生物不入库**：`build/`、`out/crosswalk_*_check.csv`、`out/crosswalk_candidates.csv`，随时可由入库的文件 + 上面的输入重算
+- **纯派生物不入库**：`out/crosswalk_*_check.csv`、`out/crosswalk_candidates.csv`，随时可由入库的文件 + 上面的输入重算
+  （`build/data/` 原本也在这里，2026-12-22 起入库，见下面第三条例外）
 - 入库文件里有 Tahatū 内容的，署名跟着走：`llm_batches/README.md` 由 `write_attribution()` 与署名同源生成，不手改
-- **两条有理由的例外**（2026-12-20 定）。它们不属于上面任何一类，是例外，不要为了容纳它们去扩大惯例的定义：
+- **三条有理由的例外**（2026-12-20 定前两条，2026-12-22 加第三条）。它们不属于上面任何一类，是例外，不要为了容纳它们去扩大惯例的定义：
   - `anzsco_v12_occupations.csv` / `anzsco_v12_unit_groups.csv` / `anzsco_v12_index.csv` 入库：
     ANZSCO v1.2 是 2013 年冻结的分类，不会过期，「快照过期」的顾虑不适用；而且对照表的可核验性依赖它
   - MBIE 7 张表 + `metadata.json` 入库：自带时点（`period_range`、`generated_utc`），过期是公开标注的；
     入库才使「从源文件重跑、逐字节比对」这类验证成为可能（2026-12-16 做过一次，见「MBIE 必须整份重下」）
+  - `build/data/` 入库（2026-12-22）：部署平台（Cloudflare Pages）从干净 clone 构建，而干净 clone 里没有 Tahatū 四张派生表，
+    `build_data.py` 跑不起来，构建会失败；入库后任何人 clone 下来都能把网站跑起来（只是不能重跑摄取）。
+    1,106 个文件、4.6 MB（2026-12-22 量的）。里面有 Tahatū 内容，署名随行：`meta.json` 带 `attribution_text` / `attribution_sections`，
+    页脚从它渲染。**维护代价：以后每次刷新数据（MBIE 或 Tahatū）或改 `build_data.py`，都要重跑 `build_data.py` 并把 `build/data/` 一起重新提交**，
+    否则线上是旧数据而外表看不出来。比对时排除 `meta.json` 的 `generated_utc`：两次构建之间只有它会变（2026-12-22 实测，其余 1,105 个文件逐字节一致）
 
 > ### ⚠️ 新 clone 的 `data/` 是空的，ETL 跑不起来
 >
@@ -555,7 +561,7 @@ merge 会校验 `absent_code` 是四位数字、不与 `anzsco_code` 同时出�
 
 ### `build_data.py`（2026-12-16 完成）
 
-`python3 -I etl/build_data.py` → `build/data/`（不入库）：`meta.json`、`occupations.json`、
+`python3 -I etl/build_data.py` → `build/data/`（入库，见「入库惯例」第三条例外）：`meta.json`、`occupations.json`、
 `occupation/{T码}.json`、`demand/unit/{四位码}.json`、`demand/major.json`。
 
 - 输入里的 Tahatū 4 张表不入库：本机 `out/` 里有；新 clone 需先跑 `ingest_tahatu.py`（要 API 凭证）

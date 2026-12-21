@@ -38,8 +38,9 @@ out/bridge_occupation_group.csv
 out/fact_occupation_activity.csv
 out/fact_occupation_task.csv
 
-# build_data.py output: pure derivative, rebuild with etl/build_data.py
-build/
+# build_data.py output (build/data/) IS committed: a reasoned exception, see
+# CLAUDE.md "入库惯例". The deploy platform builds from a clean clone that has no
+# Tahatu tables, so the site's JSON has to be in the repository.
 
 # local Claude Code / dev-server config for this machine
 .claude/

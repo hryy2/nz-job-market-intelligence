@@ -6,8 +6,9 @@ repo's `CLAUDE.md` for the data contract the pages follow.
 
 ## Run locally
 
-From the repo root, build the data first (it is gitignored, so a fresh clone
-has none):
+`build/data/` is committed, so a fresh clone can build the site straight away.
+Rebuild it only after changing the data (needs the Tahatū tables, see the repo
+README):
 
 ```
 python3 -I etl/build_data.py
