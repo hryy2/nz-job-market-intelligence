@@ -10,9 +10,11 @@ and must not be altered. (The website's general-reuse version differs slightly:
 == Tertiary Education Commission (Tahatū) ==
 This data is sourced from the Tertiary Education Commission through the Tahatū Career Navigator website (www.tahatu.govt.nz) and used under the CC BY 4.0 licence. All or some of the information has been modified by NZ Job Market Intelligence. TEC has not approved, endorsed or tested these modifications. TEC will not be held accountable for any errors within this data.
 Modifications made in this project: Tahatū content has been restructured into tables and lists, and only some of its fields are used. The occupation text and pay figures shown here are Tahatū's own, not rewritten. Separately, to suggest an ANZSCO code for each occupation, a large language model (LLM) was given the occupation's title and description in full, its alternative titles cut to at most 160 characters, and the first eight of its work activities, each cut to at most 90 characters; any further work activities were left out. The LLM was used only for this mapping to ANZSCO codes and wrote none of the occupation text shown.
+Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 == O*NET ==
 This project includes information from O*NET OnLine by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was first modified by the Tertiary Education Commission for Tahatū, and has been further modified (restructured, and shortened or partly left out only in the excerpts used for ANZSCO mapping) by NZ Job Market Intelligence. USDOL/ETA has not approved, endorsed, or tested these modifications.
+Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 == ANZSCO (ABS / Stats NZ) ==
 Licence: checked 2026-12-21, resolved (previously an open item).
@@ -40,6 +42,7 @@ section 1) and the index file itself.
 Provenance: Structure (anzsco_v12_occupations.csv, anzsco_v12_unit_groups.csv): not downloaded from the ABS website directly; taken from the open-source nzherald/ANZSCO data package, which bundles the original ABS release file "1220.0 ANZSCO Version 1.2 Structure v3.xls" and a CSV derived from it (provenance and verification: CROSSWALK_FIX_SPEC.md section 1). Title index (anzsco_v12_index.csv): extracted from the ABS release file "12200 ANZSCO Version 1.2 Index of Principal Titles, Alternative Titles and Specialisations v3.xls", downloaded from the ABS 1220.0 Version 1.2 page; the original file is not redistributed in this repository. anzsco_v12_unit_groups.csv is an extraction to one row per unit group, with lower-cased column names and an added in_mbie_menu flag, and anzsco_v12_index.csv separates the index markers (P/A/S/N, Aus/NZ) into their own columns.
 
 This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the source. The classification content has not been modified. The ABS material is used under the Creative Commons Attribution 4.0 International licence. This work includes Stats NZ’s data which are licensed by Stats NZ for reuse under the Creative Commons Attribution 4.0 International licence.
+Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 == Stats NZ / IDI / Inland Revenue (Tahatū pay data) ==
 Adapted from the Disclaimers on https://tahatu.govt.nz/our-data (checked
@@ -64,7 +67,15 @@ Integrated Data Infrastructure: This project includes Stats NZ data from the Int
 
 Inland Revenue tax data: Some of the pay information in this project is based in part on tax data supplied by Inland Revenue to Stats NZ under the Tax Administration Act 1994 for statistical purposes. Any discussion of data limitations or weaknesses is in the context of using the IDI for statistical purposes and is not related to the data's ability to support Inland Revenue's core operational requirements.
 
+Stats NZ data: Crown copyright ©. Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+
 == Ministry of Business, Innovation and Employment ==
-Job vacancy index data: Jobs Online, Ministry of Business, Innovation and Employment (MBIE).
+Licence: checked 2026-12-21 against https://www.mbie.govt.nz/copyright. MBIE
+prescribes no attribution wording, so the notice is the generic CC BY form.
+The Jobs Online page has no licence statement of its own (footer: "Crown
+copyright © 2026"); we read it as covered by the site-wide CC BY 4.0 licence.
+
+Job vacancy index data: Jobs Online, Ministry of Business, Innovation and Employment (MBIE). Crown Copyright ©. Used under the Creative Commons Attribution 4.0 International licence. The data has been restructured by NZ Job Market Intelligence, and annual percentage changes for the index series have been calculated from it.
+Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 This project is not affiliated with, approved by, or endorsed by TEC, USDOL/ETA, ABS, Stats NZ or MBIE.

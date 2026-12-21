@@ -181,6 +181,7 @@ model chooses from), and lexical hints written by this project.
 ## Source and licence
 
 {tec}
+{licence}
 
 {onet}
 
@@ -189,7 +190,29 @@ model chooses from), and lexical hints written by this project.
 The full attribution, with notes on how the wording was checked:
 `out/ATTRIBUTION.txt`.
 """
-MBIE_SOURCE = 'Job vacancy index data: Jobs Online, Ministry of Business, Innovation and Employment (MBIE).'
+# MBIE prescribes no attribution wording (https://www.mbie.govt.nz/copyright,
+# checked 2026-12-21: "attribute it to the Ministry of Business, Innovation and
+# Employment and abide by other licence terms"), so this is the generic CC BY
+# form: source, copyright notice, licence, change made. yoy_pct is computed by
+# etl_jobs_online.py, hence "calculated".
+MBIE_SOURCE = (
+    'Job vacancy index data: Jobs Online, Ministry of Business, Innovation and '
+    'Employment (MBIE). Crown Copyright ©. Used under the Creative Commons '
+    'Attribution 4.0 International licence. The data has been restructured by '
+    '{modifier}, and annual percentage changes for the index series have been '
+    'calculated from it.'
+)
+
+# Every source used under CC BY needs: source, copyright notice, the licence
+# named, and a link to it (CLAUDE.md hard constraint 3). The link is the same
+# for all five, so it is one string appended to each section. The TEC fixed
+# wording is not touched: the line lands in the section's 'rest' part.
+# Copyright notices are only those the source itself states: TEC's and O*NET's
+# prescribed wordings carry none, and none is invented for them.
+LICENCE_LINE = 'Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/'
+# Stats NZ: "Crown copyright ©. All material Stats NZ produces is protected by
+# Crown copyright." (https://www.stats.govt.nz/about-us/copyright, 2026-12-21)
+STATSNZ_COPYRIGHT = 'Stats NZ data: Crown copyright ©.'
 NOT_AFFILIATED = ('This project is not affiliated with, approved by, or endorsed by TEC, '
                   'USDOL/ETA, ABS, Stats NZ or MBIE.')
 
@@ -243,6 +266,10 @@ INTERNAL_NOTES = {
                'section 1) and the index file itself.\n'
                'Provenance: ' + ANZSCO_PROVENANCE),
     'statsnz': STATSNZ_ADAPTATIONS,
+    'mbie': ('Licence: checked 2026-12-21 against https://www.mbie.govt.nz/copyright. MBIE\n'
+             'prescribes no attribution wording, so the notice is the generic CC BY form.\n'
+             'The Jobs Online page has no licence statement of its own (footer: "Crown\n'
+             'copyright © 2026"); we read it as covered by the site-wide CC BY 4.0 licence.'),
 }
 
 # Strings that belong to the internal record only; their presence in the
@@ -256,11 +283,12 @@ def write_attribution(out_dir, modifier=PROJECT_NAME):
         print(f'WARNING: attribution written with modifier {modifier!r}, '
               f'not the project name {PROJECT_NAME!r}', file=sys.stderr)
     body = {
-        'tec': ATTRIBUTION.format(modifier=modifier) + '\n' + TEC_MODIFICATIONS,
-        'onet': ONET_ATTRIBUTION.format(modifier=modifier),
-        'anzsco': ANZSCO_ATTRIBUTION,
-        'statsnz': STATSNZ_ATTRIBUTION.format(modifier=modifier),
-        'mbie': MBIE_SOURCE,
+        'tec': ATTRIBUTION.format(modifier=modifier) + '\n' + TEC_MODIFICATIONS + '\n' + LICENCE_LINE,
+        'onet': ONET_ATTRIBUTION.format(modifier=modifier) + '\n' + LICENCE_LINE,
+        'anzsco': ANZSCO_ATTRIBUTION + '\n' + LICENCE_LINE,
+        'statsnz': (STATSNZ_ATTRIBUTION.format(modifier=modifier) + '\n\n'
+                    + STATSNZ_COPYRIGHT + ' ' + LICENCE_LINE),
+        'mbie': MBIE_SOURCE.format(modifier=modifier) + '\n' + LICENCE_LINE,
     }
     public = '\n\n'.join(f'== {h} ==\n{body[k]}' for h, k in SECTIONS) + '\n\n' + NOT_AFFILIATED + '\n'
     internal = (INTERNAL_HEADER.format(project=PROJECT_NAME) + '\n'
@@ -272,13 +300,14 @@ def write_attribution(out_dir, modifier=PROJECT_NAME):
     assert not leaked, f'internal notes in attribution_public.txt: {leaked}'
     for k in body:
         assert body[k] in public and body[k] in internal, k
+        assert LICENCE_LINE in body[k], f'{k}: no licence link'
     assert NOT_AFFILIATED in public and NOT_AFFILIATED in internal
 
     batches_dir = os.path.join(out_dir, 'llm_batches')
     n_batches = len([f for f in os.listdir(batches_dir) if re.fullmatch(r'batch_\d+\.md', f)]) \
         if os.path.isdir(batches_dir) else 0
     tec_fixed = ATTRIBUTION.format(modifier=modifier)
-    readme = LLM_BATCHES_README.format(n=n_batches, llm_input=LLM_INPUT, tec=tec_fixed,
+    readme = LLM_BATCHES_README.format(n=n_batches, llm_input=LLM_INPUT, tec=tec_fixed, licence=LICENCE_LINE,
                                        onet=body['onet'], anzsco=body['anzsco'])
     assert LLM_INPUT in body['tec'] and LLM_INPUT in readme
     assert all(x in public and x in readme for x in (tec_fixed, body['onet'], body['anzsco']))
@@ -295,7 +324,7 @@ def write_attribution(out_dir, modifier=PROJECT_NAME):
     # it holds TEC's disclaimer, not only credit. Split here, never on the site.
     public_doc = {'sections': [{'heading': h, 'body': body[k]} for h, k in SECTIONS],
                   'closing': NOT_AFFILIATED}
-    public_doc['sections'][0].update(fixed=tec_fixed, rest=TEC_MODIFICATIONS)
+    public_doc['sections'][0].update(fixed=tec_fixed, rest=TEC_MODIFICATIONS + '\n' + LICENCE_LINE)
     assert public_text_of(public_doc) == public
     check_fixed_split(public_doc)
 

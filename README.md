@@ -105,13 +105,15 @@ The model-inferred-only group has no measured error rate. Its mappings should be
 
 ## Data sources and attribution
 
-| Source | Used for |
-|---|---|
-| Tahatū Career Navigator, Tertiary Education Commission (TEC) | Occupation descriptions, work activities, entry requirements, training time and pay ranges |
-| MBIE Jobs Online | Online job-advertisement index and annual percentage change |
-| ANZSCO Version 1.2, ABS / Stats NZ | Occupation classification and title index used to check occupation mappings |
-| O*NET, USDOL/ETA, via Tahatū | Work-activity information included in Tahatū records |
-| Stats NZ Census, IDI and Inland Revenue data, via Tahatū | Underlying sources for Tahatū's pay information |
+| Source | Used for | Licence |
+|---|---|---|
+| Tahatū Career Navigator, Tertiary Education Commission (TEC) | Occupation descriptions, work activities, entry requirements, training time and pay ranges | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| MBIE Jobs Online | Online job-advertisement index and annual percentage change | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), our reading (see below) |
+| ANZSCO Version 1.2, ABS / Stats NZ | Occupation classification and title index used to check occupation mappings | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), our reading (see below) |
+| O*NET, USDOL/ETA, via Tahatū | Work-activity information included in Tahatū records | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Stats NZ Census, IDI and Inland Revenue data, via Tahatū | Underlying sources for Tahatū's pay information | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+Every notice below names the source, gives the copyright line where the source states one (the wordings TEC and O*NET prescribe carry none), names the licence and links to it.
 
 ### Tahatū attribution
 
@@ -122,6 +124,8 @@ The following wording is reproduced as required by the TEC API agreement:
 **Changes made by this project**
 
 > Modifications made in this project: Tahatū content has been restructured into tables and lists, and only some of its fields are used. The occupation text and pay figures shown here are Tahatū's own, not rewritten. Separately, to suggest an ANZSCO code for each occupation, a large language model (LLM) was given the occupation's title and description in full, its alternative titles cut to at most 160 characters, and the first eight of its work activities, each cut to at most 90 characters; any further work activities were left out. The LLM was used only for this mapping to ANZSCO codes and wrote none of the occupation text shown.
+>
+> Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 ### Other source notices
 
@@ -130,10 +134,14 @@ The following notices are also displayed by the site.
 **O*NET**
 
 > This project includes information from O*NET OnLine by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This information was first modified by the Tertiary Education Commission for Tahatū, and has been further modified (restructured, and shortened or partly left out only in the excerpts used for ANZSCO mapping) by NZ Job Market Intelligence. USDOL/ETA has not approved, endorsed, or tested these modifications.
+>
+> Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 **ANZSCO (ABS / Stats NZ)**
 
 > This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the source. The classification content has not been modified. The ABS material is used under the Creative Commons Attribution 4.0 International licence. This work includes Stats NZ’s data which are licensed by Stats NZ for reuse under the Creative Commons Attribution 4.0 International licence.
+>
+> Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 **Stats NZ / IDI / Inland Revenue (Tahatū pay data)**
 
@@ -144,10 +152,14 @@ The following notices are also displayed by the site.
 > Integrated Data Infrastructure: This project includes Stats NZ data from the Integrated Data Infrastructure (IDI), via Tahatū. That data is not official statistics. The data has been created for research purposes from IDI which is carefully managed by Stats NZ.
 >
 > Inland Revenue tax data: Some of the pay information in this project is based in part on tax data supplied by Inland Revenue to Stats NZ under the Tax Administration Act 1994 for statistical purposes. Any discussion of data limitations or weaknesses is in the context of using the IDI for statistical purposes and is not related to the data's ability to support Inland Revenue's core operational requirements.
+>
+> Stats NZ data: Crown copyright ©. Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 **MBIE**
 
-> Job vacancy index data: Jobs Online, Ministry of Business, Innovation and Employment (MBIE).
+> Job vacancy index data: Jobs Online, Ministry of Business, Innovation and Employment (MBIE). Crown Copyright ©. Used under the Creative Commons Attribution 4.0 International licence. The data has been restructured by NZ Job Market Intelligence, and annual percentage changes for the index series have been calculated from it.
+>
+> Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 This project is not affiliated with, approved by, or endorsed by TEC, USDOL/ETA, ABS, Stats NZ or MBIE.
 
@@ -165,7 +177,7 @@ Neither the ANZSCO files nor the MBIE downloads carry a licence notice of their 
 
 On that reading, the ANZSCO content is used under CC BY 4.0. The attribution above uses the statement Stats NZ prescribes for content that is adapted or included in a collection; the project's CSVs restructure the ABS files and combine them with other sources.
 
-**MBIE.** The [MBIE copyright page](https://www.mbie.govt.nz/copyright) says: "Unless indicated otherwise for specific items or collections of content (either below or within specific items or collections), this copyright material is licensed for re-use under a Creative Commons Attribution 4.0 International Licence." The Jobs Online page has no licence statement of its own; its footer shows only "Crown copyright © 2026". We read the Jobs Online data as covered by the site-wide CC BY 4.0 licence.
+**MBIE.** The [MBIE copyright page](https://www.mbie.govt.nz/copyright) says: "Unless indicated otherwise for specific items or collections of content (either below or within specific items or collections), this copyright material is licensed for re-use under a Creative Commons Attribution 4.0 International Licence." The Jobs Online page has no licence statement of its own; its footer shows only "Crown copyright © 2026". We read the Jobs Online data as covered by the site-wide CC BY 4.0 licence. The page prescribes no attribution wording (it asks only that you "attribute it to the Ministry of Business, Innovation and Employment and abide by other licence terms"), so the MBIE notice above uses the general CC BY elements: source, copyright line, licence, link, and the changes made.
 
 ## Run locally
 

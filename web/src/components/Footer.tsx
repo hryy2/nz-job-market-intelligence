@@ -1,4 +1,19 @@
+import { Fragment, type ReactNode } from 'react';
 import { quarterLabel, type Meta } from '../data/api';
+
+// URLs in the attribution text (the CC BY 4.0 licence link) become links. Only the
+// markup changes: the text content stays exactly the file's, so data-attr checks hold.
+function withLinks(text: string): ReactNode {
+  return text.split(/(https:\/\/[^\s]+)/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part} target="_blank" rel="noopener noreferrer">
+        {part}
+      </a>
+    ) : (
+      <Fragment key={i}>{part}</Fragment>
+    ),
+  );
+}
 
 // Colophon. Attribution is meta.attribution_sections: the same text as
 // out/attribution_public.txt, split into sections by write_attribution() in
@@ -50,9 +65,15 @@ export function Footer({ meta }: { meta: Meta }) {
                 Sources and attribution
               </h2>
               <p className="attribution__short">
-                Occupation and pay data from Tahatū (Tertiary Education Commission, CC BY 4.0), modified by this
-                project, including O*NET and Stats NZ content that reaches us through Tahatū; the ANZSCO
-                classification (ABS / Stats NZ); job-ad data from MBIE Jobs Online. Not affiliated with any of them.
+                Occupation and pay data from Tahatū (Tertiary Education Commission), modified by this project,
+                including O*NET and Stats NZ content that reaches us through Tahatū; the ANZSCO classification
+                (ABS / Stats NZ); job-ad data from MBIE Jobs Online. All are used under the Creative Commons
+                Attribution 4.0 International licence (
+                <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
+                  CC BY 4.0
+                </a>
+                ); each source's full notice, with its copyright line where the source gives one, is below. Not
+                affiliated with any of them.
               </p>
             </div>
             {tec?.fixed && (
@@ -60,12 +81,12 @@ export function Footer({ meta }: { meta: Meta }) {
               <section className="attribution__tec" aria-label={tec.heading}>
                 <h3 className="attribution__sh">{tec.heading}</h3>
                 <p className="attribution__text attribution__fixed" data-attr="0.fixed">
-                  {tec.fixed}
+                  {withLinks(tec.fixed)}
                 </p>
                 <details className="attribution__fold">
-                  <summary>Modifications by this project</summary>
+                  <summary>Modifications by this project, and licence</summary>
                   <div className="attribution__text" data-attr="0.rest">
-                    {tec.rest}
+                    {withLinks(tec.rest ?? "")}
                   </div>
                 </details>
               </section>
@@ -81,7 +102,7 @@ export function Footer({ meta }: { meta: Meta }) {
                     <h3 className="attribution__sh">{sec.heading}</h3>
                   </summary>
                   <div className="attribution__text" data-attr={`${secs.indexOf(sec)}.body`}>
-                    {sec.body}
+                    {withLinks(sec.body)}
                   </div>
                 </details>
               </section>
