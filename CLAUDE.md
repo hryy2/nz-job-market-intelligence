@@ -286,7 +286,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 ## 提交约定
 
 - **不用 `git add -A` / `git add .`**：按文件名显式暂存，暂存前先看一遍 `git status`，确认没有意料之外的文件（工作区里用户自己放的东西不归我们提交）。起因：`1d1fbb5` 用 `git add -A` 把 `design/screenshots.zip`（2.9 MB 截图）带进了提交并推送过。
-- **提交前跑密钥检查，结果不是 `CLEAN` 就停下，不要提交。** 暂存完、提交前，在仓库根目录（Git Bash）跑：
+- **提交前跑密钥检查，结果不是 `CLEAN` 就停下，不要提交**（`NOT CLEAN` 和 `INCOMPLETE` 都算）。暂存完、提交前，在仓库根目录（Git Bash）跑：
 
   ```bash
   bash scripts/check_staged_secrets.sh
@@ -294,7 +294,11 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 
   - 检查范围：暂存区（`git diff --cached`）的**新增行和文件名**。
   - 检查内容：① `.env` / 环境变量里 `TAHATU_API_KEY`、`TAHATU_CLIENT_ID` 的**真实值**（运行时读取，不写进任何文件）；② 常见令牌前缀 `AIza`、`ya29.`、`sk-`、`ghp_`、`github_pat_`（后面要跟足够长的串才算）；③ 泛匹配 `api[_-]?key` / `client[_-]?secret` 后跟 `=` 或 `:` 和长值；④ 不该入库的文件名（`.env`、`.pem`、`credentials.json` 等，`.env.example` 除外）。
-  - 输出：命中只报「文件 + 规则名」，不打印匹配到的内容（免得真 key 出现在终端或聊天记录里）。最后一行是 `CLEAN`（退出码 0）或 `NOT CLEAN (n hit(s))`（退出码 1）；没暂存任何东西也算 `NOT CLEAN`。
+  - 输出：命中只报「文件 + 规则名」，不打印匹配到的内容（免得真 key 出现在终端或聊天记录里）。最后一行三选一：
+    - `CLEAN`（退出码 0）：每条规则都跑了，什么都没发现。**只有这个能提交。**
+    - `NOT CLEAN (n hit(s))`（退出码 1）：发现了东西。
+    - `INCOMPLETE`（退出码 2）：检查没能完整执行，不下结论。情况包括：没有 `.env`，或者 `TAHATU_API_KEY` / `TAHATU_CLIENT_ID` 中有一个在 `.env` 和环境变量里都读不到可用值（缺失、为空或不足 8 个字符），这时真实值那条规则等于没跑，所以不能报平安；另外没暂存任何东西、不在 git 仓库里也算。它会写明哪个键没检查。修好 `.env` 后重跑。
+    - 既有命中、又有键没检查时，报 `NOT CLEAN` 并附注检查不完整。
   - 命中了就先把那个文件撤出暂存区、改掉，再重跑，直到 `CLEAN`。是误报的话改脚本规则，别跳过检查。
 - **Co-Authored-By 用标准形式，不带模型版本号**：`Co-Authored-By: Claude <noreply@anthropic.com>`。
   不带版本号是因为带了以后，提交历史里会出现一堆写法不一致的署名；之前为了改其中一条，已经强推过一次。
