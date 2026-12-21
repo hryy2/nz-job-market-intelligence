@@ -13,7 +13,9 @@ import {
   flatBandNote,
   formatNZDCompact,
   formatSignedPct,
+  inTen,
   ordinal,
+  placeAmong,
   loadMajorDemand,
   loadOccupation,
   loadUnitDemand,
@@ -143,8 +145,58 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
   const le = listingEntry;
   const dir = le?.demand_direction ?? null;
 
+  // Plain-words lines first (counted from the data, see placeAmong), the method below them.
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const payPlace =
+    le && le.pay_mid_band_midpoint !== null && le.pay_mid_band_midpoint_percentile !== null
+      ? placeAmong(payValues, le.pay_mid_band_midpoint, le.pay_mid_band_midpoint_percentile)
+      : null;
+  const payGist = payPlace && (
+    <p className="vit-gist">
+      <b>
+        {payPlace.below / payPlace.n >= 0.9
+          ? 'Among the highest-paid.'
+          : payPlace.above / payPlace.n >= 0.9
+            ? 'Among the lowest-paid.'
+            : payPlace.below / payPlace.n > 0.5
+              ? 'Pays more than most.'
+              : payPlace.above / payPlace.n > 0.5
+                ? 'Pays less than most.'
+                : 'Around the middle for pay.'}
+      </b>{' '}
+      {payPlace.below === 0
+        ? 'No other occupation with Tahatū pay sits lower'
+        : `${cap(inTen(payPlace.below, payPlace.n))} occupations with Tahatū pay sit lower`}
+      {payPlace.same > 1 ? `; ${payPlace.same - 1} ${payPlace.same === 2 ? 'other has' : 'others have'} exactly the same figure` : ''}.
+    </p>
+  );
+  const trainPlace =
+    le && le.training.max_years !== null && le.training_max_years_percentile !== null
+      ? placeAmong(trainValues, le.training.max_years, le.training_max_years_percentile)
+      : null;
+  const trainGist = trainPlace && (
+    <p className="vit-gist">
+      <b>
+        {trainPlace.below / trainPlace.n >= 0.9
+          ? 'Among the longest to train for.'
+          : trainPlace.above / trainPlace.n >= 0.9
+            ? 'Among the quickest to train for.'
+            : trainPlace.below / trainPlace.n > 0.5
+              ? 'Longer than most.'
+              : trainPlace.above / trainPlace.n > 0.5
+                ? 'Shorter than most.'
+                : 'Around the middle.'}
+      </b>{' '}
+      {trainPlace.below === 0
+        ? 'No occupation with a stated duration takes less time'
+        : `${cap(inTen(trainPlace.below, trainPlace.n))} occupations with a stated duration take less time`}
+      {Math.round((trainPlace.same / trainPlace.n) * 10) >= 1 ? `, ${inTen(trainPlace.same, trainPlace.n)} the same` : ''}.
+    </p>
+  );
+
   const payBand = le && le.pay_mid_band_midpoint !== null && le.pay_mid_band_midpoint_percentile !== null ? (
     <>
+      {payGist}
       <DistBand
         values={payValues}
         value={le.pay_mid_band_midpoint}
@@ -153,7 +205,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         label={`Middle-band midpoint ${formatNZDCompact(le.pay_mid_band_midpoint)}, ${ordinal(le.pay_mid_band_midpoint_percentile)} percentile of ${cmp.pay_mid_band_midpoint.compared} occupations with Tahatū pay`}
       />
       <p className="vit-band-note">
-        Midpoint of the middle band, {formatNZDCompact(le.pay_mid_band_midpoint)}:{' '}
+        Compared on the midpoint of the middle band, {formatNZDCompact(le.pay_mid_band_midpoint)}:{' '}
         <b>{ordinal(le.pay_mid_band_midpoint_percentile)} percentile</b> of {cmp.pay_mid_band_midpoint.compared} occupations with pay
         {le.pay_mid_band_midpoint_percentile_in_field !== null && le.field && (
           <>; {ordinal(le.pay_mid_band_midpoint_percentile_in_field)} of {le.field_occupations_with_pay} in {le.field.name}</>
@@ -169,6 +221,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
 
   const trainBand = le && le.training.max_years !== null && le.training_max_years_percentile !== null ? (
     <>
+      {trainGist}
       <DistBand
         values={trainValues}
         value={le.training.max_years}
@@ -178,8 +231,10 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         label={`Training may take up to ${le.training.max_years} years, ${ordinal(le.training_max_years_percentile)} percentile of ${cmp.training_max_years_percentile.compared} occupations with a duration`}
       />
       <p className="vit-band-note">
-        How long it may take (upper end, {le.training.max_years} year{le.training.max_years === 1 ? '' : 's'}):{' '}
-        <b>{ordinal(le.training_max_years_percentile)} percentile</b> of {cmp.training_max_years_percentile.compared} occupations with a duration.
+        Compared on how long it may take, the upper end of Tahatū's range (
+        {`${le.training.max_years} year${le.training.max_years === 1 ? '' : 's'}`}):{' '}
+        <b>{ordinal(le.training_max_years_percentile)} percentile</b> of{' '}
+        {cmp.training_max_years_percentile.compared} occupations with a duration.
       </p>
     </>
   ) : (
@@ -191,6 +246,15 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
 
   const demandBand = le && dir && le.latest_annual_pct_change !== null ? (
     <>
+      <p className="vit-gist">
+        <b>
+          {dir === 'up'
+            ? 'Advertised more than a year earlier.'
+            : dir === 'down'
+              ? 'Advertised less than a year earlier.'
+              : 'Advertised about as much as a year earlier.'}
+        </b>
+      </p>
       <DistBand
         values={yoyValues}
         value={le.latest_annual_pct_change}
@@ -200,7 +264,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         label={`Annual change ${formatSignedPct(le.latest_annual_pct_change)} among ${cmp.demand_direction.compared} occupations with their own MBIE figure; shaded: the flat band`}
       />
       <p className="vit-band-note">
-        Among {cmp.demand_direction.compared} occupations with their own MBIE figure for {qLatest}. {flatBandNote(site.meta)}
+        The band shows the {cmp.demand_direction.compared} occupations with their own MBIE figure for {qLatest}. {flatBandNote(site.meta)}
       </p>
     </>
   ) : (
@@ -273,7 +337,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
                 {pay ? `${formatNZDCompact(pay.mid_lower)} – ${formatNZDCompact(pay.mid_upper)}` : 'Not published'}
               </div>
               <div style={{ fontSize: '13px', color: 'var(--ink-4)', marginTop: '2px' }}>
-                {pay ? 'a year · mid-lower to mid-upper (Tahatū)' : 'Tahatū has no pay figures for this job'}
+                {pay ? 'a year, the middle of Tahatū\'s range (mid-lower to mid-upper)' : 'Tahatū has no pay figures for this job'}
               </div>
               <div className="vit-band">{payBand}</div>
             </div>
@@ -520,7 +584,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
         </div>
 
         <div className="aside-block">
-          <div className="aside-k">Where the demand data comes from</div>
+          <div className="aside-k">Job-ad figures here are for</div>
           <MappingSummary occupation={occ} />
         </div>
       </aside>

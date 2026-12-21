@@ -126,10 +126,22 @@ export function MappingSummary({ occupation }: { occupation: OccupationDetail })
     : m.absent_code
       ? `ANZSCO ${m.absent_code} (not published by MBIE)`
       : 'No ANZSCO group';
+  // What the job-ad figures on this page are for comes first (the block's heading in the
+  // side card says "Job-ad figures here are for"); how the match was made (tier, reason) after.
+  const mode = m.demand.mode;
+  const major = m.demand.major;
+  const figuresFor =
+    (mode === 'unit_sparse' || mode === 'major_fallback') && major
+      ? `The whole '${major.name}' major group. Matched group: ${target}${
+          mode === 'unit_sparse' ? ' (published by MBIE in only a few quarters)' : ''
+        }`
+      : mode === 'none'
+        ? 'Nothing: no ANZSCO group matched, so no job-ad figures.'
+        : target;
   return (
     <div className={`mapping mapping--t${m.tier} mapping--aside`}>
+      <p className="aside-v" style={{ margin: '0 0 6px' }}>{figuresFor}</p>
       <span className="mapping__tier">{m.tier_label}</span>
-      <p className="aside-v" style={{ marginTop: '6px' }}>{target}</p>
       <details className="mapping__why">
         <summary>Reason, as recorded</summary>
         <p className="mapping__reason" style={{ margin: '8px 0 0' }}>{m.reason}</p>

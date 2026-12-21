@@ -254,6 +254,36 @@ export function flatBandNote(meta: Meta): string {
   return `Up / flat / down: flat means the annual change is within ±${b}%. That band is our choice; MBIE defines none.`;
 }
 
+// Where one value sits among the others, counted from the data: how many are below,
+// equal, above. The plain-words sentences on the profile cards are built from these
+// counts, not read back from a percentile. `published` is the mid-rank percentile from
+// build_data.py; the counts must reproduce it, or this throws (same formula, CLAUDE.md
+// 比较字段), so the words and the small-print number can never disagree.
+export type Placement = { below: number; same: number; above: number; n: number };
+export function placeAmong(values: number[], v: number, published: number): Placement {
+  let below = 0;
+  let same = 0;
+  for (const x of values) {
+    if (x < v) below++;
+    else if (x === v) same++;
+  }
+  const n = values.length;
+  const pct = (100 * (below + 0.5 * same)) / n;
+  if (Math.abs(pct - published) > 0.05) {
+    throw new Error(`placement ${pct.toFixed(2)} does not reproduce published percentile ${published}`);
+  }
+  return { below, same, above: n - below - same, n };
+}
+
+// A share as "about 3 in 10" (rounded to the nearest tenth), for the plain-words lines.
+export function inTen(count: number, n: number): string {
+  const r = Math.round((count / n) * 10);
+  if (count === 0) return 'none';
+  if (r === 0) return 'fewer than 1 in 10';
+  if (r === 10) return count === n ? 'all' : 'nearly all';
+  return `about ${r} in 10`;
+}
+
 // "62.6" -> "63rd"
 export function ordinal(p: number): string {
   const n = Math.round(p);

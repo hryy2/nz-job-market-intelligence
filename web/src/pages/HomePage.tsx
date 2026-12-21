@@ -153,25 +153,13 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           <div className="sec-intro">
             <div>
               <p className="lede sec__lead" style={{ marginBottom: 0 }}>
-                One bar per Tahatū field. Each occupation counts once, at the midpoint of Tahatū's middle pay band
-                (our calculation). Across all {payStats.n} occupations the median is{' '}
-                <strong>{formatNZDk1(payStats.median)}</strong> a year.
+                Across the {payStats.n} occupations with Tahatū pay, the middle one earns{' '}
+                <strong>{formatNZDk1(payStats.median)}</strong> a year. Each bar shows how widely pay spreads
+                within one Tahatū field.
               </p>
               <p className="caption" style={{ marginTop: '12px' }}>
-                Marks: lowest and highest (end ticks), 25th to 75th percentile (box), median (tall line, value above).
-                Each of the five is one real occupation's value in that row (nearest-rank, nothing interpolated).
-                NZD a year, linear axis from $0, cut at {formatNZDCompact(AXIS_MAX)}.{' '}
-                {payStats.over.length} occupations are above it:{' '}
-                {payStats.over.map((o, i) => (
-                  <span key={o.code}>
-                    {i > 0 && ', '}
-                    {o.title_en} {formatNZDk1(payValue(o))}
-                  </span>
-                ))}
-                ; a row's highest beyond the cut is pinned at the axis end (▸) with its name.{' '}
-                {payStats.noPay} occupations have no Tahatū pay and are not in the chart; that is no figure, not $0.
-                {payStats.noField > 0 && ` ${payStats.noField} with pay have no Tahatū field and are only in the first row.`}{' '}
-                Hover, tap or tab to a row for its exact five numbers.
+                One bar per Tahatū field. Each occupation counts once, at the midpoint of Tahatū's middle pay band
+                (our calculation).
               </p>
             </div>
             <SecInfo
@@ -183,9 +171,34 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
               <PayDisclaimer d={meta.pay_disclaimer} compact />
             </SecInfo>
           </div>
-          <div style={{ marginTop: '28px' }}>
+          <div className="pf-key" style={{ marginTop: '28px' }}>
+            <p className="pf-key__marks mono">
+              <span><i className="pf-key__end" aria-hidden="true" />lowest · highest</span>
+              <span><i className="pf-key__box" aria-hidden="true" />25th–75th percentile</span>
+              <span><i className="pf-key__med" aria-hidden="true" />median, value above</span>
+              <span>▸ highest, beyond {formatNZDCompact(AXIS_MAX)}</span>
+            </p>
+            <p className="caption">
+              Each mark is one real occupation's value in that row (nearest-rank, nothing interpolated). NZD a year,
+              linear axis from $0, cut at {formatNZDCompact(AXIS_MAX)}. Hover, tap or tab to a row for its exact five
+              numbers.
+            </p>
+          </div>
+          <div style={{ marginTop: '16px' }}>
             <PayByField listing={listing} />
           </div>
+          <p className="caption" style={{ marginTop: '14px', maxWidth: '760px' }}>
+            {payStats.over.length} occupations are above {formatNZDCompact(AXIS_MAX)}:{' '}
+            {payStats.over.map((o, i) => (
+              <span key={o.code}>
+                {i > 0 && ', '}
+                {o.title_en} {formatNZDk1(payValue(o))}
+              </span>
+            ))}
+            ; a row's highest beyond the cut is pinned at the axis end (▸) with its name.{' '}
+            {payStats.noPay} occupations have no Tahatū pay and are not in the chart; that is no figure, not $0.
+            {payStats.noField > 0 && ` ${payStats.noField} with pay have no Tahatū field and are only in the first row.`}
+          </p>
         </section>
 
         {/* 02 ANNUAL CHANGE, BARS */}
@@ -343,8 +356,8 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
             </h2>
             <div className="sec-intro">
               <p className="lede">
-                MBIE publishes job-ad series for ANZSCO groups, not for Tahatū's occupations, and not for every group
-                in every quarter.
+                Not every career here has job-ad figures of its own. MBIE publishes job-ad series for ANZSCO groups,
+                not for Tahatū's occupations, and not for every group in every quarter.
               </p>
               <SecInfo
                 rows={[

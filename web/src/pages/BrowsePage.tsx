@@ -149,11 +149,14 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
               </p>
               <ul className="browse-keys">
                 <li>
-                  <strong>—</strong> means no figure, not zero: Tahatū publishes no pay for the job, or MBIE published
-                  no figure for its own ANZSCO group in {quarterLabel(asOf)}.
+                  <strong>—</strong> is a missing figure, not a zero: Tahatū publishes no pay for the job, or MBIE
+                  published no figure for its own ANZSCO group in {quarterLabel(asOf)}.
                 </li>
                 <li>{flatBandNote(meta)}</li>
-                <li>Job-ad change is a rate of change on a year earlier, not a number of ads.</li>
+                <li>
+                  +10% in the job-ads column means the group was advertised 10% more than a year earlier. It is a rate
+                  of change on a year earlier, not a number of ads.
+                </li>
               </ul>
             </div>
             <SecInfo
