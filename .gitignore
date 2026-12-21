@@ -53,3 +53,6 @@ design/**/*.png
 design/**/*.jpg
 design/**/*.jpeg
 design/**/*.zip
+
+# local working notes for Claude Code, not published
+CLAUDE.local.md
