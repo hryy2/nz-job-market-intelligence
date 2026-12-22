@@ -1902,6 +1902,17 @@ svg {
   color: var(--ink-muted);
 }
 .demand-sub .mono { font-size: var(--fs-label); }
+/* National reference line's end label: HTML over the scaled SVG, so it stays 12px.
+   Same grey as the axis labels (text contrast on --fog), haloed so it reads over lines. */
+.demand-natlabel {
+  position: absolute;
+  font-size: var(--fs-label);
+  font-weight: 500;
+  color: #64748B;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 0 2px var(--fog), 0 0 2px var(--fog), 0 0 3px var(--fog), 0 0 3px var(--fog);
+}
 
 .mapping {
   margin-top: 12px;

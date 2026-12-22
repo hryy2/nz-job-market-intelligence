@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   formatSignedPct,
   quarterLabel,
@@ -45,6 +45,53 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const [range, setRange] = useState<'recent' | 'all'>('recent');
   const [hover, setHover] = useState<number | null>(null);
   const [showCompare, setShowCompare] = useState(demand.mode === 'unit_unpublished');
+
+  // National line end label: HTML over the chart (like the hero's end values), so it keeps
+  // its size when the SVG scales down on narrow screens. Drawn only when the dashed
+  // major-group line is on screen too: that is when two thin grey lines can be confused.
+  // With two lines, weight and colour already tell them apart, and the main line runs to
+  // the end where a label would sit on it (measured at 390px, 2026-12-22). It sits on the
+  // side away from the other lines; if it then touches the main line or its end
+  // marker/label it flips once, and if it touches both ways it is not drawn (the legend
+  // still names the line). The state is exposed as data-nat-label for checking.
+  const natRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<SVGGElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [natFlip, setNatFlip] = useState(false);
+  const [natClash, setNatClash] = useState(false);
+  const [resizeTick, setResizeTick] = useState(0);
+  const natKey = `${occupation.code}|${range}|${showCompare}|${view}|${resizeTick}`;
+  useLayoutEffect(() => {
+    setNatFlip(false);
+    setNatClash(false);
+  }, [natKey]);
+  useEffect(() => {
+    const on = () => setResizeTick((t) => t + 1);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  useLayoutEffect(() => {
+    const a = natRef.current?.getBoundingClientRect();
+    if (!a || natClash) return;
+    const b = endRef.current?.getBoundingClientRect();
+    const hitsEnd = !!b && a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.bottom + 2 && b.top < a.bottom + 2;
+    // the main line itself must not run through the label either
+    const hitsLine = [...(svgRef.current?.querySelectorAll<SVGPathElement>('path[data-line="primary"]') ?? [])].some((p) => {
+      const m = p.getScreenCTM();
+      if (!m) return false;
+      const len = p.getTotalLength();
+      for (let s = 0; s <= len; s += 3) {
+        const pt = p.getPointAtLength(s);
+        const X = m.a * pt.x + m.c * pt.y + m.e;
+        const Y = m.b * pt.x + m.d * pt.y + m.f;
+        if (X > a.left - 2 && X < a.right + 2 && Y > a.top - 2 && Y < a.bottom + 2) return true;
+      }
+      return false;
+    });
+    if (!hitsEnd && !hitsLine) return;
+    if (!natFlip) setNatFlip(true);
+    else setNatClash(true);
+  });
 
   const majorGroup = demand.major && major ? major.groups[demand.major.code] : null;
   const ownSeries = demand.mode === 'unit' || demand.mode === 'unit_unpublished';
@@ -173,8 +220,28 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const nationalName = "All job ads, New Zealand (calculated by us from MBIE's national total index)";
   const primaryShort = ownSeries && unit ? `ANZSCO ${unit.anzsco_code}` : demand.major?.name ?? '';
 
+  // where the national line ends in the visible window, and which side its label goes
+  const natEnd = (() => {
+    if (!useNational || !useCompare) return null;
+    for (let i = vis.length - 1; i >= 0; i--) {
+      const v = vis[i].national;
+      if (v === null) continue;
+      const others = [vis[i].primary, useCompare ? vis[i].compare : null].filter((o): o is number => o !== null);
+      const nearest = others.sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0];
+      let above = nearest === undefined ? true : nearest < v;
+      const py = y(v);
+      if (py < topY + 30) above = false; // no room above the top of the plot
+      if (py > bottomY - 30) above = true;
+      if (natFlip) above = !above;
+      // SVG user units -> % of the viewBox (-56 -10 940 300)
+      return { v, left: ((x(i) + 56) / 940) * 100, top: ((py + 10) / 300) * 100, above };
+    }
+    return null;
+  })();
+  const natState = !natEnd ? 'none' : natClash ? 'hidden-clash' : `${natEnd.above ? 'above' : 'below'}${natFlip ? '-flipped' : ''}`;
+
   return (
-    <div className="demand-block">
+    <div className="demand-block" data-nat-label={natState}>
       {header}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px 12px', marginTop: '14px' }}>
@@ -214,7 +281,9 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
       <div className="chart-card" style={{ marginTop: '12px' }}>
         {view === 'chart' ? (
           <div className="chart-scroll">
+            <div style={{ position: 'relative' }}>
             <svg
+              ref={svgRef}
               viewBox="-56 -10 940 300"
               style={{ width: '100%', height: 'auto', display: 'block', cursor: 'crosshair' }}
               role="img"
@@ -262,12 +331,12 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
                 s.isolated ? (
                   <circle key={`p${k}`} cx={s.isolated[0]} cy={s.isolated[1]} r={3} fill="#0B2545" />
                 ) : (
-                  <path key={`p${k}`} d={s.d} fill="none" stroke="#0B2545" strokeWidth={2.4} strokeLinejoin="round" />
+                  <path key={`p${k}`} data-line="primary" d={s.d} fill="none" stroke="#0B2545" strokeWidth={2.4} strokeLinejoin="round" />
                 )
               )}
 
               {endRow && endRow.primary !== null && (
-                <g>
+                <g ref={endRef}>
                   <circle cx={x(lastVis)} cy={y(endRow.primary)} r={5} fill="#FFFFFF" stroke="#0B2545" strokeWidth={2.5} />
                   <text
                     // latest quarter: label in the right margin; earlier end: beside the marker
@@ -304,6 +373,21 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
                 />
               ))}
             </svg>
+            {natEnd && !natClash && (
+              <div
+                ref={natRef}
+                className="demand-natlabel mono num"
+                aria-hidden="true"
+                style={{
+                  left: `${natEnd.left}%`,
+                  top: `${natEnd.top}%`,
+                  transform: `translate(-100%, ${natEnd.above ? 'calc(-100% - 5px)' : '5px'})`,
+                }}
+              >
+                All NZ {formatSignedPct(natEnd.v)}
+              </div>
+            )}
+            </div>
             {(useCompare || useNational) && (
               <div className="mono" style={{ fontSize: '12.5px', color: 'var(--ink-3)', display: 'flex', gap: '6px 16px', flexWrap: 'wrap', marginTop: '6px' }}>
                 <span><span style={{ display: 'inline-block', width: 18, borderTop: '2.4px solid #0B2545', verticalAlign: 'middle' }} /> {primaryName}</span>
