@@ -9,7 +9,7 @@ hard constraint 3):
   occupations.json          browse/search list, one entry per published occupation
   occupation/{code}.json    detail page: what / entry / pay / mapping
   demand/unit/{anzsco}.json MBIE annual % change for one ANZSCO 4-digit group
-  demand/major.json         MBIE national quarterly index + yoy, 8 major groups
+  demand/major.json         MBIE national quarterly index + yoy, 8 major groups + national total (TotalsIndex)
 
 DATA CONTRACT -- the frontend must honour these; they are not decoration:
 
@@ -382,6 +382,16 @@ def main(root):
     if len(mbie_major_names) != 8:
         errors.append(f"dim_occupation has {len(mbie_major_names)} major groups, expected 8")
 
+    # National total: the detail page's reference line (annual change calculated by us).
+    total_rows = sorted((r for r in q_index if r["scope"] == "National" and r["dim_type"] == "composite"
+                         and r["dim_value"] == "TotalsIndex"), key=lambda r: r["period_start"])
+    major_axis = sorted({r["quarter"] for r in major_rows})
+    if [r["quarter"] for r in total_rows] != major_axis:
+        errors.append(f"National TotalsIndex quarters ({len(total_rows)}) differ from the major-group axis "
+                      f"({len(major_axis)})")
+    elif num(total_rows[0]["index_value"]) != 100.0 or total_rows[0]["quarter"] != "2010Q4":
+        errors.append("National TotalsIndex does not start at 100 in 2010Q4")
+
     if errors:
         print(f"build_data: {len(errors)} problem(s); nothing written.", file=sys.stderr)
         for e in errors:
@@ -406,6 +416,13 @@ def main(root):
                           "anzsco_unit_groups": units_per_major[code],
                           "series": major_series[code]}
                    for code in sorted(mbie_major_names)},
+        "national_total": {
+            "_source": "fact_vacancy_index_quarterly.csv: scope=National, dim_type=composite, "
+                       "dim_value=TotalsIndex; yoy_pct calculated by our ETL from index_value",
+            "series": [{"period_start": r["period_start"], "quarter": r["quarter"],
+                        "index_value": num(r["index_value"]), "yoy_pct": num(r["yoy_pct"])}
+                       for r in total_rows],
+        },
     }
 
     # Full quarter axis; unpublished quarters are null, never zero (contract 6).

@@ -17,6 +17,12 @@ import { MappingPanel } from './MappingPanel';
 //  6. a line never crosses null, no zero fill, no interpolation; own line ends at its
 //     last non-null quarter with an end-point marker, blank after it
 //  7. unit_unpublished: own series is the chart; major group only as a secondary line
+//
+// Always drawn, in every mode that has a chart: a thin light line for all job ads in
+// New Zealand (MBIE's national TotalsIndex, annual change calculated by our ETL), so a
+// figure for one group can be read against the whole country. A reference, never a
+// competing series: lighter and thinner than the main line, solid where the optional
+// major-group line is dashed.
 
 type Props = {
   occupation: OccupationDetail;
@@ -25,7 +31,10 @@ type Props = {
   meta: Meta;
 };
 
-type Row = { quarter: string; primary: number | null; compare: number | null };
+type Row = { quarter: string; primary: number | null; compare: number | null; national: number | null };
+
+const NATIONAL_STROKE = '#B6C0CC';
+const NATIONAL_W = 1.3;
 
 const RECENT = 20; // default window: five years of quarters
 
@@ -42,21 +51,28 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
 
   const rows: Row[] = useMemo(() => {
     const majorBy = new Map((majorGroup?.series ?? []).map((p) => [p.quarter, p.yoy_pct]));
+    const nationalBy = new Map((major?.national_total.series ?? []).map((p) => [p.quarter, p.yoy_pct]));
     if (ownSeries && unit) {
       return unit.series.map((p) => ({
         quarter: p.quarter,
         primary: p.annual_pct_change,
         compare: majorBy.get(p.quarter) ?? null,
+        national: nationalBy.get(p.quarter) ?? null,
       }));
     }
     if (majorGroup) {
       // drop the leading base quarters that have no year-earlier figure
       const s = majorGroup.series;
       const first = s.findIndex((p) => p.yoy_pct !== null);
-      return s.slice(Math.max(0, first)).map((p) => ({ quarter: p.quarter, primary: p.yoy_pct, compare: null }));
+      return s.slice(Math.max(0, first)).map((p) => ({
+        quarter: p.quarter,
+        primary: p.yoy_pct,
+        compare: null,
+        national: nationalBy.get(p.quarter) ?? null,
+      }));
     }
     return [];
-  }, [ownSeries, unit, majorGroup]);
+  }, [ownSeries, unit, majorGroup, major]);
 
   const asOfTable = ownSeries ? 'fact_occupation_annual_change' : 'fact_vacancy_index_quarterly';
   const asOf = meta.data_as_of[asOfTable]?.quarter;
@@ -85,6 +101,13 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
             : demand.mode === 'unit_sparse'
               ? "MBIE has published figures for this occupation's own group in only a few quarters, so this shows the whole major group instead: how much more or less it was advertised than a year earlier, calculated by us from MBIE's index for that group."
               : "MBIE does not publish figures for this occupation's own group, so this shows the whole major group instead: how much more or less it was advertised than a year earlier, calculated by us from MBIE's index for that group."}{' '}
+          {major && demand.mode !== 'none' && (
+            <>
+              The thin light line is all job ads in New Zealand, for reference: their change from a year earlier,
+              calculated by us from MBIE's national total index
+              {ownSeries ? ', unlike the dark line, which is MBIE’s own published figure' : ''}.{' '}
+            </>
+          )}
           <span className="mono">Data to {quarterLabel(asOf)}.</span>
         </p>
       )}
@@ -111,13 +134,16 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const topY = 16;
   const bottomY = 250;
   const useCompare = showCompare && ownSeries;
-  const vals = vis.flatMap((r) => [r.primary, useCompare ? r.compare : null]).filter((v): v is number => v !== null);
+  const useNational = rows.some((r) => r.national !== null);
+  const vals = vis
+    .flatMap((r) => [r.primary, useCompare ? r.compare : null, useNational ? r.national : null])
+    .filter((v): v is number => v !== null);
   // fitted to the visible data, always with the 0 line, never cutting a point off
   const { min: yMin, max: yMax, ticks } = fitAxis(vals);
   const x = (i: number) => (vis.length <= 1 ? plotW / 2 : (i / (vis.length - 1)) * plotW);
   const y = (v: number) => bottomY - ((v - yMin) / Math.max(1e-9, yMax - yMin)) * (bottomY - topY);
 
-  const segments = (key: 'primary' | 'compare') => {
+  const segments = (key: 'primary' | 'compare' | 'national') => {
     const segs: { d: string; isolated: [number, number] | null }[] = [];
     let cur: [number, number][] = [];
     const flush = () => {
@@ -136,11 +162,16 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
 
   const primarySegs = segments('primary');
   const compareSegs = useCompare ? segments('compare') : [];
+  const nationalSegs = useNational ? segments('national') : [];
   const active = hover !== null ? vis[hover] : null;
   const endRow = lastVis >= 0 ? vis[lastVis] : null;
   const endsEarly = ownSeries && endRow !== null && lastVis < vis.length - 1;
-  const primaryName = ownSeries && unit ? `ANZSCO ${unit.anzsco_code}` : demand.major?.name ?? '';
+  const primaryName = ownSeries && unit
+    ? `ANZSCO ${unit.anzsco_code} (published by MBIE)`
+    : `${demand.major?.name ?? ''} (whole major group, calculated by us from MBIE's index)`;
   const compareName = demand.major ? `${demand.major.name} (whole major group, calculated by us from MBIE's index)` : '';
+  const nationalName = "All job ads, New Zealand (calculated by us from MBIE's national total index)";
+  const primaryShort = ownSeries && unit ? `ANZSCO ${unit.anzsco_code}` : demand.major?.name ?? '';
 
   return (
     <div className="demand-block">
@@ -149,9 +180,9 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px 12px', marginTop: '14px' }}>
         <div className="mono num" style={{ fontSize: '13px', color: 'var(--ink-2)', minHeight: '1.4em' }} aria-live="polite">
           {active
-            ? `${quarterLabel(active.quarter)}: ${primaryName} ${active.primary === null ? 'no figure published' : formatSignedPct(active.primary)}${
-                useCompare ? ` · ${compareName} ${formatSignedPct(active.compare)}` : ''
-              }`
+            ? `${quarterLabel(active.quarter)}: ${primaryShort} ${active.primary === null ? 'no figure published' : formatSignedPct(active.primary)}${
+                useCompare ? ` · ${demand.major?.name} ${formatSignedPct(active.compare)}` : ''
+              }${useNational ? ` · All NZ ${formatSignedPct(active.national)}` : ''}`
             : 'Hover the chart to read a quarter'}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
@@ -189,7 +220,7 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
               role="img"
               aria-label={`${title}: annual percentage change by quarter.${
                 endRow ? ` Last published ${quarterLabel(endRow.quarter)}, ${formatSignedPct(endRow.primary)}.` : ''
-              }`}
+              }${useNational ? ` Reference line: ${nationalName}.` : ''}`}
               onMouseLeave={() => setHover(null)}
             >
               {ticks.map((t) => (
@@ -207,6 +238,15 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
                     {r.quarter.slice(0, 4)}
                   </text>
                 ) : null
+              )}
+
+              {/* reference: all job ads nationally; thinnest and lightest, solid, drawn first (underneath) */}
+              {nationalSegs.map((s, k) =>
+                s.isolated ? (
+                  <circle key={`n${k}`} cx={s.isolated[0]} cy={s.isolated[1]} r={1.8} fill={NATIONAL_STROKE} />
+                ) : (
+                  <path key={`n${k}`} d={s.d} fill="none" stroke={NATIONAL_STROKE} strokeWidth={NATIONAL_W} strokeLinejoin="round" />
+                )
               )}
 
               {/* secondary comparison: thin, grey, dashed */}
@@ -264,10 +304,15 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
                 />
               ))}
             </svg>
-            {useCompare && (
-              <div className="mono" style={{ fontSize: '12.5px', color: 'var(--ink-3)', display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '6px' }}>
+            {(useCompare || useNational) && (
+              <div className="mono" style={{ fontSize: '12.5px', color: 'var(--ink-3)', display: 'flex', gap: '6px 16px', flexWrap: 'wrap', marginTop: '6px' }}>
                 <span><span style={{ display: 'inline-block', width: 18, borderTop: '2.4px solid #0B2545', verticalAlign: 'middle' }} /> {primaryName}</span>
-                <span><span style={{ display: 'inline-block', width: 18, borderTop: '1.4px dashed #94A3B8', verticalAlign: 'middle' }} /> {compareName}</span>
+                {useCompare && (
+                  <span><span style={{ display: 'inline-block', width: 18, borderTop: '1.4px dashed #94A3B8', verticalAlign: 'middle' }} /> {compareName}</span>
+                )}
+                {useNational && (
+                  <span><span style={{ display: 'inline-block', width: 18, borderTop: `${NATIONAL_W}px solid ${NATIONAL_STROKE}`, verticalAlign: 'middle' }} /> {nationalName}</span>
+                )}
               </div>
             )}
           </div>
@@ -279,6 +324,7 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
                   <th>Quarter</th>
                   <th>{primaryName}</th>
                   {useCompare && <th>{compareName}</th>}
+                  {useNational && <th>{nationalName}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -289,6 +335,7 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
                       {r.primary === null ? 'No figure published' : formatSignedPct(r.primary)}
                     </td>
                     {useCompare && <td className="num">{formatSignedPct(r.compare)}</td>}
+                    {useNational && <td className="num">{formatSignedPct(r.national)}</td>}
                   </tr>
                 ))}
               </tbody>

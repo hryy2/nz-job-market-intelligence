@@ -164,6 +164,8 @@ export type MajorDemand = {
   _note: string;
   data_as_of: string;
   groups: Record<string, { name: string; anzsco_unit_groups: number; series: MajorPoint[] }>;
+  // MBIE's national TotalsIndex; yoy_pct calculated by our ETL. Reference line only.
+  national_total: { _source: string; series: MajorPoint[] };
 };
 
 const cache = new Map<string, Promise<unknown>>();

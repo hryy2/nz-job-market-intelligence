@@ -162,7 +162,7 @@ MBIE 在 2024 年 7 月重做过管线，官网明确建议：*"users are advise
 - **不能比**：体量、规模、市场份额或招聘条数。A 在 150 不代表它职位比 B 多。
 - **两种同比来源不同，界面分开标**：
   - 四位组的 `annual_pct_change` 是 **MBIE 发布的**（没有指数可算）。用在 Browse 同比列（182 个兜底职业显示 `—`，不拿大类顶替）及 `unit` / `unit_unpublished` 的详情页主线与顶部卡片。
-  - 286 条指数序列（含八个大类）的 `yoy_pct` 是 **我们 ETL 从 `index_value` 算的**。用在首页条形图、小倍数图、详情页对照线，以及 `unit_sparse` / `major_fallback` 的主线与顶部卡片。
+  - 286 条指数序列（含八个大类）的 `yoy_pct` 是 **我们 ETL 从 `index_value` 算的**。用在首页条形图、小倍数图、详情页对照线和全国总体参照线（National `TotalsIndex`，在 `demand/major.json` 的 `national_total`），以及 `unit_sparse` / `major_fallback` 的主线与顶部卡片。
   - 标签写法：「先说意思、再说来源」，一句话交代（如 *"calculated by us from MBIE's index"*）。
 
 断言保障：`etl_jobs_online.py` 的 `build_quarterly()` 每次运行都会断言 286 条序列全部从 `2010-12-01` 开始且等于 `100.0`，不过直接退出。
@@ -278,7 +278,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - 已接通真实数据（`build/data/`），删除了 `mockData.ts`；源码以 `web/` 为唯一副本，**别回 AI Studio 迭代**。
 - **首页**：按 v4 视觉语言做好，顶部深色英雄区（`HeroLines.tsx`，8 个 ANZSCO 大类真实指数线，线性轴含 0，一次入场动画）+ 搜索框 → 深色数据条 → 01 领域薪资分布（`PayByField.tsx`，每个 Tahatū 领域五数区间条，最近秩法，线性轴截 $250k，超出贴右端标名和值）→ 02 薪资 × 培训时长（`PayByTraining.tsx`，复用 01 的 `PayRangeRows`，按培训上限分六档；「No specific training」没有年数，不画，单独写明条数）→ 03 大类同比条形 → 04 小倍数（4×2）→ 05 领域 → 06 数据覆盖 → 深色页脚（TEC 固定措辞常显，其余折叠）。
 - **Browse**：整行可点，分区标题与首页统一，薪资免责声明放右信息框不折叠，领域筛选保持 chips 换行，高密度表格，需求模式五档短标签各不相同，读表三条常显。
-- **详情页**：顶部三栏纯文字（无边框），两栏布局（右栏不吸顶，避免多个 sticky 互相穿插；`body` 已从 `overflow-x: hidden` 改为 `overflow-x: clip` 以保证导航栏吸顶生效）。`PayDisclaimer` 在薪资图/表旁不重复堆砌。
+- **详情页**：顶部三栏纯文字（无边框），两栏布局（右栏不吸顶，避免多个 sticky 互相穿插；`body` 已从 `overflow-x: hidden` 改为 `overflow-x: clip` 以保证导航栏吸顶生效）。`PayDisclaimer` 在薪资图/表旁不重复堆砌。需求图在有图的四种模式下常驻一条全国总体同比参照线（浅色细实线，`DemandChart.tsx` 的 `NATIONAL_STROKE`，不做开关），文案和图例写明它是我们从 MBIE 全国总指数算的；`none` 模式没有主线，也不画参照线。
 
 ### 待查与 TODO
 - **待查**：11 条 `K` 开头职业码里有 10 条带 Secondary 次要组（T 码 842 条里仅 61 条），K 码在 Tahatū 里是什么待查。只是数据层面的好奇，不影响正确性（K 码职业照常显示），不卡上线。
