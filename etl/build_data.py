@@ -698,6 +698,35 @@ def main(root):
         },
     }
 
+    # ---------------- invariants the home page's small hint charts rely on ----------------
+    # Checked here, at build time, so bad data stops the build (exit 1, nothing written)
+    # instead of reaching the site; the frontend only skips a hint it cannot draw.
+    # (CLAUDE.md: invariants are asserted at build time, never thrown at render time.)
+    # 01 draws p05..p95 and the median on section 01's axis, $0 to AXIS_MAX. The axis is
+    # read from PayByField.tsx so the two cannot drift apart.
+    pbf = os.path.join(root, "web", "src", "components", "PayByField.tsx")
+    m_axis = re.search(r"export const AXIS_MAX = (\d+);", open(pbf, encoding="utf-8").read())
+    if not m_axis:
+        sys.exit(f"build_data: could not read AXIS_MAX from {pbf}; nothing written.")
+    pay_axis_max = int(m_axis.group(1))
+    hp = headline["pay"]
+    if not (0 <= hp["p05"] <= hp["median"] <= hp["p95"] <= pay_axis_max):
+        sys.exit(f"build_data: headline pay needs 0 <= p05 {hp['p05']} <= median {hp['median']} "
+                 f"<= p95 {hp['p95']} <= AXIS_MAX {pay_axis_max}; nothing written.")
+    # 02 draws rho on a 0-to-1 scale: a negative (or NaN) rho needs a different scale.
+    if not (0 <= rho <= 1):
+        sys.exit(f"build_data: headline rho {rho} is outside the 0-to-1 scale the home page "
+                 "draws it on; nothing written.")
+    # 03 quotes a highest and a lowest group: at least two groups need a figure for the
+    # latest quarter.
+    latest_major = [g["series"][-1] for g in demand_major["groups"].values()]
+    if any(x["period_start"] != q_end for x in latest_major):
+        sys.exit(f"build_data: a major-group series does not end at {q_end}; nothing written.")
+    major_with_yoy = sum(1 for x in latest_major if x["yoy_pct"] is not None)
+    if major_with_yoy < 2:
+        sys.exit(f"build_data: only {major_with_yoy} major group(s) have yoy_pct for {q_end}; the home "
+                 "page needs a highest and a lowest; nothing written.")
+
     attribution_todos = [ln.strip() for ln in attribution_internal.splitlines() if ln.strip().startswith("TODO")]
     meta = {
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
