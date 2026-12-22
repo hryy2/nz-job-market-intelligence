@@ -4,13 +4,15 @@ import { CoveragePanel } from '../components/CoveragePanel';
 import { HeroLines, HERO_COLOUR, heroSeries } from '../components/HeroLines';
 import { HomeSearch } from '../components/HomeSearch';
 import { MajorTrendChart, WINDOW as TREND_WINDOW } from '../components/MajorTrendChart';
-import { AXIS_MAX, fiveNumbers, PayByField, payValue } from '../components/PayByField';
+import { AXIS_MAX, fiveNumbers, PayByField, PayRangeRows, payValue } from '../components/PayByField';
+import { payByTraining } from '../components/PayByTraining';
 import { PayDisclaimer } from '../components/PayDisclaimer';
 import { SecInfo } from '../components/SecInfo';
 import { spaLinkClick } from '../spaLink';
 import {
   flatBandNote,
   formatIndex,
+  formatNZD,
   formatNZDCompact,
   formatNZDk1,
   formatSignedPct,
@@ -18,6 +20,11 @@ import {
   quarterLabel,
   useAsync,
 } from '../data/api';
+
+// "a", "a and b", "a, b and c"
+function joinWords(items: string[]): string {
+  return items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
 
 type HomePageProps = {
   site: SiteData;
@@ -68,6 +75,8 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
       noField: withPay.filter((o) => o.field === null).length,
     };
   }, [listing]);
+
+  const training = useMemo(() => payByTraining(listing), [listing]);
 
   // Tahatū's own fields, used for navigation only (never joined to ANZSCO).
   const fields = useMemo(() => {
@@ -203,9 +212,91 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           </p>
         </section>
 
-        {/* 02 ANNUAL CHANGE, BARS */}
+        {/* 02 PAY BY TRAINING TIME */}
+        <section className="sec" id="training-pay" aria-labelledby="training-pay-heading">
+          <div className="eyebrow">02 · Tahatū pay by training time</div>
+          <h2 id="training-pay-heading" className="h1 sec__title">
+            Pay and how long the training takes
+          </h2>
+          <div className="sec-intro">
+            <div>
+              <p className="lede sec__lead" style={{ marginBottom: 0 }}>
+                Pay ranges overlap widely across training times
+                {training.dips.length > 0 ? (
+                  <>
+                    , and the median does not rise at every step:{' '}
+                    {training.dips.map((d, i) => (
+                      <span key={d.to.key}>
+                        {i > 0 && '; '}
+                        occupations taking {d.to.name.toLowerCase()} have a lower median (
+                        <strong>{formatNZDk1(d.to.five[2])}</strong>) than those taking {d.from.name.toLowerCase()} (
+                        {formatNZDk1(d.from.five[2])})
+                      </span>
+                    ))}
+                    .
+                  </>
+                ) : (
+                  '. The median rises at every step.'
+                )}
+              </p>
+              <p className="caption" style={{ marginTop: '12px' }}>
+                One bar per training time, grouped by the upper end of Tahatū's training time for the occupation
+                ("0–2 years" counts as 2). Each occupation counts once, at the midpoint of Tahatū's middle pay band (our
+                calculation). Each mark is one real occupation's value in that row (nearest-rank, nothing
+                interpolated), on the same axis as 01.
+              </p>
+              {training.overlapped.length > 0 && (
+                <p className="caption" style={{ marginTop: '8px' }}>
+                  Overlap: the 75th percentile of the {training.first.short} row (
+                  {formatNZDk1(training.first.five[3])}) is above the 25th percentile of the{' '}
+                  {joinWords(training.overlapped.map((b, i, all) => (i < all.length - 1 ? `${b.key}-` : b.short)))} rows.
+                </p>
+              )}
+              <p className="caption" style={{ marginTop: '8px' }}>
+                Rank correlation between training time and pay across the {training.drawn} occupations:{' '}
+                <span className="num">{training.rho.toFixed(2)}</span> (Spearman, tied values share their average rank;
+                1 would mean pay always rises with training time, 0 no relation).
+              </p>
+              <p className="caption" style={{ marginTop: '8px' }}>
+                {training.noYears} occupations with pay give their training as "No specific training". Tahatū gives
+                them no number of years, so they are not in the chart; that is no figure, not 0 years.
+              </p>
+            </div>
+            <SecInfo
+              rows={[
+                { label: 'Source', value: 'Tahatū occupation pay and training time' },
+                { label: 'Shown', value: `${training.drawn} occupations with pay and a training time in years` },
+              ]}
+            >
+              <PayDisclaimer d={meta.pay_disclaimer} compact />
+            </SecInfo>
+          </div>
+          <div className="pf-key" style={{ marginTop: '28px' }}>
+            <p className="pf-key__marks mono">
+              <span><i className="pf-key__end" aria-hidden="true" />lowest · highest</span>
+              <span><i className="pf-key__box" aria-hidden="true" />25th–75th percentile</span>
+              <span><i className="pf-key__med" aria-hidden="true" />median, value above</span>
+              <span>▸ highest, beyond {formatNZDCompact(AXIS_MAX)}</span>
+            </p>
+          </div>
+          <div style={{ marginTop: '16px' }}>
+            <PayRangeRows groups={training.bands} />
+          </div>
+          {training.top.sharedQuantiles.length > 1 && (
+            <p className="caption" style={{ marginTop: '14px', maxWidth: '760px' }}>
+              <strong>{training.top.band.name}:</strong> {training.top.band.occs.length} occupations,{' '}
+              {training.top.health} of them in Health. {training.top.sharers.length} occupations
+              {training.top.sharersHealth === training.top.sharers.length ? ', all in Health,' : ''} share one middle-band
+              midpoint, {formatNZD(training.top.sharedValue)} (for example{' '}
+              {joinWords(training.top.sharers.slice(0, 3).map((o) => o.title_en))}), so this row's{' '}
+              {joinWords([...training.top.sharedQuantiles])} are the same value.
+            </p>
+          )}
+        </section>
+
+        {/* 03 ANNUAL CHANGE, BARS */}
         <section className="sec" id="change" aria-labelledby="change-heading">
-          <div className="eyebrow">02 · MBIE Jobs Online · annual change</div>
+          <div className="eyebrow">03 · MBIE Jobs Online · annual change</div>
           <h2 id="change-heading" className="h1 sec__title">
             Which kinds of work are advertised more than a year ago
           </h2>
@@ -275,9 +366,9 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           </div>
         </section>
 
-        {/* 03 ANNUAL CHANGE, SMALL MULTIPLES */}
+        {/* 04 ANNUAL CHANGE, SMALL MULTIPLES */}
         <section className="sec" id="trends" aria-labelledby="trends-heading">
-          <div className="eyebrow">03 · The last four years</div>
+          <div className="eyebrow">04 · The last four years</div>
           <h2 id="trends-heading" className="h1 sec__title">
             Eight groups, one shared scale
           </h2>
@@ -300,9 +391,9 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
           {major.status === 'ok' && <MajorTrendChart major={major.data} asOfQuarter={asOf} flatBand={flatBand} />}
         </section>
 
-        {/* 04 FIELDS */}
+        {/* 05 FIELDS */}
         <section className="sec" id="fields" aria-labelledby="fields-heading">
-          <div className="eyebrow">04 · {fields.length} Tahatū fields</div>
+          <div className="eyebrow">05 · {fields.length} Tahatū fields</div>
           <h2 id="fields-heading" className="h1 sec__title">
             Browse by field
           </h2>
@@ -352,9 +443,9 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
 
       <div className="band-fog bleed">
         <div className="page">
-          {/* 05 COVERAGE */}
+          {/* 06 COVERAGE */}
           <section className="sec sec--last" id="coverage" aria-labelledby="coverage-heading">
-            <div className="eyebrow">05 · Data coverage</div>
+            <div className="eyebrow">06 · Data coverage</div>
             <h2 id="coverage-heading" className="h1 sec__title">
               What demand data each occupation has
             </h2>

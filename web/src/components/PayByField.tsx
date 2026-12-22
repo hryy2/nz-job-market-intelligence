@@ -42,10 +42,22 @@ export function fiveNumbers(values: number[]): FiveNum {
   const f = QS.map((q) => nearestRank(s, q)) as FiveNum;
   // every number must be some occupation's own value (holds by construction; checked anyway)
   for (const v of f) if (!values.includes(v)) throw new Error(`five-number value ${v} is not an occupation's value`);
+  // ...and must reproduce its quantile, counted the way the site's mid-rank percentile
+  // counts (below / equal): the drawn value's block of ties has to straddle q, i.e.
+  // below/n < q <= (below + equal)/n. The two methods answer different questions
+  // (CLAUDE.md 比较字段) but must agree on the same values.
+  const n = s.length;
+  QS.forEach((q, k) => {
+    const below = s.filter((x) => x < f[k]).length;
+    const equal = s.filter((x) => x === f[k]).length;
+    const ok = q === 0 ? below === 0 : below / n < q && q <= (below + equal) / n;
+    if (!ok) throw new Error(`five-number value ${f[k]} does not reproduce quantile ${q} (below ${below}, equal ${equal}, n ${n})`);
+  });
   return f;
 }
 
-type Row = { key: string; name: string; occs: ListingEntry[]; five: FiveNum; maxNames: string[] };
+export type RangeGroup = { key: string; name: string; occs: ListingEntry[] };
+type Row = RangeGroup & { five: FiveNum; maxNames: string[] };
 
 const LABEL_W = 245;
 const GAP = 20;
@@ -67,6 +79,26 @@ function spread(centres: number[], widths: number[], w: number, gap = 6): number
 }
 
 export function PayByField({ listing }: { listing: ListingEntry[] }) {
+  const groups: RangeGroup[] = useMemo(() => {
+    const withPay = listing.filter((o) => o.pay_mid_band_midpoint !== null);
+    const byField = new Map<string, { name: string; occs: ListingEntry[] }>();
+    for (const o of withPay) {
+      if (!o.field) continue;
+      const f = byField.get(o.field.code) ?? { name: o.field.name, occs: [] };
+      f.occs.push(o);
+      byField.set(o.field.code, f);
+    }
+    return [
+      { key: 'all', name: 'All occupations', occs: withPay },
+      ...[...byField.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([key, f]) => ({ key, ...f })),
+    ];
+  }, [listing]);
+  return <PayRangeRows groups={groups} firstIsAll />;
+}
+
+// The drawing itself, shared by every home-page pay range chart (01 by field, 02 by
+// training time): same marks, same nearest-rank five numbers, same axis and cut.
+export function PayRangeRows({ groups, firstIsAll = false }: { groups: RangeGroup[]; firstIsAll?: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1096);
   const [hover, setHover] = useState<{ key: string; x: number } | null>(null);
@@ -81,23 +113,14 @@ export function PayByField({ listing }: { listing: ListingEntry[] }) {
     return () => ro.disconnect();
   }, []);
 
-  const rows: Row[] = useMemo(() => {
-    const withPay = listing.filter((o) => o.pay_mid_band_midpoint !== null);
-    const byField = new Map<string, { name: string; occs: ListingEntry[] }>();
-    for (const o of withPay) {
-      if (!o.field) continue;
-      const f = byField.get(o.field.code) ?? { name: o.field.name, occs: [] };
-      f.occs.push(o);
-      byField.set(o.field.code, f);
-    }
-    return [
-      { key: 'all', name: 'All occupations', occs: withPay },
-      ...[...byField.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([key, f]) => ({ key, ...f })),
-    ].map((r) => {
-      const five = fiveNumbers(r.occs.map(payValue));
-      return { ...r, five, maxNames: r.occs.filter((o) => payValue(o) === five[4]).map((o) => o.title_en) };
-    });
-  }, [listing]);
+  const rows: Row[] = useMemo(
+    () =>
+      groups.map((r) => {
+        const five = fiveNumbers(r.occs.map(payValue));
+        return { ...r, five, maxNames: r.occs.filter((o) => payValue(o) === five[4]).map((o) => o.title_en) };
+      }),
+    [groups]
+  );
 
   const wide = width >= 720;
   const anyPinned = rows.some((r) => r.five[4] > AXIS_MAX);
@@ -123,7 +146,7 @@ export function PayByField({ listing }: { listing: ListingEntry[] }) {
         return (
           <div
             key={r.key}
-            className={`pf-row${i === 0 ? ' pf-row--all' : ''}${on ? ' is-on' : ''}`}
+            className={`pf-row${firstIsAll && i === 0 ? ' pf-row--all' : ''}${on ? ' is-on' : ''}`}
             tabIndex={0}
             aria-label={label}
             onPointerMove={(e) => {

@@ -268,11 +268,15 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - **降级只能走 ANZSCO 侧，不能退回 Tahatū 大类**：Tahatū 12 大类按行业分，ANZSCO 8 大类按技能层级与职业性质分，维度不同。
 - **Tahatū 领域算法**：所属领域（`field`）= Primary 次要组下的 Primary 大类（每个有 bridge 行的职业恰好 1 个，筛选和计数只用它）；经 Secondary 次要组到的 Primary 大类算相关领域（`related_fields`），只在详情页单独一行展示；无 bridge 行的空壳记录 `field` 为 null，界面写 `no field in Tahatū`。
 - **记录层 854 / 发布层 853**：Crosswalk 忠实保留 854 条；发布层排除表 `EXCLUDED` 只在 `build_data.py` 中，目前只排除占位记录 `T01144 "Needs an occupation"`（描述逐字复制 T01121）。17 条空壳记录照常发布，用 `has_description` 标注。
-- **比较字段**：分位一律用 mid-rank；`pay_mid_band_midpoint` 按全体及领域内分别算分位；培训分位按上限算（详情页「可能要学多久」），Browse 培训排序按下限（「最快多久能入行」）；`demand_direction` 以 ±5%（`FLAT_BAND_PCT`）为平区间（我们定的，非 MBIE 定义）。文案先说人话再给分位和小字，断言人话统计能复现分位。
+- **两种分位方法，用途不同，不要互换**：
+  - **nearest-rank**：从一组值里挑出某个分位对应的值。用在首页 01（领域薪资分布）和 02（薪资 × 培训时长）的五数区间条（`PayByField.tsx` 的 `nearestRank` / `fiveNumbers`）。选它是为了保证画出来的每个数都是某个真实职业的值，不插值。
+  - **mid-rank**：算单个职业在全体中的百分位，公式是 100 × (低于它的数 + 0.5 × 和它相等的数) / n。用在 `build_data.py` 的 `percentile_ranks()` 和详情页的比较行。
+  - `fiveNumbers()` 断言两者在同一组值上一致：画出来的值连同和它相等的那些值，按 mid-rank 的计数方式（低于 / 相等）必须跨过对应分位。
+- **比较字段**：单个职业的分位一律用 mid-rank；`pay_mid_band_midpoint` 按全体及领域内分别算分位；培训分位按上限算（详情页「可能要学多久」），Browse 培训排序按下限（「最快多久能入行」）；`demand_direction` 以 ±5%（`FLAT_BAND_PCT`）为平区间（我们定的，非 MBIE 定义）。文案先说人话再给分位和小字，断言人话统计能复现分位。
 
 ### 前端（`web/`）已完成要点
 - 已接通真实数据（`build/data/`），删除了 `mockData.ts`；源码以 `web/` 为唯一副本，**别回 AI Studio 迭代**。
-- **首页**：按 v4 视觉语言做好，顶部深色英雄区（`HeroLines.tsx`，8 个 ANZSCO 大类真实指数线，线性轴含 0，一次入场动画）+ 搜索框 → 深色数据条 → 01 领域薪资分布（`PayByField.tsx`，每个 Tahatū 领域五数区间条，最近秩法，线性轴截 $250k，超出贴右端标名和值）→ 02 大类同比条形 → 03 小倍数（4×2）→ 04 领域 → 05 数据覆盖 → 深色页脚（TEC 固定措辞常显，其余折叠）。
+- **首页**：按 v4 视觉语言做好，顶部深色英雄区（`HeroLines.tsx`，8 个 ANZSCO 大类真实指数线，线性轴含 0，一次入场动画）+ 搜索框 → 深色数据条 → 01 领域薪资分布（`PayByField.tsx`，每个 Tahatū 领域五数区间条，最近秩法，线性轴截 $250k，超出贴右端标名和值）→ 02 薪资 × 培训时长（`PayByTraining.tsx`，复用 01 的 `PayRangeRows`，按培训上限分六档；「No specific training」没有年数，不画，单独写明条数）→ 03 大类同比条形 → 04 小倍数（4×2）→ 05 领域 → 06 数据覆盖 → 深色页脚（TEC 固定措辞常显，其余折叠）。
 - **Browse**：整行可点，分区标题与首页统一，薪资免责声明放右信息框不折叠，领域筛选保持 chips 换行，高密度表格，需求模式五档短标签各不相同，读表三条常显。
 - **详情页**：顶部三栏纯文字（无边框），两栏布局（右栏不吸顶，避免多个 sticky 互相穿插；`body` 已从 `overflow-x: hidden` 改为 `overflow-x: clip` 以保证导航栏吸顶生效）。`PayDisclaimer` 在薪资图/表旁不重复堆砌。
 
