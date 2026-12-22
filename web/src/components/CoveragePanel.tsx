@@ -25,11 +25,10 @@ export function CoveragePanel({ meta }: { meta: Meta }) {
     none: 'could not be matched to any ANZSCO group: no demand chart.',
   };
   // The five counts must cover every published occupation: the page's sentence says
-  // 'N published occupations in all' from meta.counts.published.
+  // 'N published occupations in all' from meta.counts.published. Asserted in build_data.py;
+  // if it ever fails here, draw nothing rather than throw.
   const total = ORDER.reduce((n, m) => n + (meta.demand_modes[m] ?? 0), 0);
-  if (total !== meta.counts.published) {
-    throw new Error(`demand_modes sum to ${total}, not the ${meta.counts.published} published occupations`);
-  }
+  if (total !== meta.counts.published) return null;
 
   return (
     <div className="coverage">

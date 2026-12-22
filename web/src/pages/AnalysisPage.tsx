@@ -51,7 +51,8 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
   // Latest-quarter annual % change per major group, ranked by that change rate
   // (never by index level: CLAUDE.md hard constraint 1).
   // Same function the home page quotes its highest / lowest group from (data/headline.ts).
-  const bars = useMemo(() => (major.status === 'ok' ? majorChanges(major.data, asOf) : []), [major, asOf]);
+  // null (nothing drawn) if a group does not end on meta's quarter; build_data.py asserts it does.
+  const bars = useMemo(() => (major.status === 'ok' ? majorChanges(major.data, asOf) ?? [] : []), [major, asOf]);
   const vals = bars.map((b) => b.pct).filter((v): v is number => v !== null);
   // the zero line sits where the data puts it; the ±band is always inside the track
   const negMax = Math.max(flatBand, ...vals.map((v) => -v));
@@ -66,7 +67,7 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
     const over = withPay.filter((o) => payValue(o) > AXIS_MAX).sort((a, b) => payValue(b) - payValue(a));
     return {
       n: values.length,
-      median: fiveNumbers(values)[2],
+      median: fiveNumbers(values)?.[2] ?? null,
       over,
       noField: withPay.filter((o) => o.field === null).length,
     };
@@ -88,13 +89,14 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
   const ungrouped = listing.filter((o) => o.field === null).length;
 
   // The home page quotes these from meta.headline: they must be what 01 and 02 compute here.
-  useMemo(() => {
+  // A mismatch is shown in 01 / 02 and logged with both values; it never throws.
+  const check = useMemo(() => {
     const sorted = listing.filter((o) => o.pay_mid_band_midpoint !== null).map(payValue).sort((a, b) => a - b);
-    checkHeadline(
+    return checkHeadline(
       meta,
       {
         n: payStats.n,
-        median: payStats.median,
+        median: payStats.median ?? NaN,
         p05: nearestRank(sorted, 0.05),
         p95: nearestRank(sorted, 0.95),
         inRange: sorted.filter((v) => v >= nearestRank(sorted, 0.05) && v <= nearestRank(sorted, 0.95)).length,
@@ -136,8 +138,13 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
             <div>
               <p className="lede sec__lead" style={{ marginBottom: 0 }}>
                 Across the {payStats.n} occupations with Tahatū pay, the middle one earns{' '}
-                <strong>{formatNZDk1(payStats.median)}</strong> a year.
+                <strong>{payStats.median === null ? '—' : formatNZDk1(payStats.median)}</strong> a year.
               </p>
+              {check.pay.length > 0 && (
+                <p className="callout-terra" role="alert" style={{ marginTop: '12px' }}>
+                  These figures could not be verified.
+                </p>
+              )}
               <p className="caption sec-limits">
                 Each occupation at the midpoint of Tahatū's middle pay band (our calculation). NZD a year, cut at{' '}
                 {formatNZDCompact(AXIS_MAX)}.
@@ -234,10 +241,15 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
               <span>▸ highest, beyond {formatNZDCompact(AXIS_MAX)}</span>
             </p>
           </div>
+          {check.training.length > 0 && (
+            <p className="callout-terra" role="alert" style={{ marginTop: '16px' }}>
+              These figures could not be verified.
+            </p>
+          )}
           <div style={{ marginTop: '16px' }}>
             <PayRangeRows groups={training.bands} />
           </div>
-          {training.top.sharedQuantiles.length > 1 && (
+          {training.top && training.top.sharedQuantiles.length > 1 && (
             <p className="caption" style={{ marginTop: '14px', maxWidth: '760px' }}>
               <strong>{training.top.band.name}:</strong> {training.top.band.occs.length} occupations,{' '}
               {training.top.health} of them in Health. {training.top.sharers.length} occupations
@@ -248,7 +260,7 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
           )}
           <details className="sec-fold">
             <summary>How the rows and figures are made</summary>
-            {training.top.sharedQuantiles.length > 1 && (
+            {training.top && training.top.sharedQuantiles.length > 1 && (
               <p>
                 The {training.top.sharers.length} occupations sharing {formatNZD(training.top.sharedValue)} in the{' '}
                 {training.top.band.name} row include{' '}

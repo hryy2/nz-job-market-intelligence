@@ -26,8 +26,9 @@ export const payValue = (o: ListingEntry) => o.pay_mid_band_midpoint as number;
 
 // Nearest-rank quantile on a sorted array: the ceil(q * n)-th smallest value (1-based),
 // q = 0 gives the smallest. Always an element of the array.
+// NaN for an empty list (callers treat it as no value; never thrown at render time).
 export function nearestRank(sorted: number[], q: number): number {
-  if (sorted.length === 0) throw new Error('nearestRank of an empty list');
+  if (sorted.length === 0) return NaN;
   const k = Math.max(1, Math.ceil(q * sorted.length));
   return sorted[k - 1];
 }
@@ -37,23 +38,25 @@ const Q_NAMES = ['Lowest', '25th percentile', 'Median', '75th percentile', 'High
 
 export type FiveNum = [number, number, number, number, number];
 
-export function fiveNumbers(values: number[]): FiveNum {
+// null if the checks below fail: the row is then not drawn. build_data.py asserts the same
+// checks on every row 01 and 02 draw, so on published data this never happens.
+export function fiveNumbers(values: number[]): FiveNum | null {
+  if (values.length === 0) return null;
   const s = [...values].sort((a, b) => a - b);
   const f = QS.map((q) => nearestRank(s, q)) as FiveNum;
   // every number must be some occupation's own value (holds by construction; checked anyway)
-  for (const v of f) if (!values.includes(v)) throw new Error(`five-number value ${v} is not an occupation's value`);
+  if (f.some((v) => !values.includes(v))) return null;
   // ...and must reproduce its quantile, counted the way the site's mid-rank percentile
   // counts (below / equal): the drawn value's block of ties has to straddle q, i.e.
   // below/n < q <= (below + equal)/n. The two methods answer different questions
   // (CLAUDE.md 比较字段) but must agree on the same values.
   const n = s.length;
-  QS.forEach((q, k) => {
+  const ok = QS.every((q, k) => {
     const below = s.filter((x) => x < f[k]).length;
     const equal = s.filter((x) => x === f[k]).length;
-    const ok = q === 0 ? below === 0 : below / n < q && q <= (below + equal) / n;
-    if (!ok) throw new Error(`five-number value ${f[k]} does not reproduce quantile ${q} (below ${below}, equal ${equal}, n ${n})`);
+    return q === 0 ? below === 0 : below / n < q && q <= (below + equal) / n;
   });
-  return f;
+  return ok ? f : null;
 }
 
 export type RangeGroup = { key: string; name: string; occs: ListingEntry[] };
@@ -115,9 +118,10 @@ export function PayRangeRows({ groups, firstIsAll = false }: { groups: RangeGrou
 
   const rows: Row[] = useMemo(
     () =>
-      groups.map((r) => {
+      groups.flatMap((r) => {
         const five = fiveNumbers(r.occs.map(payValue));
-        return { ...r, five, maxNames: r.occs.filter((o) => payValue(o) === five[4]).map((o) => o.title_en) };
+        if (!five) return []; // a row that fails its checks is left out, never thrown
+        return [{ ...r, five, maxNames: r.occs.filter((o) => payValue(o) === five[4]).map((o) => o.title_en) }];
       }),
     [groups]
   );

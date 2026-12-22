@@ -794,6 +794,58 @@ def main(root):
     if leaks:
         sys.exit("build_data: meta.json would publish internal to-dos at "
                  + ", ".join(leaks) + "; nothing written.")
+    # ---------------- invariants the analysis and home pages rely on ----------------
+    # Asserted here so the frontend never has to throw (CLAUDE.md: build time, not render time).
+    # majorChanges(): every major group ends on the quarter meta says the index runs to.
+    idx_quarter = meta["data_as_of"]["fact_vacancy_index_quarterly"]["quarter"]
+    off = {c: g["series"][-1]["quarter"] for c, g in demand_major["groups"].items()
+           if g["series"][-1]["quarter"] != idx_quarter}
+    if off:
+        sys.exit(f"build_data: major groups {off} do not end at {idx_quarter}, the quarter meta.json "
+                 "says the index runs to; nothing written.")
+    # demandModeCounts() / CoveragePanel: the five modes, and only they, cover every published occupation.
+    mode_names = set(meta["demand_rules"]["modes"])
+    if set(meta["demand_modes"]) - mode_names:
+        sys.exit(f"build_data: unknown demand modes {sorted(set(meta['demand_modes']) - mode_names)}; nothing written.")
+    if sum(meta["demand_modes"].values()) != meta["counts"]["published"]:
+        sys.exit(f"build_data: demand_modes sum to {sum(meta['demand_modes'].values())}, not the "
+                 f"{meta['counts']['published']} published occupations; nothing written.")
+    # fiveNumbers(): every row drawn in analysis 01 (all, then each field) and 02 (each
+    # training band, read from PayByTraining.tsx) is non-empty, and each nearest-rank value
+    # reproduces its quantile counted the mid-rank way (below/n < q <= (below+equal)/n).
+    pbt = os.path.join(root, "web", "src", "components", "PayByTraining.tsx")
+    bands = [(int(lo), int(hi)) for lo, hi in
+             re.findall(r"\{ key: '[^']+', name: '[^']+', lo: (\d+), hi: (\d+) \}", open(pbt, encoding="utf-8").read())]
+    if not bands:
+        sys.exit(f"build_data: could not read TRAINING_BANDS from {pbt}; nothing written.")
+    with_pay = [o for o in listing if o["pay_mid_band_midpoint"] is not None]
+    rows = {"01 all": [o["pay_mid_band_midpoint"] for o in with_pay]}
+    for o in with_pay:
+        if o["field"]:
+            rows.setdefault(f"01 field {o['field']['code']}", []).append(o["pay_mid_band_midpoint"])
+    in_bands = 0
+    for lo, hi in bands:
+        vals = [o["pay_mid_band_midpoint"] for o in with_pay
+                if o["training"]["max_years"] is not None and lo <= o["training"]["max_years"] <= hi]
+        rows[f"02 band {lo}-{hi}"] = vals
+        in_bands += len(vals)
+    if in_bands != sum(1 for o in with_pay if o["training"]["max_years"] is not None):
+        sys.exit("build_data: training bands in PayByTraining.tsx do not cover every occupation "
+                 "with pay and training years exactly once; nothing written.")
+    five_bad = []
+    for name, vals in rows.items():
+        if not vals:
+            five_bad.append(f"{name}: empty")
+            continue
+        sv = sorted(vals)
+        for q in (0, 0.25, 0.5, 0.75, 1):
+            v = nearest_rank(sv, q)
+            below = sum(1 for x in sv if x < v)
+            if not (below == 0 if q == 0 else straddles(sv, v, q)):
+                five_bad.append(f"{name}: q {q} value {v}")
+    if five_bad:
+        sys.exit("build_data: five-number checks failed; nothing written.\n  " + "\n  ".join(five_bad[:20]))
+
     repeated = [c for c, d in details.items()
                 if len({t["minor_code"] for t in d["what"]["tasks"]}) != len(d["what"]["tasks"])]
     if repeated:

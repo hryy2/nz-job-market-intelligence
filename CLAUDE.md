@@ -280,7 +280,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - 已接通真实数据（`build/data/`），删除了 `mockData.ts`；源码以 `web/` 为唯一副本，**别回 AI Studio 迭代**。
 - **页面结构（2026-12-22 拆分）**：首页只管「找到我的职业」，分析放分析页。路由 `#/`、`#/analysis`（可带 `#/analysis/<分区 id>` 锚点）、`#/browse`、`#/occupation/<T码>`；导航标签 `Analysis`，页面标题「What the data shows」。页脚所有页面都有。
 - **首页**：深色英雄区（`HeroLines.tsx`，8 个 ANZSCO 大类真实指数线，线性轴含 0，一次入场动画）+ 搜索框 → 深色数据条 → 四个大数字（每个链到分析页对应一节：01 薪资中位数与九成区间、02 薪资 × 培训秩相关、03 本季同比最高与最低大类、06 有本季自己数字的职业数）→ 页脚。**首页只加载 `meta.json` + `demand/major.json`**；`occupations.json` 在搜索框第一次获得焦点时才拉（与 Browse 共用缓存）。
-  - 大数字一律从数据算，规则在 `web/src/data/headline.ts`：01/02 需要全量职业，由 `build_data.py` 预算进 `meta.json` 的 `headline`（nearest-rank、Spearman），分析页加载全量后用画 01/02 的同一套前端代码（`fiveNumbers` / `payByTraining`）重算并 `checkHeadline()` 比对，不一致直接报错；03 用 `majorChanges()`，和 03 条形图是同一个函数，并断言各组最后一季等于 `meta.data_as_of` 的季度；06 用 `meta.demand_modes`（就是 06 柱条的数），断言五档之和等于发布数。
+  - 大数字一律从数据算，规则在 `web/src/data/headline.ts`：01/02 需要全量职业，由 `build_data.py` 预算进 `meta.json` 的 `headline`（nearest-rank、Spearman），分析页加载全量后用画 01/02 的同一套前端代码（`fiveNumbers` / `payByTraining`）重算并 `checkHeadline()` 比对：对不上**不抛错**，在 01 / 02 分区头显示「These figures could not be verified.」并 `console.error` 两边的值（前端值在前、`meta.headline` 在后）——这是 Python 与前端两份独立实现互相对账，所以不能只搬到构建时；03 用 `majorChanges()`，和 03 条形图是同一个函数；06 用 `meta.demand_modes`（就是 06 柱条的数）。03 的「各组最后一季等于 `meta.data_as_of` 的季度」、06 的「五档之和等于发布数」、01/02 每一行五数的 nearest-rank ↔ mid-rank 一致（以及培训分档恰好覆盖每个有年数的职业一次，分档从 `PayByTraining.tsx` 读出）都在 `build_data.py` 构建时断言；前端对应函数不满足时返回 `null`、不画，不抛错。
   - 03 的大数字不带全国总体：03 那一节不显示全国总体，链过去找不到对应内容（见 TODO）。
   - **每块一个小图 + 底部显式入口**（2026-12-22，`HomeMinis.tsx`）：01 九成区间条 + 中位数（轴与 01 同为 $0–`AXIS_MAX`）、02 0–1 刻度尺、03 八个大类迷你同比条（`majorChanges()` 全部八组，与 03 同序同刻度规则，只有最高 / 最低上涨跌色，平区间内仍灰）、06 五段条（直接用 `CoveragePanel` 导出的 `COVERAGE_ORDER` / `COVERAGE_COLOUR`）。数据就是大数字用的那份，不另算；不变量在 `build_data.py` 构建时断言：01 要求 0 ≤ p05 ≤ 中位数 ≤ p95 ≤ `AXIS_MAX`（从 `PayByField.tsx` 读出），02 要求 ρ 在 0–1（负相关需换刻度），03 要求八个大类都止于最新一季且至少两组有同比；前端遇到不满足的只是不画那张小图，不抛错。不要坐标轴、图例、悬停；HTML 百分比定位，不缩放。四个小图共用 40px 槽高，保证下方文字四栏对齐。
   - 四块下方两张去向卡：Browse 与完整分析页。不加「本站能做什么」的介绍段。
@@ -296,7 +296,8 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - **待查**：11 条 `K` 开头职业码里有 10 条带 Secondary 次要组（T 码 842 条里仅 61 条），K 码在 Tahatū 里是什么待查。只是数据层面的好奇，不影响正确性（K 码职业照常显示），不卡上线。
 - **未完成（2026-12-21 刷新时漏掉了）**：把 `fact_occupation_annual_change` 和 `fact_national_annual_change_monthly` 的 `period_range` 推回 `etl_jobs_online.py` 的 `metadata.json`。原计划在那次换数据时顺手做，实际没做，仍待完成。
 - **未修（2026-12-22 查出）**：分析页 04 小倍数是 220×120 固定 viewBox 按宽缩放（390 下 0.65 倍、1440 下 1.2 倍）。图里没有 SVG 文字（轴标签是 HTML），线用 `non-scaling-stroke` 不受影响；只有端点圆圈跟着缩放（r 从 3 变成约 1.95px / 3.6px），且 390 下每格绘图区只有约 143×78px。01/02 区间条已按实测宽度 1:1 绘制，03 条形和英雄区文字是 HTML，都没有这个问题。
-- **未改（2026-12-22 查出，违反「构建时断言」规则）**：前端还有几处渲染时 `throw`：`headline.ts` 的 `majorChanges()`（大类最后一季 ≠ `data_as_of`，首页和分析页都用）、`demandModeCounts()` 与 `CoveragePanel`（五档之和 ≠ 发布数，首页 / 分析页）、`checkHeadline()`（分析页）、`fiveNumbers()`（分析页）。逐条判断：能在 `build_data.py` 断言的移过去，前端改成兜底；`checkHeadline` 是前后端两套实现互查，移走需另想办法（例如构建时用 Node 跑一遍）。
+- **TODO：构建时加一个 Node 步骤跑前端那份实现来对账**。`checkHeadline()` 目前在分析页渲染时比对（不抛错，只提示 + `console.error`）。以后在构建时用 Node 跑前端的 `fiveNumbers` / `payByTraining` 对 `occupations.json` 重算，与 `meta.headline` 比对，不一致退出码 1——两份实现都在构建时，线上就完全没有渲染时检查了。
+- **未改（2026-12-22 查出，仍违反「构建时断言」规则）**：前端还剩几处渲染时 `throw`：`HeroLines.tsx` 三处（八个大类、各组季度轴一致、首季 = 100；**首页**，抛错会白屏）、`PayByTraining.tsx` 的「无年数必须是 No specific training」（分析页）、`api.ts` 的百分位复现检查（详情页）。`api.ts` 里两处取数失败的 `throw` 由 `useAsync` 接住显示错误，不算。
 - **前瞻风险**：Stats NZ 的 NOL（六位码）正在逐步取代 ANZSCO，MBIE 目前仍用 ANZSCO 四位码，暂不受影响；未来若切换则对照表需重做。
 
 ---

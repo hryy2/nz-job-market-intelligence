@@ -49,27 +49,40 @@ export function payByTraining(listing: ListingEntry[]) {
   const unexplained = noYears.filter((o) => !o.training.no_specific_training);
   if (unexplained.length) throw new Error(`pay by training: ${unexplained.length} occupations without years are not "No specific training"`);
 
-  const bands: TrainingBand[] = TRAINING_BANDS.map((b) => {
+  // A band whose five numbers fail their checks is not drawn (fiveNumbers returns null).
+  // build_data.py asserts every band is non-empty and passes, and that the bands cover every
+  // drawn occupation once, so on published data all six are here.
+  const bands: TrainingBand[] = TRAINING_BANDS.flatMap((b) => {
     const occs = drawn.filter((o) => (o.training.max_years as number) >= b.lo && (o.training.max_years as number) <= b.hi);
-    return { key: b.key, name: b.name, short: b.key === '1' ? '1-year' : `${b.key}-year`, occs, five: fiveNumbers(occs.map(payValue)) };
+    const five = fiveNumbers(occs.map(payValue));
+    return five ? [{ key: b.key, name: b.name, short: b.key === '1' ? '1-year' : `${b.key}-year`, occs, five }] : [];
   });
-  const inBands = bands.reduce((s, b) => s + b.occs.length, 0);
-  if (inBands !== drawn.length) throw new Error(`pay by training: ${drawn.length - inBands} occupations fall outside the training bands`);
+  // The sentences compare neighbouring bands and name the first and last: only state them
+  // when every band is drawn, so they never compare across a missing row.
+  const complete = bands.length === TRAINING_BANDS.length;
 
   // median steps that go down instead of up
-  const dips = bands.slice(1).flatMap((b, i) => (b.five[2] < bands[i].five[2] ? [{ from: bands[i], to: b }] : []));
+  const dips = complete ? bands.slice(1).flatMap((b, i) => (b.five[2] < bands[i].five[2] ? [{ from: bands[i], to: b }] : [])) : [];
   // overlap: rows whose 25th percentile is below the 75th percentile of the shortest row
   const first = bands[0];
-  const overlapped = bands.slice(1).filter((b) => b.five[1] < first.five[3]);
+  const overlapped = complete ? bands.slice(1).filter((b) => b.five[1] < first.five[3]) : [];
 
   // the widest row: its most shared value, and who shares it
-  const top = bands[bands.length - 1];
-  const counts = new Map<number, ListingEntry[]>();
-  for (const o of top.occs) counts.set(payValue(o), [...(counts.get(payValue(o)) ?? []), o]);
-  const [sharedValue, sharers] = [...counts.entries()].sort((a, b) => b[1].length - a[1].length)[0];
-  const topHealth = top.occs.filter((o) => o.field?.name === 'Health').length;
-  const sharersHealth = sharers.filter((o) => o.field?.name === 'Health').length;
-  const sharedQuantiles = (['25th percentile', 'median', '75th percentile'] as const).filter((_, k) => top.five[k + 1] === sharedValue);
+  const topFacts = (() => {
+    if (!complete) return null;
+    const top = bands[bands.length - 1];
+    const counts = new Map<number, ListingEntry[]>();
+    for (const o of top.occs) counts.set(payValue(o), [...(counts.get(payValue(o)) ?? []), o]);
+    const [sharedValue, sharers] = [...counts.entries()].sort((a, b) => b[1].length - a[1].length)[0];
+    return {
+      band: top,
+      health: top.occs.filter((o) => o.field?.name === 'Health').length,
+      sharedValue,
+      sharers: [...sharers].sort((a, b) => a.title_en.localeCompare(b.title_en)),
+      sharersHealth: sharers.filter((o) => o.field?.name === 'Health').length,
+      sharedQuantiles: (['25th percentile', 'median', '75th percentile'] as const).filter((_, k) => top.five[k + 1] === sharedValue),
+    };
+  })();
 
   const rho = pearson(
     ranks(drawn.map((o) => o.training.max_years as number)),
@@ -84,13 +97,6 @@ export function payByTraining(listing: ListingEntry[]) {
     first,
     overlapped,
     rho,
-    top: {
-      band: top,
-      health: topHealth,
-      sharedValue,
-      sharers: [...sharers].sort((a, b) => a.title_en.localeCompare(b.title_en)),
-      sharersHealth,
-      sharedQuantiles,
-    },
+    top: topFacts,
   };
 }

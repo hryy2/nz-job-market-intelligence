@@ -41,19 +41,24 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
   const flatBand = meta.comparisons.demand_direction.flat_band_pct;
   const hero = useMemo(() => (major.status === 'ok' ? heroSeries(major.data) : null), [major]);
   // Every group, in section 03's order (the small 03 bars show all of them, as 03 does);
-  // the quoted highest and lowest come from those with a figure.
-  const allChanges = useMemo(() => (major.status === 'ok' ? majorChanges(major.data, asOf) : []), [major, asOf]);
+  // the quoted highest and lowest come from those with a figure. null from majorChanges (a
+  // group not ending on meta's quarter; asserted in build_data.py) means nothing is shown.
+  const allChanges = useMemo(() => (major.status === 'ok' ? majorChanges(major.data, asOf) ?? [] : []), [major, asOf]);
   const changes = allChanges.filter((b) => b.pct !== null);
   const top = changes[0];
   const bottom = changes[changes.length - 1];
   const pay = meta.headline.pay;
   const rho = meta.headline.pay_training_rho;
+  // null if the five counts do not cover every published occupation (asserted in
+  // build_data.py): the block then shows a dash and no bar.
   const modes = demandModeCounts(meta);
-  const others = [
-    modes.unit_unpublished > 0 && 'an earlier quarter',
-    modes.unit_sparse + modes.major_fallback > 0 && 'their wider ANZSCO group',
-    modes.none > 0 && 'no chart',
-  ].filter((s): s is string => !!s);
+  const others = modes
+    ? [
+        modes.unit_unpublished > 0 && 'an earlier quarter',
+        modes.unit_sparse + modes.major_fallback > 0 && 'their wider ANZSCO group',
+        modes.none > 0 && 'no chart',
+      ].filter((s): s is string => !!s)
+    : [];
   const othersText =
     others.length <= 1 ? others.join('') : `${others.slice(0, -1).join(', ')} or ${others[others.length - 1]}`;
 
@@ -167,22 +172,34 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
                 </span>
               </>
             ) : (
-              <span className="hf__text">{major.status === 'error' ? `Could not load demand/major.json: ${major.error}` : 'Loading…'}</span>
+              <span className="hf__text">
+                {major.status === 'error'
+                  ? `Could not load demand/major.json: ${major.error}`
+                  : major.status === 'loading'
+                    ? 'Loading…'
+                    : '—'}
+              </span>
             )}
             <span className="hf__src mono">Calculated by us from MBIE's index; a change rate, not a number of ads</span>
             <span className="hf__go">Compare all eight groups →</span>
           </a>
           <a href="#/analysis/coverage" className="hf" onClick={go('coverage')}>
             <span className="hf__tag mono">06 · Demand data</span>
-            <span className="hf__num num">
-              {modes.unit}
-              <span className="hf__of"> of {meta.counts.published}</span>
-            </span>
-            <CoverageMini modes={modes} />
-            <span className="hf__text">
-              careers have job-ad figures of their own for {quarterLabel(unitAsOf)}.
-              {othersText && ` The others show ${othersText}.`}
-            </span>
+            {modes ? (
+              <>
+                <span className="hf__num num">
+                  {modes.unit}
+                  <span className="hf__of"> of {meta.counts.published}</span>
+                </span>
+                <CoverageMini modes={modes} />
+                <span className="hf__text">
+                  careers have job-ad figures of their own for {quarterLabel(unitAsOf)}.
+                  {othersText && ` The others show ${othersText}.`}
+                </span>
+              </>
+            ) : (
+              <span className="hf__num num">—</span>
+            )}
             <span className="hf__src mono">MBIE Jobs Online; this site's ANZSCO mapping</span>
             <span className="hf__go">See demand data coverage →</span>
           </a>
