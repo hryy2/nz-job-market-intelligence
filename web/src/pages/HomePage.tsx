@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { HeroLines, HERO_COLOUR, heroSeries } from '../components/HeroLines';
 import { HomeSearch } from '../components/HomeSearch';
+import { PayDisclaimer } from '../components/PayDisclaimer';
 import { ChangeMini, CoverageMini, PayMini, RhoMini } from '../components/HomeMinis';
 import { spaLinkClick } from '../spaLink';
 import {
@@ -203,6 +204,13 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
             <span className="hf__src mono">MBIE Jobs Online; this site's ANZSCO mapping</span>
             <span className="hf__go">See demand data coverage →</span>
           </a>
+        </div>
+
+        {/* Tahatū's pay note, once per page (01 quotes Tahatū pay): full width under the four
+            figures, not inside the grid, so it does not stretch one block. Same compact style
+            as the analysis page's. */}
+        <div className="sec-intro__full hfig__note">
+          <PayDisclaimer d={meta.pay_disclaimer} compact />
         </div>
 
         <div className="hnext">

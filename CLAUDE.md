@@ -235,7 +235,7 @@ MBIE 在 2024 年 7 月重做过管线，官网明确建议：*"users are advise
 - **ABS 原始发布文件 `12200 ANZSCO Version 1.2 Index...xls` 不入库**，需要时从 [ABS 1220.0 ANZSCO Version 1.2 页面](https://www.abs.gov.au/AUSSTATS/abs@.nsf/DetailsPage/1220.02013,%20Version%201.2?OpenDocument) 的 Downloads → Data Cubes 下载，放项目根目录保留原名，再跑 `build_anzsco_index.py`。
 - **薪资免责声明逐字引用 Tahatū 原文**（`build_data.py` 的 `PAY_DISCLAIMER`，https://tahatu.govt.nz/our-data），且两项前置条件（公开署名含 Stats NZ/IDI/IRD 段 + 逐字引用免责声明）已于 2026-12-16 满足。
   - **每页一次**（2026-12-22 定）：凡显示 Tahatū 薪资数字的页面，在该页第一处薪资旁完整逐字引用一次（不折叠、不改字）；同页后面的薪资区块只放一行短指引指向它，不再整段重复。先例：详情页删了顶部卡那份、只留第 1 节；分析页留 01、02 改为指引（「Tahatū's note on its pay figures, quoted in full in 01, applies here too.」）。规矩原文只要求「逐字」，没要求每节一份；「每页一次」是我们定的。
-  - **待定**：首页 01 块显示 Tahatū 薪资中位数，但首页没有这段免责声明（只有页脚的 TEC 署名）。按「每页一次」首页缺一份，要不要加、加在哪，待决定。
+  - 现状（2026-12-22 实测）：首页、分析页、Browse、详情页**各恰好一份**，与 `meta.pay_disclaimer`（即 `PAY_DISCLAIMER`）逐字一致。首页那份在四块下方通栏（`.hfig__note`，与分析页同一压紧版式），不放进四块网格，免得撑高一块、破坏对齐；Browse 在标题区信息框，详情页在第 1 节。注意免责声明**不在** `out/attribution_public.json` 里（那份只有页脚署名各段），核对免责声明对 `meta.pay_disclaimer`，核对页脚署名对 `attribution_public.json`（TEC 段在页脚拆成 `fixed` + `rest` 两块显示）。
 
 ---
 

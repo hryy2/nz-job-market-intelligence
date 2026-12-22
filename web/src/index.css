@@ -1097,6 +1097,14 @@ svg {
   flex-basis: 0;
 }
 
+/* home: Tahatū's pay note, full width under the four figures */
+.hfig__note {
+  margin-top: var(--s-6);
+}
+.hfig__note + .hnext {
+  margin-top: var(--s-6);
+}
+
 /* home: two cards below the figures, to Browse and to the full analysis */
 .hnext {
   display: grid;
