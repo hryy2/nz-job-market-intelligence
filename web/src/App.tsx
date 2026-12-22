@@ -4,12 +4,13 @@ import { Header, type RouteView } from './components/Header';
 import { ANALYSIS_SECTIONS, AnalysisPage, SECTION_ALIASES, type AnalysisSection } from './pages/AnalysisPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { CareerProfilePage } from './pages/CareerProfilePage';
+import { ComparePage } from './pages/ComparePage';
 import { HomePage } from './pages/HomePage';
 import { loadListing, loadMeta, useAsync, type Async, type ListingEntry, type Meta } from './data/api';
 
 // MatchSkillsPage.tsx is out of scope (CLAUDE.md 暂不做) and is not routed.
 
-type ParsedRoute = { view: RouteView; occupationCode: string | null; section: AnalysisSection | null };
+type ParsedRoute = { view: RouteView; occupationCode: string | null; section: AnalysisSection | null; codes?: string[] };
 
 // Analysis sections that left the page, and where their links go now, so no old link is dead.
 // 06 fields (removed 2026-12-23): Browse has the same fields as filter chips, with their counts.
@@ -31,6 +32,11 @@ function parseHash(hash: string): ParsedRoute {
     const id = SECTION_ALIASES[raw] ?? raw;
     const section = (ANALYSIS_SECTIONS as readonly string[]).includes(id) ? (id as AnalysisSection) : null;
     return { view: 'analysis', occupationCode: null, section };
+  }
+  if (cleaned === '/compare' || cleaned.startsWith('/compare/')) {
+    // #/compare/<a>/<b>: the codes are checked by ComparePage (published, two, different)
+    const codes = cleaned.replace(/^\/compare\/?/, '').split(/[?#]/)[0].split('/').filter(Boolean);
+    return { view: 'compare', occupationCode: null, section: null, codes };
   }
   if (cleaned.startsWith('/occupation/')) {
     const code = cleaned.replace('/occupation/', '').split(/[/?#]/)[0];
@@ -121,6 +127,12 @@ export default function App() {
       {route.view === 'profile' && (
         <WithListing meta={meta}>
           {(data) => <CareerProfilePage site={data} occupationCode={route.occupationCode} onNavigate={navigate} />}
+        </WithListing>
+      )}
+
+      {route.view === 'compare' && (
+        <WithListing meta={meta}>
+          {(data) => <ComparePage site={data} codes={route.codes ?? []} onNavigate={navigate} />}
         </WithListing>
       )}
 

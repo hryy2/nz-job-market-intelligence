@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { quarterLabel, type Meta } from '../data/api';
 import { spaLinkClick } from '../spaLink';
 
-export type RouteView = 'home' | 'analysis' | 'browse' | 'profile';
+export type RouteView = 'home' | 'analysis' | 'browse' | 'profile' | 'compare';
 
 type HeaderProps = {
   meta: Meta;

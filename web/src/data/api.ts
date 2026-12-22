@@ -73,6 +73,9 @@ export type ListingEntry = {
   latest_annual_pct_change: number | null;
   mapping_tier: 1 | 2 | 3;
   demand_mode: DemandMode;
+  // Which series the job-ad chart plots: unit:<code> (own group) or major:<digit> (whole major
+  // group); null in mode none. Equal keys = one series (asserted in build_data.py).
+  demand_series: string | null;
   // Comparisons (meta.comparisons): positions among published occupations. null = outside
   // that comparison (no pay, no training years, no own MBIE figure) -- never draw as 0.
   pay_mid_band_midpoint: number | null;

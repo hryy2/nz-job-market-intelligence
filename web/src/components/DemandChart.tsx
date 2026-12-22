@@ -24,14 +24,31 @@ import { MappingPanel } from './MappingPanel';
 // competing series: lighter and thinner than the main line, solid where the optional
 // major-group line is dashed.
 
+// Comparison page only (pages/ComparePage.tsx). Without it the chart behaves exactly as on
+// the detail page. Two charts side by side must be read on the same axes, so the page passes
+// one quarter axis for both (`axis`), the first quarter of the shared Recent window (`from`),
+// the other chart's visible values to fit the y axis to (`extraY`), and one range toggle.
+// `shared`: the chart is drawn once for two occupations on one series; their banners and
+// mapping panels are shown by the page, one per occupation, so they are left out here and the
+// subtitle says "the major group" instead of "this occupation's own group".
+export type CompareOpts = {
+  range: 'recent' | 'all';
+  onRange: (r: 'recent' | 'all') => void;
+  axis: string[];
+  from: string;
+  extraY: number[];
+  shared?: boolean;
+};
+
 type Props = {
   occupation: OccupationDetail;
   unit: UnitDemand | null;
   major: MajorDemand | null;
   meta: Meta;
+  compare?: CompareOpts;
 };
 
-type Row = { quarter: string; primary: number | null; compare: number | null; national: number | null };
+export type Row = { quarter: string; primary: number | null; compare: number | null; national: number | null };
 
 // Line hierarchy, the same at every width (all in real pixels, nothing is scaled):
 // main line darkest and thickest; the optional major-group line dashed and mid-grey;
@@ -48,11 +65,52 @@ const FS_END = 13; // main line's end value: the loudest text in the chart
 
 const RECENT = 20; // default window: five years of quarters
 
-export function DemandChart({ occupation, unit, major, meta }: Props) {
+// The rows this occupation's chart plots: its own group's series (unit modes) or the whole
+// major group's (major modes), with the national reference beside it. [] in mode none.
+export function demandRows(occupation: OccupationDetail, unit: UnitDemand | null, major: MajorDemand | null): Row[] {
+  const demand = occupation.mapping.demand;
+  const majorGroup = demand.major && major ? major.groups[demand.major.code] : null;
+  const ownSeries = demand.mode === 'unit' || demand.mode === 'unit_unpublished';
+  const majorBy = new Map((majorGroup?.series ?? []).map((p) => [p.quarter, p.yoy_pct]));
+  const nationalBy = new Map((major?.national_total.series ?? []).map((p) => [p.quarter, p.yoy_pct]));
+  if (ownSeries && unit) {
+    return unit.series.map((p) => ({
+      quarter: p.quarter,
+      primary: p.annual_pct_change,
+      compare: majorBy.get(p.quarter) ?? null,
+      national: nationalBy.get(p.quarter) ?? null,
+    }));
+  }
+  if (majorGroup) {
+    // drop the leading base quarters that have no year-earlier figure
+    const s = majorGroup.series;
+    const first = s.findIndex((p) => p.yoy_pct !== null);
+    return s.slice(Math.max(0, first)).map((p) => ({
+      quarter: p.quarter,
+      primary: p.yoy_pct,
+      compare: null,
+      national: nationalBy.get(p.quarter) ?? null,
+    }));
+  }
+  return [];
+}
+
+// Index of the first quarter of the Recent window: five years, or eight quarters before an
+// early end (unit_unpublished) so the end is not at the left edge.
+export function recentStart(rows: Row[]): number {
+  let lastOwn = -1;
+  for (let i = rows.length - 1; i >= 0; i--) if (rows[i].primary !== null) { lastOwn = i; break; }
+  return Math.max(0, Math.min(rows.length - RECENT, lastOwn - 8));
+}
+
+export function DemandChart({ occupation, unit, major, meta, compare: cmpOpts }: Props) {
   const { mapping } = occupation;
   const demand = mapping.demand;
   const [view, setView] = useState<'chart' | 'table'>('chart');
-  const [range, setRange] = useState<'recent' | 'all'>('recent');
+  const [ownRange, setOwnRange] = useState<'recent' | 'all'>('recent');
+  const range = cmpOpts ? cmpOpts.range : ownRange;
+  const setRange = cmpOpts ? cmpOpts.onRange : setOwnRange;
+  const shared = !!cmpOpts?.shared;
   const [hover, setHover] = useState<number | null>(null);
   const [showCompare, setShowCompare] = useState(demand.mode === 'unit_unpublished');
 
@@ -76,29 +134,15 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const ownSeries = demand.mode === 'unit' || demand.mode === 'unit_unpublished';
 
   const rows: Row[] = useMemo(() => {
-    const majorBy = new Map((majorGroup?.series ?? []).map((p) => [p.quarter, p.yoy_pct]));
+    const own = demandRows(occupation, unit, major);
+    if (!cmpOpts || own.length === 0) return own;
+    // comparison page: both charts on one quarter axis; a quarter this series does not
+    // cover is a gap (null), never a value
+    const by = new Map(own.map((r) => [r.quarter, r]));
     const nationalBy = new Map((major?.national_total.series ?? []).map((p) => [p.quarter, p.yoy_pct]));
-    if (ownSeries && unit) {
-      return unit.series.map((p) => ({
-        quarter: p.quarter,
-        primary: p.annual_pct_change,
-        compare: majorBy.get(p.quarter) ?? null,
-        national: nationalBy.get(p.quarter) ?? null,
-      }));
-    }
-    if (majorGroup) {
-      // drop the leading base quarters that have no year-earlier figure
-      const s = majorGroup.series;
-      const first = s.findIndex((p) => p.yoy_pct !== null);
-      return s.slice(Math.max(0, first)).map((p) => ({
-        quarter: p.quarter,
-        primary: p.yoy_pct,
-        compare: null,
-        national: nationalBy.get(p.quarter) ?? null,
-      }));
-    }
-    return [];
-  }, [ownSeries, unit, majorGroup, major]);
+    return cmpOpts.axis.map((q) => by.get(q) ?? { quarter: q, primary: null, compare: null, national: nationalBy.get(q) ?? null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [occupation, unit, major, cmpOpts?.axis]);
 
   const asOfTable = ownSeries ? 'fact_occupation_annual_change' : 'fact_vacancy_index_quarterly';
   const asOf = meta.data_as_of[asOfTable]?.quarter;
@@ -111,7 +155,7 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
 
   const header = (
     <>
-      {demand.banner && (
+      {demand.banner && !shared && (
         <p className="demand-banner" role="note">
           {demand.banner}
         </p>
@@ -124,7 +168,9 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
         <p className="demand-sub">
           {ownSeries
             ? 'How much more or less this group was advertised online than in the same quarter a year earlier, as published by MBIE.'
-            : demand.mode === 'unit_sparse'
+            : shared
+              ? "The whole major group: how much more or less it was advertised than a year earlier, calculated by us from MBIE's index for that group."
+              : demand.mode === 'unit_sparse'
               ? "MBIE has published figures for this occupation's own group in only a few quarters, so this shows the whole major group instead: how much more or less it was advertised than a year earlier, calculated by us from MBIE's index for that group."
               : "MBIE does not publish figures for this occupation's own group, so this shows the whole major group instead: how much more or less it was advertised than a year earlier, calculated by us from MBIE's index for that group."}{' '}
           {major && demand.mode !== 'none' && (
@@ -137,7 +183,7 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
           <span className="mono">Data to {quarterLabel(asOf)}.</span>
         </p>
       )}
-      <MappingPanel occupation={occupation} />
+      {!shared && <MappingPanel occupation={occupation} />}
     </>
   );
 
@@ -151,7 +197,11 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
     return -1;
   })();
   const startIdx =
-    range === 'all' ? 0 : Math.max(0, Math.min(rows.length - RECENT, lastOwn - 8));
+    range === 'all'
+      ? 0
+      : cmpOpts
+        ? Math.max(0, rows.findIndex((r) => r.quarter === cmpOpts.from))
+        : Math.max(0, Math.min(rows.length - RECENT, lastOwn - 8));
   const vis = rows.slice(startIdx);
   const lastVis = lastOwn - startIdx;
 
@@ -164,7 +214,8 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const useNational = rows.some((r) => r.national !== null);
   const vals = vis
     .flatMap((r) => [r.primary, useCompare ? r.compare : null, useNational ? r.national : null])
-    .filter((v): v is number => v !== null);
+    .filter((v): v is number => v !== null)
+    .concat(cmpOpts?.extraY ?? []);
   // fitted to the visible data, always with the 0 line, never cutting a point off
   const { min: yMin, max: yMax, ticks } = fitAxis(vals, narrow ? 4 : 5);
   const tickLabel = (t: number) => (t > 0 ? `+${t}%` : `${t}%`);

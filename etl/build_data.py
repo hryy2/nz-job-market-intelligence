@@ -545,6 +545,13 @@ def main(root):
         return {"mode": "none", "unit": None, "major": None, "_source": src,
                 "banner": f"No MBIE demand data can be matched to {title}."}
 
+    def demand_series_of(d):
+        if d["mode"] in ("unit", "unit_unpublished"):
+            return f"unit:{d['unit']['anzsco_code']}"
+        if d["mode"] in ("unit_sparse", "major_fallback"):
+            return f"major:{d['major']['code']}"
+        return None
+
     details, listing = {}, []
     for c in published:
         t, r = tah_by[c], cw_by[c]
@@ -610,6 +617,9 @@ def main(root):
                                          if r["anzsco_code"] else None),
             "mapping_tier": tier,
             "demand_mode": details[c]["mapping"]["demand"]["mode"],
+            # Which series the job-ad chart plots, for the comparison page: equal keys mean one
+            # series, drawn once (asserted below). unit:<code> own group; major:<digit> whole major group.
+            "demand_series": demand_series_of(details[c]["mapping"]["demand"]),
         })
 
     # ---------------- comparisons (positions among published occupations) ----------------
@@ -983,6 +993,33 @@ def main(root):
         sys.exit(f"build_data: field members {sum(field_counts.values())} vs occupations with bridge "
                  f"rows {grouped}; no field {no_field} vs without bridge rows "
                  f"{len(published) - grouped}; nothing written.")
+
+    # Comparison page (#/compare/<a>/<b>, web/src/pages/ComparePage.tsx). It compares only
+    # published occupations: the listing is exactly the published set, with a detail file each.
+    # Two occupations with the same demand_series show one chart, not two: so equal keys must
+    # mean the very same series (same unit file, or same major group), same mode for a unit key,
+    # and a key exactly when there is a chart to draw.
+    cmp_errs = []
+    if [o["code"] for o in listing] != published or set(details) != set(published) or set(EXCLUDED) & set(details):
+        cmp_errs.append("listing / detail files / published set differ, or an excluded code is published")
+    series_seen = {}
+    for o in listing:
+        d = details[o["code"]]["mapping"]["demand"]
+        k = o["demand_series"]
+        src = (d["unit"]["file"] if k and k.startswith("unit:") else
+               d["major"]["code"] if k else None)
+        if (k is None) != (d["mode"] == "none"):
+            cmp_errs.append(f"{o['code']}: demand_series {k!r} with mode {d['mode']}")
+        if k and k.startswith("unit:") and src != f"demand/unit/{k[5:]}.json":
+            cmp_errs.append(f"{o['code']}: {k} but unit file {src}")
+        if k and k.startswith("major:") and src != k[6:]:
+            cmp_errs.append(f"{o['code']}: {k} but major group {src}")
+        if k:
+            first = series_seen.setdefault(k, (o["code"], d["mode"] if k.startswith("unit:") else None, src))
+            if first[2] != src or (k.startswith("unit:") and first[1] != d["mode"]):
+                cmp_errs.append(f"{o['code']} and {first[0]} share {k} but not one series ({src} vs {first[2]})")
+    if cmp_errs:
+        sys.exit("build_data: comparison-page checks failed; nothing written.\n  " + "\n  ".join(cmp_errs[:20]))
 
     # ---------------- write (temp dir, then swap) ----------------
     build = os.path.join(root, "build")
