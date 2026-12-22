@@ -18,7 +18,6 @@ import {
 
 type BrowsePageProps = {
   site: SiteData;
-  initialFieldFilter?: string;
   onNavigate: (hash: string) => void;
 };
 
@@ -108,20 +107,29 @@ function applySort(rows: ListingEntry[], spec: SortSpec): { rows: ListingEntry[]
   return { rows: [...valued, ...missing], firstNoValue: missing.length ? valued.length : -1 };
 }
 
-export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: BrowsePageProps) {
+export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
   const { listing, meta } = site;
   const [search, setSearch] = useState('');
-  const [fieldFilter, setFieldFilter] = useState(initialFieldFilter === 'all' ? 'All fields' : initialFieldFilter);
+  const [fieldFilter, setFieldFilter] = useState('All fields');
   const [shown, setShown] = useState(PAGE);
   const [sortId, setSortId] = useState<SortId>('title');
   const asOf = meta.data_as_of.fact_occupation_annual_change?.quarter;
   const specs = useMemo(() => sortSpecs(quarterLabel(asOf)), [asOf]);
 
+  // One chip per Tahatū field (each occupation's one main field), with how many occupations it has.
+  // Occupations with no field are counted only under All fields, and said so under the chips.
   const fieldChips = useMemo(() => {
-    const names = new Map<string, string>();
-    for (const o of listing) if (o.field) names.set(o.field.code, o.field.name);
-    return ['All fields', ...[...names.entries()].sort((a, b) => a[0].localeCompare(b[0])).map((e) => e[1])];
+    const byCode = new Map<string, { name: string; n: number }>();
+    for (const o of listing) {
+      if (!o.field) continue;
+      const e = byCode.get(o.field.code) ?? { name: o.field.name, n: 0 };
+      e.n += 1;
+      byCode.set(o.field.code, e);
+    }
+    const fields = [...byCode.entries()].sort((a, b) => a[0].localeCompare(b[0])).map((e) => e[1]);
+    return [{ name: 'All fields', n: listing.length }, ...fields];
   }, [listing]);
+  const noField = listing.filter((o) => o.field === null).length;
 
   const rows = useMemo(() => {
     const inField = listing.filter(
@@ -214,18 +222,24 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
           <div className="chip-row" role="group" aria-label="Filter by field">
             {fieldChips.map((chip) => (
               <button
-                key={chip}
+                key={chip.name}
                 type="button"
-                className={`chip ${fieldFilter === chip ? 'on' : ''}`}
+                className={`chip ${fieldFilter === chip.name ? 'on' : ''}`}
+                aria-pressed={fieldFilter === chip.name}
                 onClick={() => {
-                  setFieldFilter(chip);
+                  setFieldFilter(chip.name);
                   setShown(PAGE);
                 }}
               >
-                {chip}
+                {chip.name} <span className="chip__n mono">{chip.n}</span>
               </button>
             ))}
           </div>
+          {noField > 0 && (
+            <p className="caption chip-note">
+              {noField} occupations have no field in Tahatū; they are listed only under All fields.
+            </p>
+          )}
         </div>
       </section>
 

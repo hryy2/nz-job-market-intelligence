@@ -74,7 +74,7 @@ export function checkHeadline(
   return out;
 }
 
-// Section 07's counts (meta.demand_modes) must cover every published occupation.
+// Section 06's counts (meta.demand_modes) must cover every published occupation.
 const MODES: DemandMode[] = ['unit', 'unit_unpublished', 'unit_sparse', 'major_fallback', 'none'];
 export function demandModeCounts(meta: Meta): Record<DemandMode, number> | null {
   const out = Object.fromEntries(MODES.map((m) => [m, meta.demand_modes[m] ?? 0])) as Record<DemandMode, number>;

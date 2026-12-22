@@ -24,8 +24,9 @@ import {
 import { checkHeadline, industryChanges, majorChanges } from '../data/headline';
 import type { MajorChange } from '../data/headline';
 
-// "What the data shows": the analysis sections (six moved here from the home page as they
-// were, 2026-12-22; 05 industry added the same day). The home page links to sections by
+// "What the data shows": the analysis sections (moved here from the home page as they
+// were, 2026-12-22; 05 industry added the same day; 03–04 merged and 06 fields removed
+// 2026-12-23, so coverage is now 06). The home page links to sections by
 // #/analysis/<section id>; ids never change with the numbering.
 
 // "a", "a and b", "a, b and c"
@@ -40,9 +41,11 @@ function extremeWords(v: number, end: 'top' | 'bottom'): string {
   return end === 'top' ? (up ? 'rose the most' : 'fell the least') : up ? 'rose the least' : 'fell the most';
 }
 
-export const ANALYSIS_SECTIONS = ['pay', 'training-pay', 'change', 'industry', 'fields', 'coverage'] as const;
+export const ANALYSIS_SECTIONS = ['pay', 'training-pay', 'change', 'industry', 'coverage'] as const;
 // Old section ids that still resolve: 04 (small charts) was merged into 03 on 2026-12-23,
-// so links to #/analysis/trends land on the merged section.
+// so links to #/analysis/trends land on the merged section. Old ids that moved off this page
+// (06 fields, removed 2026-12-23: Browse's field chips do the same job) go to App.tsx's
+// SECTION_MOVED instead.
 export const SECTION_ALIASES: Record<string, (typeof ANALYSIS_SECTIONS)[number]> = { trends: 'change' };
 export type AnalysisSection = (typeof ANALYSIS_SECTIONS)[number];
 
@@ -52,18 +55,16 @@ const STRIP: (StripItem & { id: AnalysisSection })[] = [
   { id: 'training-pay', label: '02 Pay × training' },
   { id: 'change', label: '03–04 Annual change' },
   { id: 'industry', label: '05 By industry' },
-  { id: 'fields', label: '06 Fields' },
-  { id: 'coverage', label: '07 Data coverage' },
+  { id: 'coverage', label: '06 Data coverage' },
 ];
 
 type AnalysisPageProps = {
   site: SiteData;
   section: AnalysisSection | null;
   onNavigate: (hash: string) => void;
-  onBrowseField: (fieldLabel: string) => void;
 };
 
-export function AnalysisPage({ site, section, onNavigate, onBrowseField }: AnalysisPageProps) {
+export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
   const { meta, listing } = site;
   const major = useAsync(loadMajorDemand, []);
   const industry = useAsync(loadIndustryDemand, []);
@@ -114,19 +115,6 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
   }, [listing]);
 
   const training = useMemo(() => payByTraining(listing), [listing]);
-
-  // Tahatū's own fields, used for navigation only (never joined to ANZSCO).
-  const fields = useMemo(() => {
-    const m = new Map<string, { code: string; name: string; occs: typeof listing }>();
-    for (const o of listing) {
-      if (!o.field) continue;
-      const e = m.get(o.field.code) ?? { code: o.field.code, name: o.field.name, occs: [] };
-      e.occs.push(o);
-      m.set(o.field.code, e);
-    }
-    return [...m.values()].sort((a, b) => a.code.localeCompare(b.code));
-  }, [listing]);
-  const ungrouped = listing.filter((o) => o.field === null).length;
 
   // The home page quotes these from meta.headline: they must be what 01 and 02 compute here.
   // A mismatch is shown in 01 / 02 and logged with both values; it never throws.
@@ -487,62 +475,13 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
             </div>
           </div>
         </section>
-
-        {/* 06 FIELDS */}
-        <section className="sec" id="fields" aria-labelledby="fields-heading">
-          <div className="eyebrow">06 · {fields.length} Tahatū fields</div>
-          <h2 id="fields-heading" className="h1 sec__title">
-            Browse by field
-          </h2>
-          <div className="sec-intro">
-            <p className="lede">
-              Careers grouped by Tahatū field, each under its one main field
-              {ungrouped > 0 ? `; ${ungrouped} have no field in Tahatū and are listed under Browse all` : ''}.
-            </p>
-            <SecInfo
-              rows={[
-                { label: 'Source', value: 'Tahatū occupation groups (the main group of each occupation)' },
-                { label: 'Data', value: `${meta.counts.published} published careers, ${fields.length} fields` },
-              ]}
-            >
-              <p>Fields are for browsing only. They are not ANZSCO groups and are never used to join MBIE demand data.</p>
-            </SecInfo>
-          </div>
-          <div className="dom-grid">
-            {fields.map((f) => (
-              <article key={f.code} className="dom">
-                <h3 className="dt">{f.name}</h3>
-                <span className="dom-n mono">{f.occs.length} occupations</span>
-                <ul className="dom-links">
-                  {f.occs
-                    .filter((o) => o.has_description)
-                    .slice(0, 5)
-                    .map((o) => (
-                      <li key={o.code}>
-                        <a
-                          href={`#/occupation/${o.code}`}
-                          className="dom-occ"
-                          onClick={spaLinkClick(onNavigate, `#/occupation/${o.code}`)}
-                        >
-                          {o.title_en}
-                        </a>
-                      </li>
-                    ))}
-                </ul>
-                <button type="button" className="lnk dom-all" onClick={() => onBrowseField(f.name)}>
-                  All {f.occs.length} in Browse →
-                </button>
-              </article>
-            ))}
-          </div>
-        </section>
       </div>
 
       <div className="band-fog bleed">
         <div className="page">
-          {/* 07 COVERAGE */}
+          {/* 06 COVERAGE */}
           <section className="sec sec--last" id="coverage" aria-labelledby="coverage-heading">
-            <div className="eyebrow">07 · Data coverage</div>
+            <div className="eyebrow">06 · Data coverage</div>
             <h2 id="coverage-heading" className="h1 sec__title">
               What demand data each occupation has
             </h2>

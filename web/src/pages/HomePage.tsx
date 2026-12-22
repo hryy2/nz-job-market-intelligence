@@ -185,7 +185,7 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
             <span className="hf__go">Compare all eight groups →</span>
           </a>
           <a href="#/analysis/coverage" className="hf" onClick={go('coverage')}>
-            <span className="hf__tag mono">07 · Demand data</span>
+            <span className="hf__tag mono">06 · Demand data</span>
             {modes ? (
               <>
                 <span className="hf__num num">

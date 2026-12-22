@@ -11,6 +11,18 @@ import { loadListing, loadMeta, useAsync, type Async, type ListingEntry, type Me
 
 type ParsedRoute = { view: RouteView; occupationCode: string | null; section: AnalysisSection | null };
 
+// Analysis sections that left the page, and where their links go now, so no old link is dead.
+// 06 fields (removed 2026-12-23): Browse has the same fields as filter chips, with their counts.
+const SECTION_MOVED: Record<string, string> = { fields: '#/browse' };
+
+// Rewrites the address in place (no history entry, no hashchange) when it names a moved section.
+function resolveMoved(): string {
+  const m = window.location.hash.match(/^#\/analysis\/([^/?#]+)/);
+  const to = m ? SECTION_MOVED[m[1]] : undefined;
+  if (to) history.replaceState(null, '', to);
+  return window.location.hash;
+}
+
 function parseHash(hash: string): ParsedRoute {
   const cleaned = hash.replace(/^#/, '') || '/';
   if (cleaned.startsWith('/browse')) return { view: 'browse', occupationCode: null, section: null };
@@ -52,14 +64,13 @@ function WithListing({ meta, children }: { meta: Meta; children: (site: SiteData
 }
 
 export default function App() {
-  const [route, setRoute] = useState<ParsedRoute>(() => parseHash(window.location.hash));
+  const [route, setRoute] = useState<ParsedRoute>(() => parseHash(resolveMoved()));
   const [lastOccupationCode, setLastOccupationCode] = useState<string | null>(route.occupationCode);
-  const [browseFieldFilter, setBrowseFieldFilter] = useState<string>('all');
   const site = useAsync<Meta>(loadMeta, []);
 
   useEffect(() => {
     const onHashChange = () => {
-      const next = parseHash(window.location.hash);
+      const next = parseHash(resolveMoved());
       setRoute(next);
       if (next.view === 'profile') setLastOccupationCode(next.occupationCode);
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -69,18 +80,12 @@ export default function App() {
   }, []);
 
   const navigate = (hash: string) => {
-    if (hash === '#/browse') setBrowseFieldFilter('all');
     if (window.location.hash !== hash) {
       window.location.hash = hash;
     } else {
       setRoute(parseHash(hash));
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-  };
-
-  const handleBrowseField = (fieldLabel: string) => {
-    setBrowseFieldFilter(fieldLabel);
-    window.location.hash = '#/browse';
   };
 
   if (site.status !== 'ok') return <LoadState state={site} what="the data" />;
@@ -100,7 +105,7 @@ export default function App() {
       {route.view === 'analysis' && (
         <WithListing meta={meta}>
           {(data) => (
-            <AnalysisPage site={data} section={route.section} onNavigate={navigate} onBrowseField={handleBrowseField} />
+            <AnalysisPage site={data} section={route.section} onNavigate={navigate} />
           )}
         </WithListing>
       )}
@@ -108,12 +113,7 @@ export default function App() {
       {route.view === 'browse' && (
         <WithListing meta={meta}>
           {(data) => (
-            <BrowsePage
-              key={browseFieldFilter}
-              site={data}
-              initialFieldFilter={browseFieldFilter}
-              onNavigate={navigate}
-            />
+            <BrowsePage site={data} onNavigate={navigate} />
           )}
         </WithListing>
       )}

@@ -11,7 +11,7 @@ const COLOUR: Record<DemandMode, string> = {
   major_fallback: '#CBD5E1',
   none: '#F1F5F9',
 };
-// The home page's small 07 bar draws with these, so it cannot drift from this one.
+// The home page's small 06 bar draws with these, so it cannot drift from this one.
 export { ORDER as COVERAGE_ORDER, COLOUR as COVERAGE_COLOUR };
 
 export function CoveragePanel({ meta }: { meta: Meta }) {
