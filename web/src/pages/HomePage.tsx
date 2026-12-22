@@ -237,8 +237,7 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
                 )}
               </p>
               <p className="caption sec-limits">
-                Each occupation at the midpoint of Tahatū's middle pay band (our calculation), same axis as 01, cut at{' '}
-                {formatNZDCompact(AXIS_MAX)}. {training.noYears} occupations with pay have "No specific training": Tahatū
+                Same axis as 01, cut at {formatNZDCompact(AXIS_MAX)}. {training.noYears} occupations with pay have "No specific training": Tahatū
                 gives no years, so they are not in the chart (no figure, not 0 years).
               </p>
             </div>
@@ -268,13 +267,19 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
               <strong>{training.top.band.name}:</strong> {training.top.band.occs.length} occupations,{' '}
               {training.top.health} of them in Health. {training.top.sharers.length} occupations
               {training.top.sharersHealth === training.top.sharers.length ? ', all in Health,' : ''} share one middle-band
-              midpoint, {formatNZD(training.top.sharedValue)} (for example{' '}
-              {joinWords(training.top.sharers.slice(0, 3).map((o) => o.title_en))}), so this row's{' '}
+              midpoint, {formatNZD(training.top.sharedValue)}, so this row's{' '}
               {joinWords([...training.top.sharedQuantiles])} are the same value.
             </p>
           )}
           <details className="sec-fold">
             <summary>How the rows and figures are made</summary>
+            {training.top.sharedQuantiles.length > 1 && (
+              <p>
+                The {training.top.sharers.length} occupations sharing {formatNZD(training.top.sharedValue)} in the{' '}
+                {training.top.band.name} row include{' '}
+                {joinWords(training.top.sharers.slice(0, 3).map((o) => o.title_en))}.
+              </p>
+            )}
             <p>
               Rows group occupations by the upper end of Tahatū's training time ("0–2 years" counts as 2). Each mark is
               one real occupation's value in that row (nearest-rank, nothing interpolated).
