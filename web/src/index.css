@@ -938,9 +938,6 @@ svg {
   letter-spacing: 0.12em;
   color: var(--ink-muted);
 }
-.hf__tag::after {
-  content: ' →';
-}
 .hf__num {
   font: 400 clamp(38px, 3.6vw, 48px) / 1.05 var(--font-display);
   color: var(--ink);
@@ -967,10 +964,169 @@ svg {
   line-height: 1.45;
   color: var(--ink-muted);
 }
-.hf:hover .hf__tag,
-.hf:focus-visible .hf__tag {
+.hf__go {
+  padding-top: 2px;
+  font: 500 var(--fs-small) / 1.4 var(--font-sans);
   color: var(--navy);
+}
+.hf:hover .hf__go,
+.hf:focus-visible .hf__go {
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* small hints under each figure: no axes, legend or hover (components/HomeMinis.tsx) */
+.hm {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 40px; /* one slot height for all four, so the text below lines up */
+}
+.hm > span {
+  display: block;
+  width: 100%;
+}
+.hm-pay {
+  position: relative;
+  height: 14px;
+}
+.hm-pay__track,
+.hm-pay__range {
+  position: absolute;
+  top: 5px;
+  height: 4px;
+}
+.hm-pay__track {
+  left: 0;
+  right: 0;
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.hm-pay__range {
+  background: #9AA6B6;
+}
+/* the two ends of the middle 90% */
+.hm-pay__range::before,
+.hm-pay__range::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  width: 1.5px;
+  height: 10px;
+  background: var(--ink-2);
+}
+.hm-pay__range::before { left: 0; }
+.hm-pay__range::after { right: 0; }
+.hm-pay__mid {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background: var(--navy);
+}
+.hm-rho__scale {
+  position: relative;
+  display: block;
+  height: 14px;
+  background: linear-gradient(var(--ink-light), var(--ink-light)) 0 50% / 100% 1px no-repeat;
+}
+.hm-rho__scale::before,
+.hm-rho__scale::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  width: 1px;
+  height: 8px;
+  background: var(--ink-light);
+}
+.hm-rho__scale::before { left: 0; }
+.hm-rho__scale::after { right: 0; }
+.hm-rho__mark {
+  position: absolute;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--navy);
+}
+.hm-rho__ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: var(--fs-label);
+  color: var(--ink-muted);
+}
+.hm > .hm-chg {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hm-chg__row {
+  position: relative;
+  display: block;
+  height: 3px;
+}
+.hm-chg__zero {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 1px;
+  background: var(--ink-light);
+}
+.hm-chg__bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.hm-chg__bar.pos { background: var(--pos); }
+.hm-chg__bar.neg { background: var(--neg); }
+.hm-chg__bar.flat { background: var(--ink-muted); }
+.hm-chg__bar.other { background: #CBD5E1; }
+.hm > .hm-cov {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-bar);
+}
+.hm-cov span {
+  display: block;
+  flex-basis: 0;
+}
+
+/* home: two cards below the figures, to Browse and to the full analysis */
+.hnext {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: var(--s-8);
+}
+.hnext__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-5) var(--s-5) var(--s-5);
+  border: 1px solid var(--rule);
+  background: var(--subtle);
+}
+.hnext__title {
+  margin: 0;
+  font: 400 var(--fs-h3) / 1.2 var(--font-display);
+  color: var(--ink);
+}
+.hnext__text {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 52ch;
+}
+.hnext__card .btn {
+  margin-top: auto;
 }
 @media (max-width: 960px) {
   .hfig__grid {
@@ -981,7 +1137,12 @@ svg {
 @media (max-width: 600px) {
   .hfig__grid {
     grid-template-columns: 1fr;
-    gap: var(--s-5);
+    gap: var(--s-6);
+  }
+  .hnext {
+    grid-template-columns: 1fr;
+    gap: var(--s-4);
+    margin-top: var(--s-7);
   }
 }
 /* arriving at an analysis section from a home figure: clear the sticky bar */

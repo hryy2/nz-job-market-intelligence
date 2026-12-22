@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { HeroLines, HERO_COLOUR, heroSeries } from '../components/HeroLines';
 import { HomeSearch } from '../components/HomeSearch';
+import { ChangeMini, CoverageMini, PayMini, RhoMini } from '../components/HomeMinis';
 import { spaLinkClick } from '../spaLink';
 import {
   formatIndex,
@@ -16,7 +17,9 @@ import { demandModeCounts, majorChanges } from '../data/headline';
 // Home: find a career (hero search), plus four figures, each a link to the analysis
 // section it comes from (pages/AnalysisPage.tsx). Loads meta.json and demand/major.json
 // only; occupations.json is fetched when the search box is first used. Every figure is
-// computed from data (data/headline.ts says how each is tied to its section).
+// computed from data (data/headline.ts says how each is tied to its section), and each
+// has a small hint drawn from the same values (components/HomeMinis.tsx). Below them,
+// two cards: Browse and the full analysis.
 
 type HomePageProps = {
   meta: Meta;
@@ -37,10 +40,10 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
   const unitAsOf = meta.data_as_of.fact_occupation_annual_change?.quarter;
   const flatBand = meta.comparisons.demand_direction.flat_band_pct;
   const hero = useMemo(() => (major.status === 'ok' ? heroSeries(major.data) : null), [major]);
-  const changes = useMemo(
-    () => (major.status === 'ok' ? majorChanges(major.data, asOf).filter((b) => b.pct !== null) : []),
-    [major, asOf]
-  );
+  // Every group, in section 03's order (the small 03 bars show all of them, as 03 does);
+  // the quoted highest and lowest come from those with a figure.
+  const allChanges = useMemo(() => (major.status === 'ok' ? majorChanges(major.data, asOf) : []), [major, asOf]);
+  const changes = allChanges.filter((b) => b.pct !== null);
   const top = changes[0];
   const bottom = changes[changes.length - 1];
   const pay = meta.headline.pay;
@@ -130,20 +133,23 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
           <a href="#/analysis/pay" className="hf" onClick={go('pay')}>
             <span className="hf__tag mono">01 · Pay</span>
             <span className="hf__num num">{formatNZDk1(pay.median)}</span>
+            <PayMini pay={pay} />
             <span className="hf__text">
               a year for the middle career. {inTen(pay.in_p05_p95, pay.n).replace(/^./, (c) => c.toUpperCase())} are
               between {formatNZDk1(pay.p05)} and {formatNZDk1(pay.p95)}.
             </span>
             <span className="hf__src mono">Tahatū pay, {pay.n} occupations</span>
+            <span className="hf__go">Explore pay by field →</span>
           </a>
           <a href="#/analysis/training-pay" className="hf" onClick={go('training-pay')}>
             <span className="hf__tag mono">02 · Pay and training</span>
             <span className="hf__num num">{rho.rho.toFixed(2)}</span>
+            <RhoMini rho={rho.rho} />
             <span className="hf__text">
-              Longer training goes with higher pay{howClosely(rho.rho) ? `, ${howClosely(rho.rho)}` : ' hardly at all'}:
-              1 would mean always, 0 not at all.
+              Longer training goes with higher pay{howClosely(rho.rho) ? `, ${howClosely(rho.rho)}` : ' hardly at all'}.
             </span>
             <span className="hf__src mono">Tahatū pay and training time, {rho.n} occupations</span>
+            <span className="hf__go">See pay against training time →</span>
           </a>
           <a href="#/analysis/change" className="hf" onClick={go('change')}>
             <span className="hf__tag mono">03 · Job ads, {quarterLabel(asOf)}</span>
@@ -154,6 +160,7 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
                   <span className="hf__sep" aria-hidden="true"> / </span>
                   <span className={dirClass(bottom.pct!)}>{signed(bottom.pct!)}</span>
                 </span>
+                <ChangeMini changes={allChanges} flatBand={flatBand} />
                 <span className="hf__text">
                   Job ads for {top.name} {moreLess(top.pct!)} on a year earlier; for {bottom.name}{' '}
                   {moreLess(bottom.pct!)}.
@@ -163,6 +170,7 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
               <span className="hf__text">{major.status === 'error' ? `Could not load demand/major.json: ${major.error}` : 'Loading…'}</span>
             )}
             <span className="hf__src mono">Calculated by us from MBIE's index; a change rate, not a number of ads</span>
+            <span className="hf__go">Compare all eight groups →</span>
           </a>
           <a href="#/analysis/coverage" className="hf" onClick={go('coverage')}>
             <span className="hf__tag mono">06 · Demand data</span>
@@ -170,12 +178,37 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
               {modes.unit}
               <span className="hf__of"> of {meta.counts.published}</span>
             </span>
+            <CoverageMini modes={modes} />
             <span className="hf__text">
               careers have job-ad figures of their own for {quarterLabel(unitAsOf)}.
               {othersText && ` The others show ${othersText}.`}
             </span>
             <span className="hf__src mono">MBIE Jobs Online; this site's ANZSCO mapping</span>
+            <span className="hf__go">See demand data coverage →</span>
           </a>
+        </div>
+
+        <div className="hnext">
+          <div className="hnext__card">
+            <h3 className="hnext__title">Browse all {meta.counts.published} occupations</h3>
+            <p className="hnext__text">
+              Narrow the list by field or by name, then sort by pay, by the quickest way in, or by how job ads have
+              changed.
+            </p>
+            <a href="#/browse" className="btn" onClick={spaLinkClick(onNavigate, '#/browse')}>
+              Browse occupations →
+            </a>
+          </div>
+          <div className="hnext__card">
+            <h3 className="hnext__title">Full analysis</h3>
+            <p className="hnext__text">
+              Six sections: pay by field, pay against training time, job-ad change by major group, the last four
+              years, careers by field, and what demand data each career has.
+            </p>
+            <a href="#/analysis" className="btn btn--secondary" onClick={spaLinkClick(onNavigate, '#/analysis')}>
+              Open the analysis →
+            </a>
+          </div>
         </div>
       </section>
     </main>
