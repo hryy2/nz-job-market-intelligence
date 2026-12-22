@@ -45,6 +45,8 @@ function parseHash(hash: string): ParsedRoute {
   return { view: 'home', occupationCode: null, section: null };
 }
 
+export type NavOpts = { replace?: boolean };
+
 export type SiteData = { meta: Meta; listing: ListingEntry[] };
 
 function LoadState({ state, what }: { state: Async<unknown>; what: string }) {
@@ -85,7 +87,14 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const navigate = (hash: string) => {
+  // replace: rewrite the address without a history entry and without scrolling (the compare
+  // page's swap, so swapping back and forth does not fill the history). Everything else pushes.
+  const navigate = (hash: string, opts?: NavOpts) => {
+    if (opts?.replace) {
+      history.replaceState(null, '', hash);
+      setRoute(parseHash(hash));
+      return;
+    }
     if (window.location.hash !== hash) {
       window.location.hash = hash;
     } else {

@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
-import type { SiteData } from '../App';
+import type { NavOpts, SiteData } from '../App';
+import { ComparePicker } from '../components/ComparePicker';
 import { DemandChart, demandRows, recentStart, type CompareOpts, type Row } from '../components/DemandChart';
 import { MappingPanel } from '../components/MappingPanel';
 import { PayDisclaimer } from '../components/PayDisclaimer';
@@ -21,8 +22,9 @@ import {
 } from '../data/api';
 
 // #/compare/<a>/<b>: two published occupations side by side, in the detail page's four
-// sections and order (1 pay, 2 job ads, 3 the work, 4 getting in). Phase 1: codes come only
-// from the address; there is no picker yet.
+// sections and order (1 pay, 2 job ads, 3 the work, 4 getting in). The address is the state:
+// the head can swap the sides (replaces the address, no history entry) or change one side
+// (a new comparison, a history entry); entries in from a profile page and from Browse.
 //
 // Each section is one grid: column A and column B, row by row, so the two sides of a row start
 // level. At <= 960px the grid becomes one column with all of A's cells, then all of B's, per
@@ -52,7 +54,17 @@ async function loadBoth(a: ListingEntry, b: ListingEntry): Promise<Loaded> {
   return { a: sa, b: sb, major };
 }
 
-type Props = { site: SiteData; codes: string[]; onNavigate: (hash: string) => void };
+type Navigate = (hash: string, opts?: NavOpts) => void;
+type Props = { site: SiteData; codes: string[]; onNavigate: Navigate };
+
+// The loaded pair in the address's order, or null if it is a different pair. A swap reuses the
+// pair already on screen (flipped) while the new address loads, so the page does not blank.
+function orient(l: Loaded | null, ca: string | undefined, cb: string | undefined): Loaded | null {
+  if (!l) return null;
+  if (l.a.occ.code === ca && l.b.occ.code === cb) return l;
+  if (l.a.occ.code === cb && l.b.occ.code === ca) return { a: l.b, b: l.a, major: l.major };
+  return null;
+}
 
 export function ComparePage({ site, codes, onNavigate }: Props) {
   const find = (c: string) => site.listing.find((o) => o.code === c) ?? null;
@@ -62,8 +74,13 @@ export function ComparePage({ site, codes, onNavigate }: Props) {
   const ok = codes.length === 2 && la && lb && ca !== cb;
   const state = useAsync(() => (ok ? loadBoth(la!, lb!) : Promise.reject(new Error('not loaded'))), [ca, cb, ok]);
 
+  const last = useRef<Loaded | null>(null);
+  if (state.status === 'ok') last.current = state.data;
+  const shown = orient(state.status === 'ok' ? state.data : null, ca, cb) ?? orient(last.current, ca, cb);
+
   if (!ok) return <Problem site={site} codes={codes} onNavigate={onNavigate} />;
-  if (state.status === 'loading') {
+  if (shown) return <Compare site={site} data={shown} onNavigate={onNavigate} />;
+  if (state.status === 'loading' || state.status === 'ok') {
     return (
       <main className="page" style={{ padding: '64px 0' }}>
         <p className="lede">Loading…</p>
@@ -79,7 +96,7 @@ export function ComparePage({ site, codes, onNavigate }: Props) {
       </main>
     );
   }
-  return <Compare site={site} data={state.data} onNavigate={onNavigate} />;
+  return null;
 }
 
 // ---------------- the address does not name two published occupations ----------------
@@ -240,10 +257,15 @@ function visibleValues(rows: Row[], axis: string[], range: 'recent' | 'all', fro
     .filter((v): v is number => v !== null);
 }
 
-function Compare({ site, data, onNavigate }: { site: SiteData; data: Loaded; onNavigate: (hash: string) => void }) {
+function Compare({ site, data, onNavigate }: { site: SiteData; data: Loaded; onNavigate: Navigate }) {
   const { a, b, major } = data;
   const meta = site.meta;
   const [range, setRange] = useState<'recent' | 'all'>('recent');
+  // Which side's picker is open in the head; closed whenever the pair changes.
+  const [changing, setChanging] = useState<'a' | 'b' | null>(null);
+  useEffect(() => setChanging(null), [a.occ.code, b.occ.code]);
+  const refocus = useRef<'a' | 'b' | null>(null); // after Cancel / Escape, back to that side's button
+  const swapHash = `#/compare/${b.occ.code}/${a.occ.code}`;
 
   const shared = a.le.demand_series !== null && a.le.demand_series === b.le.demand_series;
   const groupOf = (s: Side) => s.occ.mapping.anzsco_code ?? s.occ.mapping.absent_code;
@@ -302,9 +324,27 @@ function Compare({ site, data, onNavigate }: { site: SiteData; data: Loaded; onN
           <div className="eyebrow" style={{ color: 'var(--ink-4)' }}>
             Compare
           </div>
+          <div className="cg-swap">
+            <a
+              href={swapHash}
+              className="btn btn--secondary btn--mono"
+              onClick={(e) => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                onNavigate(swapHash, { replace: true });
+              }}
+            >
+              ⇄ Swap A and B
+            </a>
+          </div>
           <div className="cg cg--head">
-            {[a, b].map((s, i) => (
-              <div key={s.occ.code} className={`cg-cell ${i === 0 ? 'cg-a' : 'cg-b'}`}>
+            {[a, b].map((s, i) => {
+              const side = i === 0 ? 'a' : 'b';
+              const other = i === 0 ? b : a;
+              const tag = i === 0 ? 'A' : 'B';
+              const otherTag = i === 0 ? 'B' : 'A';
+              return (
+              <div key={side} className={`cg-cell ${i === 0 ? 'cg-a' : 'cg-b'}`}>
                 <div className="cg-headmeta mono">
                   <span className="cg-tag" aria-hidden="true">{i === 0 ? 'A' : 'B'}</span>
                   {field(s)} · {s.occ.code}
@@ -315,8 +355,44 @@ function Compare({ site, data, onNavigate }: { site: SiteData; data: Loaded; onN
                   </a>
                 </h1>
                 {s.occ.title_mi && <p className="cg-mi">{s.occ.title_mi}</p>}
+                {changing === side ? (
+                  <ComparePicker
+                    id={`cmp-change-${side}`}
+                    listing={site.listing}
+                    keep={other.le}
+                    side={side}
+                    blocked={{
+                      [s.occ.code]: `${tag} now`,
+                      [other.occ.code]: `Already ${otherTag}: pick a different one`,
+                    }}
+                    title={`Replace ${tag}, ${s.occ.title_en}, keeping ${otherTag}, ${other.occ.title_en}`}
+                    onNavigate={onNavigate}
+                    onClose={() => {
+                      refocus.current = side;
+                      setChanging(null);
+                    }}
+                  />
+                ) : (
+                  <div className="cg-actions">
+                    <button
+                      ref={(el) => {
+                        if (el && refocus.current === side) {
+                          refocus.current = null;
+                          el.focus();
+                        }
+                      }}
+                      type="button"
+                      className="btn btn--secondary btn--mono"
+                      aria-label={`Change ${tag}, ${s.occ.title_en}`}
+                      onClick={() => setChanging(side)}
+                    >
+                      Change {tag}
+                    </button>
+                  </div>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

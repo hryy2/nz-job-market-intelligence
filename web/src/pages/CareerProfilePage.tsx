@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import type { SiteData } from '../App';
+import { CompareEntry } from '../components/ComparePicker';
 import { DemandChart } from '../components/DemandChart';
 import { DistBand } from '../components/DistBand';
 import { MappingSummary } from '../components/MappingPanel';
@@ -304,6 +305,7 @@ export function CareerProfilePage({ site, occupationCode, onNavigate }: CareerPr
               Related titles in Tahatū: {occ.alt_titles.join(', ')}
             </p>
           )}
+          {le && <CompareEntry key={occ.code} listing={L} self={le} onNavigate={onNavigate} />}
 
           <div className="vitals-strip">
             <div className="vital">

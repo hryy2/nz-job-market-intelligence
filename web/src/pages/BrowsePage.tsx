@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { SiteData } from '../App';
 import { searchListing } from '../data/search';
 import { PayDisclaimer } from '../components/PayDisclaimer';
@@ -39,6 +39,20 @@ const TIER_SHORT: Record<1 | 2 | 3, string> = {
 };
 
 const PAGE = 100;
+
+// Ticked occupations for a comparison: at most two (CLAUDE.md: no comparisons of three or more).
+// With two ticked, the other boxes are disabled rather than silently replacing the first pick,
+// and the tray says so. Kept for the browser tab (sessionStorage), so Back from the comparison
+// finds the same ticks.
+const PICKS_KEY = 'browse-compare-picks';
+function readPicks(valid: Set<string>): string[] {
+  try {
+    const v: unknown = JSON.parse(sessionStorage.getItem(PICKS_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string' && valid.has(c)).slice(0, 2) : [];
+  } catch {
+    return [];
+  }
+}
 
 // Verbatim from MBIE; do not paraphrase (CLAUDE.md: 不替来源说话). Shown next to the
 // job-ads sort, whose top rows are often groups with few ads.
@@ -113,6 +127,18 @@ export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
   const [fieldFilter, setFieldFilter] = useState('All fields');
   const [shown, setShown] = useState(PAGE);
   const [sortId, setSortId] = useState<SortId>('title');
+  const byCode = useMemo(() => new Map(listing.map((o) => [o.code, o])), [listing]);
+  const [picks, setPicks] = useState<string[]>(() => readPicks(new Set(byCode.keys())));
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(PICKS_KEY, JSON.stringify(picks));
+    } catch {
+      /* storage unavailable: the ticks just do not survive leaving the page */
+    }
+  }, [picks]);
+  const full = picks.length === 2;
+  const toggle = (code: string) =>
+    setPicks((p) => (p.includes(code) ? p.filter((c) => c !== code) : p.length < 2 ? [...p, code] : p));
   const asOf = meta.data_as_of.fact_occupation_annual_change?.quarter;
   const specs = useMemo(() => sortSpecs(quarterLabel(asOf)), [asOf]);
 
@@ -139,7 +165,7 @@ export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
     return applySort(found, specs[sortId]);
   }, [listing, fieldFilter, search, specs, sortId]);
   const titleLabel = search.trim() ? 'Best match to the filter text' : specs.title.short;
-  const COLS = 6;
+  const COLS = 7;
 
   return (
     <main style={{ paddingBottom: '84px' }}>
@@ -265,10 +291,12 @@ export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
               {([1, 2, 3] as const).map((t) => `${TIER_SHORT[t]}: ${meta.mapping_tiers[String(t)]?.label}`).join('; ')}).
             </p>
           </details>
+          <p className="caption pick-hint">Tick two occupations to compare them side by side.</p>
           <div className="browse-table-wrap">
             <table className="browse-table">
               <thead>
                 <tr>
+                  <th scope="col" className="pick-col">Compare</th>
                   <th scope="col">Career</th>
                   <th scope="col">Pay a year (Tahatū)</th>
                   <th scope="col">Training (Tahatū)</th>
@@ -294,7 +322,20 @@ export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
                         </td>
                       </tr>
                     )}
-                    <tr>
+                    <tr className={picks.includes(o.code) ? 'is-picked' : undefined}>
+                      <td className="pick-col">
+                        <label className="pick-hit">
+                        <input
+                          type="checkbox"
+                          className="pick-box"
+                          checked={picks.includes(o.code)}
+                          disabled={full && !picks.includes(o.code)}
+                          onChange={() => toggle(o.code)}
+                          aria-label={`Compare ${o.title_en}`}
+                          title={full && !picks.includes(o.code) ? 'Two are ticked already: untick one to pick this' : undefined}
+                        />
+                        </label>
+                      </td>
                       <td>
                         <a
                           href={`#/occupation/${o.code}`}
@@ -361,6 +402,47 @@ export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
           </div>
         </div>
       </section>
+
+      {picks.length > 0 && (
+        <div className="pick-tray" role="region" aria-label="Occupations ticked to compare">
+          <div className="page pick-tray__in">
+            <ul className="pick-tray__list">
+              {picks.map((c, i) => (
+                <li key={c}>
+                  <span className="cg-tag" aria-hidden="true">{i === 0 ? 'A' : 'B'}</span>
+                  <span className="pick-tray__name" title={byCode.get(c)?.title_en}>{byCode.get(c)?.title_en ?? c}</span>
+                  <button
+                    type="button"
+                    className="pick-tray__x"
+                    aria-label={`Untick ${byCode.get(c)?.title_en ?? c}`}
+                    onClick={() => toggle(c)}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="pick-tray__rule">
+              {full
+                ? 'Two ticked, the most a comparison takes. Untick one to pick a different occupation.'
+                : 'Tick one more to compare. A comparison takes two occupations.'}
+            </p>
+            {full ? (
+              <a
+                className="btn pick-tray__go"
+                href={`#/compare/${picks[0]}/${picks[1]}`}
+                onClick={spaLinkClick(onNavigate, `#/compare/${picks[0]}/${picks[1]}`)}
+              >
+                Compare<span className="pick-tray__long"> these two</span> →
+              </a>
+            ) : (
+              <button type="button" className="btn pick-tray__go" disabled>
+                Compare<span className="pick-tray__long"> these two</span> →
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }
