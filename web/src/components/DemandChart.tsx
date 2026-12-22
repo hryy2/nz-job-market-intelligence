@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   formatSignedPct,
   quarterLabel,
@@ -33,8 +33,18 @@ type Props = {
 
 type Row = { quarter: string; primary: number | null; compare: number | null; national: number | null };
 
-const NATIONAL_STROKE = '#B6C0CC';
-const NATIONAL_W = 1.3;
+// Line hierarchy, the same at every width (all in real pixels, nothing is scaled):
+// main line darkest and thickest; the optional major-group line dashed and mid-grey;
+// the national reference line solid, lightest and thinnest.
+const PRIMARY_W = 2.5;
+const COMPARE_STROKE = '#7A8799';
+const COMPARE_W = 1.5;
+const COMPARE_DASH = '5 4';
+const NATIONAL_STROKE = '#BAC4D0';
+const NATIONAL_W = 1.25;
+const AXIS_TEXT = '#64748B'; // text contrast on --fog
+const FS_AXIS = 12; // the site's floor; axis ticks, years, the national label
+const FS_END = 13; // main line's end value: the loudest text in the chart
 
 const RECENT = 20; // default window: five years of quarters
 
@@ -46,52 +56,21 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const [showCompare, setShowCompare] = useState(demand.mode === 'unit_unpublished');
 
-  // National line end label: HTML over the chart (like the hero's end values), so it keeps
-  // its size when the SVG scales down on narrow screens. Drawn only when the dashed
-  // major-group line is on screen too: that is when two thin grey lines can be confused.
-  // With two lines, weight and colour already tell them apart, and the main line runs to
-  // the end where a label would sit on it (measured at 390px, 2026-12-22). It sits on the
-  // side away from the other lines; if it then touches the main line or its end
-  // marker/label it flips once, and if it touches both ways it is not drawn (the legend
-  // still names the line). The state is exposed as data-nat-label for checking.
-  const natRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<SVGGElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
-  const [natFlip, setNatFlip] = useState(false);
-  const [natClash, setNatClash] = useState(false);
-  const [resizeTick, setResizeTick] = useState(0);
-  const natKey = `${occupation.code}|${range}|${showCompare}|${view}|${resizeTick}`;
+  // The chart is drawn in real pixels: the SVG's user units are the measured width of
+  // its box, so 12px text is 12px on a 390px phone too, and line weights do not shrink.
+  // (Before 2026-12-22 a fixed 940-unit viewBox was scaled to fit, and at 390px every
+  // label in it came out at about 4px.)
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [boxW, setBoxW] = useState(0);
   useLayoutEffect(() => {
-    setNatFlip(false);
-    setNatClash(false);
-  }, [natKey]);
-  useEffect(() => {
-    const on = () => setResizeTick((t) => t + 1);
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  useLayoutEffect(() => {
-    const a = natRef.current?.getBoundingClientRect();
-    if (!a || natClash) return;
-    const b = endRef.current?.getBoundingClientRect();
-    const hitsEnd = !!b && a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.bottom + 2 && b.top < a.bottom + 2;
-    // the main line itself must not run through the label either
-    const hitsLine = [...(svgRef.current?.querySelectorAll<SVGPathElement>('path[data-line="primary"]') ?? [])].some((p) => {
-      const m = p.getScreenCTM();
-      if (!m) return false;
-      const len = p.getTotalLength();
-      for (let s = 0; s <= len; s += 3) {
-        const pt = p.getPointAtLength(s);
-        const X = m.a * pt.x + m.c * pt.y + m.e;
-        const Y = m.b * pt.x + m.d * pt.y + m.f;
-        if (X > a.left - 2 && X < a.right + 2 && Y > a.top - 2 && Y < a.bottom + 2) return true;
-      }
-      return false;
-    });
-    if (!hitsEnd && !hitsLine) return;
-    if (!natFlip) setNatFlip(true);
-    else setNatClash(true);
-  });
+    const el = boxRef.current;
+    if (!el) return;
+    const measure = () => setBoxW(Math.round(el.getBoundingClientRect().width));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view]);
 
   const majorGroup = demand.major && major ? major.groups[demand.major.code] : null;
   const ownSeries = demand.mode === 'unit' || demand.mode === 'unit_unpublished';
@@ -176,26 +155,45 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const vis = rows.slice(startIdx);
   const lastVis = lastOwn - startIdx;
 
-  // ---- geometry ----
-  const plotW = 820;
-  const topY = 16;
-  const bottomY = 250;
+  // ---- geometry, in real pixels (see boxRef) ----
+  const W = boxW || 760; // before the first measurement
+  const narrow = W < 560;
+  // JetBrains Mono advances 0.6em per character, so label widths can be computed, not measured
+  const textW = (t: string, size: number) => t.length * size * 0.6;
   const useCompare = showCompare && ownSeries;
   const useNational = rows.some((r) => r.national !== null);
   const vals = vis
     .flatMap((r) => [r.primary, useCompare ? r.compare : null, useNational ? r.national : null])
     .filter((v): v is number => v !== null);
   // fitted to the visible data, always with the 0 line, never cutting a point off
-  const { min: yMin, max: yMax, ticks } = fitAxis(vals);
+  const { min: yMin, max: yMax, ticks } = fitAxis(vals, narrow ? 4 : 5);
+  const tickLabel = (t: number) => (t > 0 ? `+${t}%` : `${t}%`);
+  const endRow = lastVis >= 0 ? vis[lastVis] : null;
+  const endsEarly = ownSeries && endRow !== null && lastVis < vis.length - 1;
+  const endValue = endRow && endRow.primary !== null ? formatSignedPct(endRow.primary) : '';
+
+  // left margin fits the widest tick label; right margin fits the main line's end value
+  // when that sits at the latest quarter (an earlier end is labelled inside the plot)
+  const mL = Math.ceil(Math.max(...ticks.map((t) => textW(tickLabel(t), FS_AXIS)))) + 10;
+  const mR = endValue && !endsEarly ? Math.ceil(textW(endValue, FS_END)) + 14 : 10;
+  // "All since …" with an early end: so many quarters that the main line fills the plot and
+  // there is nowhere beside the marker its label could sit, so the label gets its own strip
+  // above the plot, with a leader down to the marker (measured 2026-12-22: at 390px the main
+  // line ran through the label in 80 of 108 such charts otherwise).
+  const stripEnd = endsEarly && range === 'all';
+  const H = (narrow ? 250 : 290) + (stripEnd ? 24 : 0);
+  const topY = stripEnd ? 40 : 16;
+  const bottomY = H - 30;
+  const plotW = Math.max(120, W - mL - mR);
   const x = (i: number) => (vis.length <= 1 ? plotW / 2 : (i / (vis.length - 1)) * plotW);
   const y = (v: number) => bottomY - ((v - yMin) / Math.max(1e-9, yMax - yMin)) * (bottomY - topY);
 
   const segments = (key: 'primary' | 'compare' | 'national') => {
-    const segs: { d: string; isolated: [number, number] | null }[] = [];
+    const segs: { d: string; pts: [number, number][]; isolated: [number, number] | null }[] = [];
     let cur: [number, number][] = [];
     const flush = () => {
-      if (cur.length === 1) segs.push({ d: '', isolated: cur[0] });
-      else if (cur.length > 1) segs.push({ d: 'M' + cur.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' L'), isolated: null });
+      if (cur.length === 1) segs.push({ d: '', pts: cur, isolated: cur[0] });
+      else if (cur.length > 1) segs.push({ d: 'M' + cur.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' L'), pts: cur, isolated: null });
       cur = [];
     };
     vis.forEach((r, i) => {
@@ -211,8 +209,6 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const compareSegs = useCompare ? segments('compare') : [];
   const nationalSegs = useNational ? segments('national') : [];
   const active = hover !== null ? vis[hover] : null;
-  const endRow = lastVis >= 0 ? vis[lastVis] : null;
-  const endsEarly = ownSeries && endRow !== null && lastVis < vis.length - 1;
   const primaryName = ownSeries && unit
     ? `ANZSCO ${unit.anzsco_code} (published by MBIE)`
     : `${demand.major?.name ?? ''} (whole major group, calculated by us from MBIE's index)`;
@@ -220,25 +216,127 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
   const nationalName = "All job ads, New Zealand (calculated by us from MBIE's national total index)";
   const primaryShort = ownSeries && unit ? `ANZSCO ${unit.anzsco_code}` : demand.major?.name ?? '';
 
-  // where the national line ends in the visible window, and which side its label goes
-  const natEnd = (() => {
-    if (!useNational || !useCompare) return null;
+  // x axis: one year label per Q1, thinned to every 2nd/5th/10th year when they would touch
+  const perYear = vis.length > 1 ? (plotW / (vis.length - 1)) * 4 : plotW;
+  const yearStep = [1, 2, 5, 10].find((s) => perYear * s >= textW('2020', FS_AXIS) + 14) ?? 10;
+
+  type Box = { x0: number; y0: number; x1: number; y1: number };
+  const clampX = (left: number, w: number) => Math.min(Math.max(left, -mL + 2), plotW + mR - 2 - w);
+
+  const overlaps = (b: Box, a: Box, pad = 2) => b.x0 < a.x1 + pad && a.x0 < b.x1 + pad && b.y0 < a.y1 + pad && a.y0 < b.y1 + pad;
+  const inPlot = (b: Box) => b.y0 >= 0 && b.y1 <= H && b.x0 >= -mL && b.x1 <= plotW + mR;
+  // does a drawn line (sampled every 2px) pass through the box?
+  const lineHits = (segs: { pts: [number, number][] }[], b: Box) => {
+    const inside = (X: number, Y: number) => X > b.x0 - 3 && X < b.x1 + 3 && Y > b.y0 - 3 && Y < b.y1 + 3;
+    return segs.some((s) =>
+      s.pts.some(([X, Y], k) => {
+        if (k === 0) return inside(X, Y);
+        const [X0, Y0] = s.pts[k - 1];
+        const n = Math.max(1, Math.ceil(Math.hypot(X - X0, Y - Y0) / 2));
+        for (let j = 0; j <= n; j++) if (inside(X0 + ((X - X0) * j) / n, Y0 + ((Y - Y0) * j) / n)) return true;
+        return false;
+      })
+    );
+  };
+  const markerBox: Box | null =
+    endRow && endRow.primary !== null
+      ? { x0: x(lastVis) - 7, y0: y(endRow.primary) - 7, x1: x(lastVis) + 7, y1: y(endRow.primary) + 7 }
+      : null;
+
+  // main line's end: marker, plus its value. At the latest quarter the value sits in the right
+  // margin. An earlier end also says when it was, beside the marker, wherever the main line
+  // does not run through it (narrow: stacked on three lines so it fits in the blank after the end),
+  // or in the strip above the plot (stripEnd).
+  const endLabel = (() => {
+    if (!endRow || endRow.primary === null) return null;
+    const mx = x(lastVis);
+    const my = y(endRow.primary);
+    if (!endsEarly) {
+      const w = textW(endValue, FS_END);
+      return { lines: [{ t: endValue, size: FS_END }], left: mx + 9, firstBaseline: my + 4.5, leader: false, box: { x0: mx + 9, y0: my - 9, x1: mx + 9 + w, y1: my + 6 } };
+    }
+    const q = quarterLabel(endRow.quarter);
+    // inline: continues the row before it
+    type Part = { t: string; size: number; inline?: boolean };
+    const oneRow: Part[] = [{ t: `Last published ${q}: ${endValue}`, size: FS_END }];
+    const stacked: Part[] = [{ t: 'Last published', size: FS_AXIS }, { t: q, size: FS_AXIS }, { t: endValue, size: FS_END }];
+    const strip: Part[] = [{ t: `Last published ${q}: `, size: FS_AXIS }, { t: endValue, size: FS_END, inline: true }];
+    const layout = (lines: Part[]) => {
+      const rowW: number[] = [];
+      for (const l of lines) {
+        if (l.inline && rowW.length) rowW[rowW.length - 1] += textW(l.t, l.size);
+        else rowW.push(textW(l.t, l.size));
+      }
+      const w = Math.max(...rowW);
+      const h = rowW.length * 15;
+      const place = (left: number, top: number) => ({ lines, left, firstBaseline: top + 11.5, leader: stripEnd, box: { x0: left, y0: top, x1: left + w, y1: top + h } });
+      return { w, h, place };
+    };
+    if (stripEnd) {
+      const { w, place } = layout(strip);
+      return place(clampX(mx - w / 2, w), 6);
+    }
+    // right of the marker first (the blank after the end), then left or centred, stepping
+    // away from the marker until the main line no longer runs through it; wide screens try
+    // one row first, then the stacked form
+    const candidates: ReturnType<ReturnType<typeof layout>['place']>[] = [];
+    for (const lines of narrow ? [stacked] : [oneRow, stacked]) {
+      const { w, h, place } = layout(lines);
+      candidates.push(place(mx + 12, my - h / 2), place(mx + 12, my - h - 4), place(mx + 12, my + 4));
+      for (const dy of [0, 16, 32, 48, 64, 80]) {
+        candidates.push(
+          place(mx - 12 - w, my - h - 6 - dy),
+          place(mx - 12 - w, my + 6 + dy),
+          place(clampX(mx - w / 2, w), my - h - 10 - dy),
+          place(clampX(mx - w / 2, w), my + 10 + dy)
+        );
+      }
+    }
+    return candidates.find((c) => inPlot(c.box) && !lineHits(primarySegs, c.box)) ?? candidates.find((c) => inPlot(c.box)) ?? candidates[0];
+  })();
+
+  // National line end label, "All NZ ±x%", 12px and quieter than the main end value.
+  // Drawn only when the main line ends before the latest quarter (unit_unpublished), with
+  // or without the major-group line: then the national line runs on alone into the blank
+  // after the main line's end and the label says what it is. When the main line runs to the
+  // latest quarter, its end marker and value sit exactly where this label would go: measured
+  // over every occupation on 2026-12-22, it had no room in 651 of 676 such charts at 390px,
+  // two lines or three, so it is not drawn there at all (the legend names the line).
+  // Placed at the end of the national line, on the side away from the nearest other line.
+  // It must never touch the main line, its end marker or its end label: if the preferred side
+  // does, it tries the other, and if both do it is not drawn (the legend still names the line).
+  // It tries to keep off the dashed major-group line too, but may cross it (it is haloed).
+  // Its state is exposed as data-nat-label for checking.
+  const natLabel = (() => {
+    if (!useNational || !endsEarly) return null;
     for (let i = vis.length - 1; i >= 0; i--) {
       const v = vis[i].national;
       if (v === null) continue;
+      const t = `All NZ ${formatSignedPct(v)}`;
+      const w = textW(t, FS_AXIS);
+      const px = x(i);
+      const py = y(v);
       const others = [vis[i].primary, useCompare ? vis[i].compare : null].filter((o): o is number => o !== null);
       const nearest = others.sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0];
-      let above = nearest === undefined ? true : nearest < v;
-      const py = y(v);
-      if (py < topY + 30) above = false; // no room above the top of the plot
-      if (py > bottomY - 30) above = true;
-      if (natFlip) above = !above;
-      // SVG user units -> % of the viewBox (-56 -10 940 300)
-      return { v, left: ((x(i) + 56) / 940) * 100, top: ((py + 10) / 300) * 100, above };
+      const prefAbove = nearest === undefined ? true : nearest < v;
+      const left = clampX(px - 2 - w, w);
+      const boxFor = (above: boolean): Box =>
+        above ? { x0: left, y0: py - 18, x1: left + w, y1: py - 5 } : { x0: left, y0: py + 5, x1: left + w, y1: py + 18 };
+      const leaderBox: Box | null =
+        endLabel?.leader && markerBox ? { x0: markerBox.x0 + 5, y0: endLabel.box.y1, x1: markerBox.x1 - 5, y1: markerBox.y0 } : null;
+      const hard = (b: Box) =>
+        !inPlot(b) ||
+        [endLabel?.box, markerBox, leaderBox].some((a) => !!a && overlaps(b, a)) ||
+        lineHits(primarySegs, b);
+      const sides = [prefAbove, !prefAbove].filter((above) => !hard(boxFor(above)));
+      if (sides.length === 0) return { t, left, baseline: 0, state: 'hidden-clash' };
+      const above = sides.find((s) => !lineHits(compareSegs, boxFor(s))) ?? sides[0];
+      const b = boxFor(above);
+      return { t, left, baseline: b.y1 - 2.5, state: `${above ? 'above' : 'below'}${above === prefAbove ? '' : '-flipped'}` };
     }
     return null;
   })();
-  const natState = !natEnd ? 'none' : natClash ? 'hidden-clash' : `${natEnd.above ? 'above' : 'below'}${natFlip ? '-flipped' : ''}`;
+  const natState = natLabel ? natLabel.state : 'none';
 
   return (
     <div className="demand-block" data-nat-label={natState}>
@@ -281,10 +379,11 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
       <div className="chart-card" style={{ marginTop: '12px' }}>
         {view === 'chart' ? (
           <div className="chart-scroll">
-            <div style={{ position: 'relative' }}>
+            <div ref={boxRef}>
             <svg
-              ref={svgRef}
-              viewBox="-56 -10 940 300"
+              viewBox={`0 0 ${W} ${H}`}
+              width={W}
+              height={H}
               style={{ width: '100%', height: 'auto', display: 'block', cursor: 'crosshair' }}
               role="img"
               aria-label={`${title}: annual percentage change by quarter.${
@@ -292,22 +391,25 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
               }${useNational ? ` Reference line: ${nationalName}.` : ''}`}
               onMouseLeave={() => setHover(null)}
             >
+              <g transform={`translate(${mL},0)`}>
               {ticks.map((t) => (
                 <g key={t}>
                   <line x1={0} y1={y(t)} x2={plotW} y2={y(t)} stroke={t === 0 ? '#0B2545' : '#E2E8F0'} strokeWidth={t === 0 ? 1.5 : 1} />
-                  <text x={-10} y={y(t) + 4} textAnchor="end" style={{ fontFamily: 'var(--font-mono)' }} fontSize="12" fill={t === 0 ? '#0B2545' : '#64748B'}>
-                    {t > 0 ? `+${t}%` : `${t}%`}
+                  <text x={-8} y={y(t) + 4} textAnchor="end" style={{ fontFamily: 'var(--font-mono)' }} fontSize={FS_AXIS} fill={t === 0 ? '#0B2545' : AXIS_TEXT}>
+                    {tickLabel(t)}
                   </text>
                 </g>
               ))}
 
-              {vis.map((r, i) =>
-                r.quarter.endsWith('Q1') ? (
-                  <text key={r.quarter} x={x(i)} y={272} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)' }} fontSize="12" fill="#64748B">
+              {vis.map((r, i) => {
+                if (!r.quarter.endsWith('Q1') || Number(r.quarter.slice(0, 4)) % yearStep !== 0) return null;
+                const half = textW('2020', FS_AXIS) / 2;
+                return (
+                  <text key={r.quarter} x={clampX(x(i) - half, half * 2) + half} y={bottomY + 22} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)' }} fontSize={FS_AXIS} fill={AXIS_TEXT}>
                     {r.quarter.slice(0, 4)}
                   </text>
-                ) : null
-              )}
+                );
+              })}
 
               {/* reference: all job ads nationally; thinnest and lightest, solid, drawn first (underneath) */}
               {nationalSegs.map((s, k) =>
@@ -318,12 +420,12 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
                 )
               )}
 
-              {/* secondary comparison: thin, grey, dashed */}
+              {/* secondary comparison: darker than the national line but thinner than the main one, dashed */}
               {compareSegs.map((s, k) =>
                 s.isolated ? (
-                  <circle key={`c${k}`} cx={s.isolated[0]} cy={s.isolated[1]} r={2} fill="#94A3B8" />
+                  <circle key={`c${k}`} cx={s.isolated[0]} cy={s.isolated[1]} r={2} fill={COMPARE_STROKE} />
                 ) : (
-                  <path key={`c${k}`} d={s.d} fill="none" stroke="#94A3B8" strokeWidth={1.4} strokeDasharray="4 3" />
+                  <path key={`c${k}`} d={s.d} fill="none" stroke={COMPARE_STROKE} strokeWidth={COMPARE_W} strokeDasharray={COMPARE_DASH} />
                 )
               )}
 
@@ -331,28 +433,46 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
                 s.isolated ? (
                   <circle key={`p${k}`} cx={s.isolated[0]} cy={s.isolated[1]} r={3} fill="#0B2545" />
                 ) : (
-                  <path key={`p${k}`} data-line="primary" d={s.d} fill="none" stroke="#0B2545" strokeWidth={2.4} strokeLinejoin="round" />
+                  <path key={`p${k}`} data-line="primary" d={s.d} fill="none" stroke="#0B2545" strokeWidth={PRIMARY_W} strokeLinejoin="round" />
                 )
               )}
 
-              {endRow && endRow.primary !== null && (
-                <g ref={endRef}>
+              {natLabel && natLabel.state !== 'hidden-clash' && (
+                <text
+                  x={natLabel.left}
+                  y={natLabel.baseline}
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                  fontSize={FS_AXIS}
+                  fontWeight="500"
+                  fill={AXIS_TEXT}
+                  stroke="#F8FAFC"
+                  strokeWidth={4}
+                  paintOrder="stroke"
+                  aria-hidden="true"
+                >
+                  {natLabel.t}
+                </text>
+              )}
+
+              {endRow && endRow.primary !== null && endLabel && (
+                <g>
+                  {endLabel.leader && (
+                    <line x1={x(lastVis)} y1={endLabel.box.y1 + 3} x2={x(lastVis)} y2={y(endRow.primary) - 7} stroke="#0B2545" strokeWidth={1} strokeDasharray="2 3" />
+                  )}
                   <circle cx={x(lastVis)} cy={y(endRow.primary)} r={5} fill="#FFFFFF" stroke="#0B2545" strokeWidth={2.5} />
-                  <text
-                    // latest quarter: label in the right margin; earlier end: beside the marker
-                    x={x(lastVis) + (!endsEarly ? 9 : lastVis > vis.length * 0.7 ? -10 : 10)}
-                    y={y(endRow.primary) + (!endsEarly ? 4 : -12)}
-                    textAnchor={!endsEarly || lastVis <= vis.length * 0.7 ? 'start' : 'end'}
-                    style={{ fontFamily: 'var(--font-mono)' }}
-                    fontSize="13"
-                    fontWeight="600"
-                    fill="#0B2545"
-                    stroke="#F8FAFC"
-                    strokeWidth={4}
-                    paintOrder="stroke"
-                  >
-                    {endsEarly ? `Last published ${quarterLabel(endRow.quarter)}: ` : ''}
-                    {formatSignedPct(endRow.primary)}
+                  <text style={{ fontFamily: 'var(--font-mono)', whiteSpace: 'pre' }} fill="#0B2545" stroke="#F8FAFC" strokeWidth={4} paintOrder="stroke">
+                    {(() => {
+                      let row = -1;
+                      return endLabel.lines.map((l, k) => {
+                        if (!l.inline) row++;
+                        const at = l.inline ? {} : { x: endLabel.left, y: endLabel.firstBaseline + row * 15 };
+                        return (
+                          <tspan key={k} {...at} fontSize={l.size} fontWeight={l.size === FS_END ? 600 : 500}>
+                            {l.t}
+                          </tspan>
+                        );
+                      });
+                    })()}
                   </text>
                 </g>
               )}
@@ -372,27 +492,14 @@ export function DemandChart({ occupation, unit, major, meta }: Props) {
                   onMouseEnter={() => setHover(i)}
                 />
               ))}
+              </g>
             </svg>
-            {natEnd && !natClash && (
-              <div
-                ref={natRef}
-                className="demand-natlabel mono num"
-                aria-hidden="true"
-                style={{
-                  left: `${natEnd.left}%`,
-                  top: `${natEnd.top}%`,
-                  transform: `translate(-100%, ${natEnd.above ? 'calc(-100% - 5px)' : '5px'})`,
-                }}
-              >
-                All NZ {formatSignedPct(natEnd.v)}
-              </div>
-            )}
             </div>
             {(useCompare || useNational) && (
               <div className="mono" style={{ fontSize: '12.5px', color: 'var(--ink-3)', display: 'flex', gap: '6px 16px', flexWrap: 'wrap', marginTop: '6px' }}>
-                <span><span style={{ display: 'inline-block', width: 18, borderTop: '2.4px solid #0B2545', verticalAlign: 'middle' }} /> {primaryName}</span>
+                <span><span style={{ display: 'inline-block', width: 18, borderTop: `${PRIMARY_W}px solid #0B2545`, verticalAlign: 'middle' }} /> {primaryName}</span>
                 {useCompare && (
-                  <span><span style={{ display: 'inline-block', width: 18, borderTop: '1.4px dashed #94A3B8', verticalAlign: 'middle' }} /> {compareName}</span>
+                  <span><span style={{ display: 'inline-block', width: 18, borderTop: `${COMPARE_W}px dashed ${COMPARE_STROKE}`, verticalAlign: 'middle' }} /> {compareName}</span>
                 )}
                 {useNational && (
                   <span><span style={{ display: 'inline-block', width: 18, borderTop: `${NATIONAL_W}px solid ${NATIONAL_STROKE}`, verticalAlign: 'middle' }} /> {nationalName}</span>
