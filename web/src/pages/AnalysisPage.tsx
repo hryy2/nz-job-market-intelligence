@@ -196,9 +196,6 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
                 { label: 'Shown', value: `${payStats.n} occupations with Tahatū pay` },
               ]}
             />
-            <div className="sec-intro__full">
-              <PayDisclaimer d={meta.pay_disclaimer} compact />
-            </div>
           </div>
           <div className="pf-key" style={{ marginTop: '28px' }}>
             <p className="pf-key__marks mono">
@@ -221,6 +218,9 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
             ))}
             .
           </p>
+          {/* Tahatū's pay note, once per page, verbatim: under 01's chart, after the figures it
+              is about (CLAUDE.md 硬约束三 每页一次). 02 points back to it. */}
+          <PayDisclaimer d={meta.pay_disclaimer} compact />
           <details className="sec-fold">
             <summary>How the bars are drawn</summary>
             <p>
@@ -428,19 +428,31 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
                     <span className="num">{formatSignedPct(indBottom.pct as number)}</span>). {indFlat} of the{' '}
                     {indWithPct.length} industries are within the flat band.
                     {baseTop && baseBottom && baseTop !== baseBottom && (
-                      <>
-                        {' '}Since Dec 2010, <strong>{baseTop.name}</strong> {extremeWords(baseTop.index - 100, 'top')} (
-                        <span className="num">{formatSignedPct(baseTop.index - 100)}</span>) and{' '}
-                        <strong>{baseBottom.name}</strong> {extremeWords(baseBottom.index - 100, 'bottom')} (
-                        <span className="num">{formatSignedPct(baseBottom.index - 100)}</span>),{' '}
-                        <span className="num">{(baseTop.index - baseBottom.index).toFixed(1)}</span> percentage points
-                        apart.{' '}
-                        {belowBase.length === 0
-                          ? 'None is below its Dec 2010 level.'
-                          : belowBase.length === 1
-                            ? `${belowBase[0]} is the only industry below its Dec 2010 level.`
+                      // One industry below its Dec 2010 level: it is the lowest, so it is named
+                      // once, in that sentence. Otherwise the highest / lowest pair, then which
+                      // (if any) are below.
+                      belowBase.length === 1 ? (
+                        <>
+                          {' '}Since Dec 2010, <strong>{baseTop.name}</strong> {extremeWords(baseTop.index - 100, 'top')} (
+                          <span className="num">{formatSignedPct(baseTop.index - 100)}</span>).{' '}
+                          <strong>{baseBottom.name}</strong> is the only industry below its Dec 2010 level (
+                          <span className="num">{formatSignedPct(baseBottom.index - 100)}</span>),{' '}
+                          <span className="num">{(baseTop.index - baseBottom.index).toFixed(1)}</span> percentage points
+                          below {baseTop.name}.
+                        </>
+                      ) : (
+                        <>
+                          {' '}Since Dec 2010, <strong>{baseTop.name}</strong> {extremeWords(baseTop.index - 100, 'top')} (
+                          <span className="num">{formatSignedPct(baseTop.index - 100)}</span>) and{' '}
+                          <strong>{baseBottom.name}</strong> {extremeWords(baseBottom.index - 100, 'bottom')} (
+                          <span className="num">{formatSignedPct(baseBottom.index - 100)}</span>),{' '}
+                          <span className="num">{(baseTop.index - baseBottom.index).toFixed(1)}</span> percentage points
+                          apart.{' '}
+                          {belowBase.length === 0
+                            ? 'None is below its Dec 2010 level.'
                             : `${joinWords(belowBase)} are below their Dec 2010 levels.`}
-                      </>
+                        </>
+                      )
                     )}
                   </>
                 ) : (

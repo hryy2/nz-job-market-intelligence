@@ -235,7 +235,7 @@ MBIE 在 2024 年 7 月重做过管线，官网明确建议：*"users are advise
 - **ABS 原始发布文件 `12200 ANZSCO Version 1.2 Index...xls` 不入库**，需要时从 [ABS 1220.0 ANZSCO Version 1.2 页面](https://www.abs.gov.au/AUSSTATS/abs@.nsf/DetailsPage/1220.02013,%20Version%201.2?OpenDocument) 的 Downloads → Data Cubes 下载，放项目根目录保留原名，再跑 `build_anzsco_index.py`。
 - **薪资免责声明逐字引用 Tahatū 原文**（`build_data.py` 的 `PAY_DISCLAIMER`，https://tahatu.govt.nz/our-data），且两项前置条件（公开署名含 Stats NZ/IDI/IRD 段 + 逐字引用免责声明）已于 2026-12-16 满足。
   - **每页一次**（2026-12-22 定）：凡显示 Tahatū 薪资数字的页面，在该页第一处薪资旁完整逐字引用一次（不折叠、不改字）；同页后面的薪资区块只放一行短指引指向它，不再整段重复。先例：详情页删了顶部卡那份、只留第 1 节；分析页留 01、02 改为指引（「Tahatū's note on its pay figures, quoted in full in 01, applies here too.」）。规矩原文只要求「逐字」，没要求每节一份；「每页一次」是我们定的。
-  - 现状（2026-12-22 实测）：首页、分析页、Browse、详情页**各恰好一份**，与 `meta.pay_disclaimer`（即 `PAY_DISCLAIMER`）逐字一致。首页那份在四块下方通栏（`.hfig__note`，与分析页同一压紧版式），不放进四块网格，免得撑高一块、破坏对齐；Browse 在标题区信息框，详情页在第 1 节。注意免责声明**不在** `out/attribution_public.json` 里（那份只有页脚署名各段），核对免责声明对 `meta.pay_disclaimer`，核对页脚署名对 `attribution_public.json`（TEC 段在页脚拆成 `fixed` + `rest` 两块显示）。
+  - 现状（2026-12-22 实测）：首页、分析页、Browse、详情页**各恰好一份**，与 `meta.pay_disclaimer`（即 `PAY_DISCLAIMER`）逐字一致。首页那份在四块下方通栏（`.hfig__note`），不放进四块网格，免得撑高一块、破坏对齐；分析页在 01 的图下方（2026-12-23 从节头挪下来：规矩要的是「跟着薪资数字」，不是「在薪资数字之前」）；Browse 在标题区信息框，详情页在第 1 节。**出处行在引用块外面**（2026-12-23）：`PayDisclaimer.tsx` 的 `<blockquote>` 里只有 Tahatū 原文（到 "...what employers can pay." 为止），我们的出处 `<cite class="pay-cite">`（「Tahatū, Pay data, checked …」，链接文字代替网址全文）是紧跟其后的同级元素，免得读者把出处当成 TEC 的话；四个页面共用这个组件，一起改了。注意免责声明**不在** `out/attribution_public.json` 里（那份只有页脚署名各段），核对免责声明对 `meta.pay_disclaimer`，核对页脚署名对 `attribution_public.json`（TEC 段在页脚拆成 `fixed` + `rest` 两块显示）。
 
 ---
 
@@ -366,6 +366,6 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
   | **方法细节**：nearest-rank、Spearman、分箱定义 | 折叠（图下方 `details.sec-fold`，默认收起） |
   | **描述图上已经看得见的东西**、操作提示（悬停、点击、Tab） | **删** |
 
-  说明限制、来源、口径的不能删；必须的免责声明（Tahatū 薪资免责声明）**不能折叠也不能删**，只能压紧版式（小一号字、收窄内边距），文字一个字不改。分析页（原首页）各节顺序：眉题 → 大标题 → 一句意思（`.lede`）→ 一行限制与来源（`.sec-limits`）→ 免责声明（若有，`.sec-intro__full` 通栏，在分区头下方，不放右栏，否则它会比左栏高、把图往下推）→ 图例 → 图 → 折叠块。
+  说明限制、来源、口径的不能删；必须的免责声明（Tahatū 薪资免责声明）**不能折叠也不能删**，只能压紧版式（小一号字、收窄内边距），文字一个字不改。分析页（原首页）各节顺序：眉题 → 大标题 → 一句意思（`.lede`）→ 一行限制与来源（`.sec-limits`）→ 图例 → 图 → 免责声明（若有，紧跟在图和图注后面，压紧版式；不放右栏）→ 折叠块。
 - **眉题只写页面身份**（2026-12-22 定）：首页「NZ Job Market Intelligence」、分析页「Analysis」、Browse「Directory · N occupations」、详情页为领域名；「MBIE data to …」之类数据凭证交给导航栏。**但导航栏的数据行在 ≤ 960px 隐藏**（`.bar__meta`），所以每页内容里仍须各自写明数据截止（首页深色数据条、分析页 03/04/05/07 的图注与信息框、Browse 信息框与同比列表头）。删页内日期前先确认窄屏下还有一处。
 - **旧令牌清理**：`--fern`、`--terra`、`--ink-3/4/5`、`--font-serif` 等在 `:root` 留作别名供 Browse/详情页过渡，下次改这两页时顺手换掉。

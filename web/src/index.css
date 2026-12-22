@@ -1308,10 +1308,6 @@ svg {
   font-size: var(--fs-label);
   line-height: 1.45;
 }
-.sec-intro__full .pay-disclaimer--compact cite {
-  display: inline;
-  margin-left: 6px;
-}
 .sec-fold {
   margin-top: 14px;
   max-width: 760px;
@@ -2410,15 +2406,16 @@ svg {
   font-size: 12.5px;
   line-height: 1.45;
 }
-.pay-disclaimer--compact cite {
-  font-size: var(--fs-label);
-}
-.pay-disclaimer cite {
+/* our source line for the quote: outside the blockquote, directly after it */
+.pay-cite {
   display: block;
   margin-top: 4px;
   font-style: normal;
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
+}
+.sec-intro__full .pay-cite {
+  margin-top: 3px;
 }
 
 /* =========================================================
