@@ -158,7 +158,7 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
             <span className="hf__go">See pay against training time →</span>
           </a>
           <a href="#/analysis/change" className="hf" onClick={go('change')}>
-            <span className="hf__tag mono">03 · Job ads, {quarterLabel(asOf)}</span>
+            <span className="hf__tag mono">03–04 · Job ads, {quarterLabel(asOf)}</span>
             {top && bottom && top !== bottom ? (
               <>
                 <span className="hf__num num">

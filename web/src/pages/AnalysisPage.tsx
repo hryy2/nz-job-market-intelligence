@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import type { SiteData } from '../App';
 import { ChangeBars, changeDir } from '../components/ChangeBars';
 import { CoveragePanel } from '../components/CoveragePanel';
+import { LinkedGroups } from '../components/LinkedGroups';
 import { MajorTrendChart, WINDOW as TREND_WINDOW } from '../components/MajorTrendChart';
 import { AXIS_MAX, fiveNumbers, nearestRank, PayByField, PayRangeRows, payValue } from '../components/PayByField';
 import { payByTraining } from '../components/PayByTraining';
@@ -39,15 +40,17 @@ function extremeWords(v: number, end: 'top' | 'bottom'): string {
   return end === 'top' ? (up ? 'rose the most' : 'fell the least') : up ? 'rose the least' : 'fell the most';
 }
 
-export const ANALYSIS_SECTIONS = ['pay', 'training-pay', 'change', 'trends', 'industry', 'fields', 'coverage'] as const;
+export const ANALYSIS_SECTIONS = ['pay', 'training-pay', 'change', 'industry', 'fields', 'coverage'] as const;
+// Old section ids that still resolve: 04 (small charts) was merged into 03 on 2026-12-23,
+// so links to #/analysis/trends land on the merged section.
+export const SECTION_ALIASES: Record<string, (typeof ANALYSIS_SECTIONS)[number]> = { trends: 'change' };
 export type AnalysisSection = (typeof ANALYSIS_SECTIONS)[number];
 
 // Short names for the sticky section strip, in page order (one per section id).
 const STRIP: (StripItem & { id: AnalysisSection })[] = [
   { id: 'pay', label: '01 Pay by field' },
   { id: 'training-pay', label: '02 Pay × training' },
-  { id: 'change', label: '03 Annual change' },
-  { id: 'trends', label: '04 Four years' },
+  { id: 'change', label: '03–04 Annual change' },
   { id: 'industry', label: '05 By industry' },
   { id: 'fields', label: '06 Fields' },
   { id: 'coverage', label: '07 Data coverage' },
@@ -331,83 +334,69 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
           </details>
         </section>
 
-        {/* 03 ANNUAL CHANGE, BARS */}
+        {/* 03–04 ANNUAL CHANGE: this quarter (bars, left) and the last four years (small charts,
+            right), the same eight groups. Hover or focus links a row and its chart. */}
         <section className="sec" id="change" aria-labelledby="change-heading">
-          <div className="eyebrow">03 · MBIE Jobs Online · annual change</div>
+          <div className="eyebrow">03–04 · MBIE Jobs Online · annual change</div>
           <h2 id="change-heading" className="h1 sec__title">
-            Which kinds of work are advertised more than a year ago
+            Eight kinds of work: this quarter and the four years before
           </h2>
           <div className="sec-intro">
             <div>
               <p className="lede" style={{ marginBottom: 0 }}>
-                How much more or less each of the eight ANZSCO major groups was advertised online in{' '}
-                {quarterLabel(asOf)} than a year earlier.
+                How much more or less each of the eight ANZSCO major groups was advertised online than a year earlier:
+                in {quarterLabel(asOf)} (bars), and quarter by quarter since {quarterLabel(trendStart)} (small charts).
               </p>
               <p className="caption sec-limits">
                 A <strong>change rate</strong>, not job volume or market share. MBIE publishes an index for these
-                groups, not a yearly change, so we calculated the change from its index.
+                groups, not a yearly change, so we calculated the change from its index. The small charts share{' '}
+                <strong>one y axis</strong>, so they compare directly as growth rates.
               </p>
             </div>
             <SecInfo
               rows={[
                 { label: 'Source', value: 'MBIE Jobs Online index, national, ANZSCO major groups; annual change calculated by us' },
-                { label: 'Data', value: `${quarterLabel(asOf)} vs the same quarter a year earlier` },
+                {
+                  label: 'Data',
+                  value: `${quarterLabel(asOf)} vs a year earlier; ${quarterLabel(trendStart)} to ${quarterLabel(asOf)}, ${TREND_WINDOW} quarters`,
+                },
               ]}
             >
               <p>
-                <strong>—</strong> means there is no figure: it is not zero.
+                <strong>—</strong> means there is no figure, and a gap in a line is a quarter with no figure: never
+                zero.
               </p>
               <p>{flatBandNote(meta)}</p>
             </SecInfo>
           </div>
-          <div className="bar-split">
-            <div className="bar-note">
-              <div className="legend-inline mono">
-                <span><i style={{ background: 'var(--pos)' }} />Up</span>
-                <span><i style={{ background: 'var(--ink-muted)' }} />Flat (±{flatBand}%)</span>
-                <span><i style={{ background: 'var(--neg)' }} />Down</span>
-              </div>
+          <div className="legend-inline mono ct-legend">
+            <span><i style={{ background: 'var(--pos)' }} />Up</span>
+            <span><i style={{ background: 'var(--ink-muted)' }} />Flat (±{flatBand}%)</span>
+            <span><i style={{ background: 'var(--neg)' }} />Down</span>
+            <span><i className="ct-legend__dot" aria-hidden="true" />{quarterLabel(asOf)} in the small charts</span>
+          </div>
+          {major.status === 'error' && (
+            <div className="callout-terra" role="alert" style={{ marginTop: '16px' }}>
+              Could not load demand/major.json: {major.error}
             </div>
-            <div>
-              {major.status === 'error' && (
-                <div className="callout-terra" role="alert">
-                  Could not load demand/major.json: {major.error}
-                </div>
+          )}
+          <LinkedGroups className="ct">
+            <div className="ct__bars">
+              <h3 className="ct__label mono">{quarterLabel(asOf)} vs a year earlier</h3>
+              <ChangeBars rows={bars} flatBand={flatBand} label="Major group annual change in advertising" linked />
+            </div>
+            <div className="ct__trends">
+              <h3 className="ct__label mono">
+                {quarterLabel(trendStart)} to {quarterLabel(asOf)}, one y axis
+              </h3>
+              {major.status === 'ok' && (
+                <MajorTrendChart major={major.data} flatBand={flatBand} order={bars.map((b) => b.code)} />
               )}
-              <ChangeBars rows={bars} flatBand={flatBand} label="Major group annual change in advertising" />
-              <p className="caption mono" style={{ marginTop: '14px' }}>
-                MBIE data to {quarterLabel(asOf)}
-              </p>
             </div>
-          </div>
-        </section>
-
-        {/* 04 ANNUAL CHANGE, SMALL MULTIPLES */}
-        <section className="sec" id="trends" aria-labelledby="trends-heading">
-          <div className="eyebrow">04 · The last four years</div>
-          <h2 id="trends-heading" className="h1 sec__title">
-            Eight groups, one shared scale
-          </h2>
-          <div className="sec-intro">
-            <div>
-              <p className="lede" style={{ marginBottom: 0 }}>
-                How much more or less each major group was advertised online than a year earlier, quarter by quarter.
-              </p>
-              <p className="caption sec-limits">
-                Calculated by us from MBIE's index for each group. All cells share <strong>one y axis</strong>, so they
-                compare directly as growth rates, not job volume or market share.
-              </p>
-            </div>
-            <SecInfo
-              rows={[
-                { label: 'Source', value: 'MBIE Jobs Online index, national, ANZSCO major groups; annual change calculated by us' },
-                { label: 'Data', value: `${quarterLabel(trendStart)} to ${quarterLabel(asOf)}, ${TREND_WINDOW} quarters` },
-              ]}
-            >
-              <p>A gap in a line is a quarter with no figure, never zero.</p>
-            </SecInfo>
-          </div>
-          {major.status === 'ok' && <MajorTrendChart major={major.data} asOfQuarter={asOf} flatBand={flatBand} />}
+          </LinkedGroups>
+          <p className="caption mono" style={{ marginTop: '14px' }}>
+            MBIE data to {quarterLabel(asOf)}
+          </p>
         </section>
 
         {/* 05 ANNUAL CHANGE BY INDUSTRY, BARS (same chart and rules as 03) */}

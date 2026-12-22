@@ -7,16 +7,20 @@ import { formatSignedPct } from '../data/api';
 // sits where its own data puts it; the band is always inside the track.
 // sinceBase (05 only): one more column, each row's change since its own Dec 2010 level
 // (index − 100), as plain numbers: no second chart, no up/down colour.
+// linked (03–04 only): each row carries data-g (the group code) and is focusable, for the
+// hover / focus link with the small charts beside it (LinkedGroups).
 export function ChangeBars({
   rows,
   flatBand,
   label,
   sinceBase = false,
+  linked = false,
 }: {
   rows: MajorChange[];
   flatBand: number;
   label: string;
   sinceBase?: boolean;
+  linked?: boolean;
 }) {
   const vals = rows.map((b) => b.pct).filter((v): v is number => v !== null);
   const negMax = Math.max(flatBand, ...vals.map((v) => -v));
@@ -39,7 +43,13 @@ export function ChangeBars({
         const left = b.pct === null ? 0 : Math.min(pctX(0), pctX(b.pct));
         const w = b.pct === null ? 0 : Math.abs(pctX(b.pct) - pctX(0));
         return (
-          <div key={b.code} role="listitem" className="ind-row">
+          <div
+            key={b.code}
+            role="listitem"
+            className="ind-row"
+            data-g={linked ? b.code : undefined}
+            tabIndex={linked ? 0 : undefined}
+          >
             <span className="ind-name">{b.name}</span>
             <span className="ind-track" aria-hidden="true">
               <span className="ind-band" style={{ left: `${pctX(-flatBand)}%`, width: `${pctX(flatBand) - pctX(-flatBand)}%` }} />

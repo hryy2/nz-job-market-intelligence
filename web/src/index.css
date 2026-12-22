@@ -2629,6 +2629,9 @@ svg {
   font: 400 var(--fs-label) / 1 var(--font-mono);
   color: var(--ink-muted);
 }
+.sm-cell:not(:nth-last-child(-n + 4)) .sm-xaxis {
+  display: none;
+}
 .sm-xaxis {
   position: relative;
   height: 16px;
@@ -2640,9 +2643,76 @@ svg {
   font: 400 var(--fs-label) / 1 var(--font-mono);
   color: var(--ink-muted);
 }
+/* ---- 03–04: bars (this quarter) and small charts (four years) side by side ---- */
+.ct-legend {
+  margin-top: var(--s-6);
+}
+.ct-legend__dot {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  border: 1.6px solid var(--navy);
+  background: #fff;
+}
+.ct {
+  display: grid;
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  gap: var(--s-8);
+  align-items: start;
+  margin-top: var(--s-5);
+}
+.ct__label {
+  margin: 0 0 var(--s-4);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-transform: none;
+}
+.ct .ind-row {
+  grid-template-columns: 170px minmax(0, 1fr) 76px;
+  gap: 12px;
+}
+.ct .sm-grid {
+  gap: 24px 16px;
+}
+/* narrow cells: the figure goes under the name; three lines kept for the longest name so
+   the plots line up across a row */
+.ct .sm-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.ct .sm-name {
+  min-height: 3.9em;
+}
+.ct [data-g] {
+  outline-offset: 3px;
+}
+.ct .sm-cell[data-g]:focus-visible,
+.ct .ind-row[data-g]:focus-visible {
+  outline: 2px solid var(--navy);
+}
+@media (min-width: 961px) {
+  .ct.is-linking [data-g]:not(.is-hl) {
+    opacity: 0.32;
+  }
+  .ct .sm-cell.is-hl {
+    border-top-color: var(--navy);
+  }
+  .ct .ind-row.is-hl .ind-name {
+    font-weight: 600;
+  }
+}
 @media (max-width: 960px) {
+  .ct {
+    grid-template-columns: 1fr;
+    gap: var(--s-7);
+  }
   .sm-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sm-cell:nth-last-child(-n + 4):not(:nth-last-child(-n + 2)) .sm-xaxis {
+    display: none;
   }
   .sm-grid .sm-cell .sm-yaxis {
     display: none;

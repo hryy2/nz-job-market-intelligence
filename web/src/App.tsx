@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Footer } from './components/Footer';
 import { Header, type RouteView } from './components/Header';
-import { ANALYSIS_SECTIONS, AnalysisPage, type AnalysisSection } from './pages/AnalysisPage';
+import { ANALYSIS_SECTIONS, AnalysisPage, SECTION_ALIASES, type AnalysisSection } from './pages/AnalysisPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { CareerProfilePage } from './pages/CareerProfilePage';
 import { HomePage } from './pages/HomePage';
@@ -15,7 +15,8 @@ function parseHash(hash: string): ParsedRoute {
   const cleaned = hash.replace(/^#/, '') || '/';
   if (cleaned.startsWith('/browse')) return { view: 'browse', occupationCode: null, section: null };
   if (cleaned.startsWith('/analysis')) {
-    const id = cleaned.replace(/^\/analysis\/?/, '').split(/[/?#]/)[0];
+    const raw = cleaned.replace(/^\/analysis\/?/, '').split(/[/?#]/)[0];
+    const id = SECTION_ALIASES[raw] ?? raw;
     const section = (ANALYSIS_SECTIONS as readonly string[]).includes(id) ? (id as AnalysisSection) : null;
     return { view: 'analysis', occupationCode: null, section };
   }
