@@ -1,14 +1,27 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { NO_FIELD, type ListingEntry } from '../data/api';
+import { loadListing, NO_FIELD, type ListingEntry } from '../data/api';
 import { searchListing } from '../data/search';
 import { spaLinkClick } from '../spaLink';
 
 // Home search: the same title search Browse uses (data/search.ts). Matches are real links;
 // Enter opens the first match, or Browse all when nothing matches. "/" focuses the box.
-export function HomeSearch({ listing, onNavigate }: { listing: ListingEntry[]; onNavigate: (hash: string) => void }) {
+// The home page does not load occupations.json up front: it is fetched the first time the
+// box gets focus (the same cached request Browse and the profile pages use).
+export function HomeSearch({ count, onNavigate }: { count: number; onNavigate: (hash: string) => void }) {
   const [query, setQuery] = useState('');
+  const [listing, setListing] = useState<ListingEntry[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const matches = useMemo(() => (query.trim() ? searchListing(listing, query) : []), [listing, query]);
+  const requested = useRef(false);
+  const requestListing = () => {
+    if (requested.current) return;
+    requested.current = true;
+    loadListing().then(setListing, (e: unknown) => {
+      requested.current = false;
+      setLoadError(String(e instanceof Error ? e.message : e));
+    });
+  };
+  const matches = useMemo(() => (listing && query.trim() ? searchListing(listing, query) : []), [listing, query]);
   const shown = matches.slice(0, 8);
 
   useEffect(() => {
@@ -25,6 +38,7 @@ export function HomeSearch({ listing, onNavigate }: { listing: ListingEntry[]; o
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (!listing) return; // still loading: Enter would otherwise send every query to Browse
     onNavigate(shown.length > 0 ? `#/occupation/${shown[0].code}` : '#/browse');
   };
 
@@ -39,21 +53,24 @@ export function HomeSearch({ listing, onNavigate }: { listing: ListingEntry[]; o
         className="hsearch__input"
         type="search"
         autoComplete="off"
-        placeholder={`Search ${listing.length} occupations: title, te reo Māori or related title`}
+        placeholder={`Search ${count} occupations: title, te reo Māori or related title`}
         value={query}
+        onFocus={requestListing}
         onChange={(e) => setQuery(e.target.value)}
         aria-describedby="home-q-status"
       />
       <p id="home-q-status" className="sr-only" aria-live="polite">
-        {query.trim() ? `${matches.length} matches` : ''}
+        {query.trim() && listing ? `${matches.length} matches` : ''}
       </p>
       {query.trim() !== '' && (
         <div className="hsearch__results">
-          {shown.length === 0 ? (
+          {!listing ? (
+            <p className="hsearch__none">{loadError ? `Could not load the occupation list: ${loadError}` : 'Loading occupations…'}</p>
+          ) : shown.length === 0 ? (
             <p className="hsearch__none">
               No occupation title matches “{query.trim()}”.{' '}
               <a href="#/browse" className="lnk" onClick={spaLinkClick(onNavigate, '#/browse')}>
-                Browse all {listing.length} →
+                Browse all {count} →
               </a>
             </p>
           ) : (

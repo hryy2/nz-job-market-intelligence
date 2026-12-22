@@ -50,6 +50,7 @@ Usage: python3 -I etl/build_data.py [project_root]
 """
 import csv
 import json
+import math
 import os
 import re
 import shutil
@@ -634,6 +635,69 @@ def main(root):
         },
     }
 
+    # ---------------- headline figures for the home page ----------------
+    # The home page loads only meta.json (+ demand/major.json for its hero), not the
+    # 853-row occupations.json, so the figures it quotes from that file are computed
+    # here. The analysis page recomputes each one from occupations.json with its own
+    # code (PayByField.fiveNumbers / PayByTraining.payByTraining) and throws if they
+    # differ, so the two implementations check each other.
+    def nearest_rank(sorted_vals, q):
+        """ceil(q * n)-th smallest (1-based), q = 0 gives the smallest; same as nearestRank() in PayByField.tsx."""
+        k = max(1, math.ceil(q * len(sorted_vals)))
+        return sorted_vals[k - 1]
+
+    def straddles(sorted_vals, v, q):
+        below = sum(1 for x in sorted_vals if x < v)
+        equal = sum(1 for x in sorted_vals if x == v)
+        n = len(sorted_vals)
+        return below / n < q <= (below + equal) / n
+
+    def avg_ranks(xs):
+        idx = sorted(range(len(xs)), key=lambda i: xs[i])
+        r = [0.0] * len(xs)
+        i = 0
+        while i < len(idx):
+            j = i
+            while j + 1 < len(idx) and xs[idx[j + 1]] == xs[idx[i]]:
+                j += 1
+            for k in range(i, j + 1):
+                r[idx[k]] = (i + j) / 2 + 1
+            i = j + 1
+        return r
+
+    def pearson(a, b):
+        ma, mb = sum(a) / len(a), sum(b) / len(b)
+        num = sum((x - ma) * (y - mb) for x, y in zip(a, b))
+        da = sum((x - ma) ** 2 for x in a)
+        db = sum((y - mb) ** 2 for y in b)
+        return num / math.sqrt(da * db)
+
+    pay_sorted = sorted(pay_mid.values())
+    pay_q = {q: nearest_rank(pay_sorted, q) for q in (0.05, 0.5, 0.95)}
+    for q, v in pay_q.items():
+        if not straddles(pay_sorted, v, q):
+            sys.exit(f"build_data: headline pay: nearest-rank value {v} does not reproduce quantile {q}; nothing written.")
+    drawn = sorted(c for c in pay_mid if c in train_max)  # with pay and a training time in years
+    rho = pearson(avg_ranks([train_max[c] for c in drawn]), avg_ranks([pay_mid[c] for c in drawn]))
+    headline = {
+        "_source": "occupations.json (pay_mid_band_midpoint, training.max_years), computed in "
+                   "build_data.py; the analysis page recomputes each figure and stops if they differ",
+        "pay": {
+            "n": len(pay_sorted),
+            "median": pay_q[0.5],
+            "p05": pay_q[0.05],
+            "p95": pay_q[0.95],
+            "in_p05_p95": sum(1 for v in pay_sorted if pay_q[0.05] <= v <= pay_q[0.95]),
+            "method": "nearest-rank over pay_mid_band_midpoint of published occupations with pay",
+        },
+        "pay_training_rho": {
+            "n": len(drawn),
+            "rho": rho,
+            "method": "Spearman (tied values share their average rank) between training.max_years "
+                      "and pay_mid_band_midpoint, occupations with both",
+        },
+    }
+
     attribution_todos = [ln.strip() for ln in attribution_internal.splitlines() if ln.strip().startswith("TODO")]
     meta = {
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -661,6 +725,7 @@ def main(root):
                           for k, v in TIERS.items()},
         "demand_modes": dict(Counter(o["demand_mode"] for o in listing)),
         "comparisons": comparisons,
+        "headline": headline,
         "pay_disclaimer": PAY_DISCLAIMER,
         "attribution_text": attribution,
         "attribution_sections": attribution_sections,

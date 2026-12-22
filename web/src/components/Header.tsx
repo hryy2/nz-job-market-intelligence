@@ -1,7 +1,7 @@
 import { quarterLabel, type Meta } from '../data/api';
 import { spaLinkClick } from '../spaLink';
 
-export type RouteView = 'home' | 'browse' | 'profile';
+export type RouteView = 'home' | 'analysis' | 'browse' | 'profile';
 
 type HeaderProps = {
   meta: Meta;
@@ -42,6 +42,14 @@ export function Header({ meta, currentView, activeOccupationCode, onNavigate }: 
               Career profile
             </a>
           )}
+          <a
+            href="#/analysis"
+            className={`tab ${currentView === 'analysis' ? 'on' : ''}`}
+            aria-current={currentView === 'analysis' ? 'page' : undefined}
+            onClick={(e) => handleNav(e, '#/analysis')}
+          >
+            Analysis
+          </a>
           <a
             href="#/browse"
             className={`tab ${currentView === 'browse' ? 'on' : ''}`}

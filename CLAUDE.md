@@ -269,14 +269,18 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - **Tahatū 领域算法**：所属领域（`field`）= Primary 次要组下的 Primary 大类（每个有 bridge 行的职业恰好 1 个，筛选和计数只用它）；经 Secondary 次要组到的 Primary 大类算相关领域（`related_fields`），只在详情页单独一行展示；无 bridge 行的空壳记录 `field` 为 null，界面写 `no field in Tahatū`。
 - **记录层 854 / 发布层 853**：Crosswalk 忠实保留 854 条；发布层排除表 `EXCLUDED` 只在 `build_data.py` 中，目前只排除占位记录 `T01144 "Needs an occupation"`（描述逐字复制 T01121）。17 条空壳记录照常发布，用 `has_description` 标注。
 - **两种分位方法，用途不同，不要互换**：
-  - **nearest-rank**：从一组值里挑出某个分位对应的值。用在首页 01（领域薪资分布）和 02（薪资 × 培训时长）的五数区间条（`PayByField.tsx` 的 `nearestRank` / `fiveNumbers`）。选它是为了保证画出来的每个数都是某个真实职业的值，不插值。
+  - **nearest-rank**：从一组值里挑出某个分位对应的值。用在分析页 01（领域薪资分布）和 02（薪资 × 培训时长）的五数区间条（`PayByField.tsx` 的 `nearestRank` / `fiveNumbers`）。选它是为了保证画出来的每个数都是某个真实职业的值，不插值。
   - **mid-rank**：算单个职业在全体中的百分位，公式是 100 × (低于它的数 + 0.5 × 和它相等的数) / n。用在 `build_data.py` 的 `percentile_ranks()` 和详情页的比较行。
   - `fiveNumbers()` 断言两者在同一组值上一致：画出来的值连同和它相等的那些值，按 mid-rank 的计数方式（低于 / 相等）必须跨过对应分位。
 - **比较字段**：单个职业的分位一律用 mid-rank；`pay_mid_band_midpoint` 按全体及领域内分别算分位；培训分位按上限算（详情页「可能要学多久」），Browse 培训排序按下限（「最快多久能入行」）；`demand_direction` 以 ±5%（`FLAT_BAND_PCT`）为平区间（我们定的，非 MBIE 定义）。文案先说人话再给分位和小字，断言人话统计能复现分位。
 
 ### 前端（`web/`）已完成要点
 - 已接通真实数据（`build/data/`），删除了 `mockData.ts`；源码以 `web/` 为唯一副本，**别回 AI Studio 迭代**。
-- **首页**：按 v4 视觉语言做好，顶部深色英雄区（`HeroLines.tsx`，8 个 ANZSCO 大类真实指数线，线性轴含 0，一次入场动画）+ 搜索框 → 深色数据条 → 01 领域薪资分布（`PayByField.tsx`，每个 Tahatū 领域五数区间条，最近秩法，线性轴截 $250k，超出贴右端标名和值）→ 02 薪资 × 培训时长（`PayByTraining.tsx`，复用 01 的 `PayRangeRows`，按培训上限分六档；「No specific training」没有年数，不画，单独写明条数）→ 03 大类同比条形 → 04 小倍数（4×2）→ 05 领域 → 06 数据覆盖 → 深色页脚（TEC 固定措辞常显，其余折叠）。
+- **页面结构（2026-12-22 拆分）**：首页只管「找到我的职业」，分析放分析页。路由 `#/`、`#/analysis`（可带 `#/analysis/<分区 id>` 锚点）、`#/browse`、`#/occupation/<T码>`；导航标签 `Analysis`，页面标题「What the data shows」。页脚所有页面都有。
+- **首页**：深色英雄区（`HeroLines.tsx`，8 个 ANZSCO 大类真实指数线，线性轴含 0，一次入场动画）+ 搜索框 → 深色数据条 → 四个大数字（每个链到分析页对应一节：01 薪资中位数与九成区间、02 薪资 × 培训秩相关、03 本季同比最高与最低大类、06 有本季自己数字的职业数）→ 页脚。**首页只加载 `meta.json` + `demand/major.json`**；`occupations.json` 在搜索框第一次获得焦点时才拉（与 Browse 共用缓存）。
+  - 大数字一律从数据算，规则在 `web/src/data/headline.ts`：01/02 需要全量职业，由 `build_data.py` 预算进 `meta.json` 的 `headline`（nearest-rank、Spearman），分析页加载全量后用画 01/02 的同一套前端代码（`fiveNumbers` / `payByTraining`）重算并 `checkHeadline()` 比对，不一致直接报错；03 用 `majorChanges()`，和 03 条形图是同一个函数，并断言各组最后一季等于 `meta.data_as_of` 的季度；06 用 `meta.demand_modes`（就是 06 柱条的数），断言五档之和等于发布数。
+  - 03 的大数字不带全国总体：03 那一节不显示全国总体，链过去找不到对应内容（见 TODO）。
+- **分析页**（`AnalysisPage.tsx`）：原首页 01–06 整节原样搬来（2026-12-22 对线上旧版逐节比对 outerHTML 哈希与尺寸，1440 / 390 均一致）。01 领域薪资分布（`PayByField.tsx`，每个 Tahatū 领域五数区间条，最近秩法，线性轴截 $250k，超出贴右端标名和值）→ 02 薪资 × 培训时长（`PayByTraining.tsx`，复用 01 的 `PayRangeRows`，按培训上限分六档；「No specific training」没有年数，不画，单独写明条数）→ 03 大类同比条形 → 04 小倍数（4×2）→ 05 领域 → 06 数据覆盖。样式仍挂在 `.home-body` 下（类名沿用，没改）。
 - **Browse**：整行可点，分区标题与首页统一，薪资免责声明放右信息框不折叠，领域筛选保持 chips 换行，高密度表格，需求模式五档短标签各不相同，读表三条常显。
 - **详情页**：顶部三栏纯文字（无边框），两栏布局（右栏不吸顶，避免多个 sticky 互相穿插；`body` 已从 `overflow-x: hidden` 改为 `overflow-x: clip` 以保证导航栏吸顶生效）。`PayDisclaimer` 在薪资图/表旁不重复堆砌。需求图在有图的四种模式下常驻一条全国总体同比参照线（浅色细实线，`DemandChart.tsx` 的 `NATIONAL_STROKE`，不做开关），文案和图例写明它是我们从 MBIE 全国总指数算的；`none` 模式没有主线，也不画参照线。需求图**按容器实际宽度以 1:1 像素绘制**（`ResizeObserver` 量宽，viewBox = 实际宽度，不再整块缩放），所以 390px 下坐标轴、年份、端点数值都是真实 12/13px，线宽也不缩水（2026-12-22 前是固定 940 宽 viewBox 缩放，390 下文字约 4px）。层级三档在任何宽度都一样：主线 navy 2.5px 实线（端点数值 13px 600，图上最响）> 大类线 `#7A8799` 1.5px 虚线 > 全国线 `#BAC4D0` 1.25px 实线（标签 12px 灰）。窄屏（< 560px）y 轴 4 档刻度、年份标签按需隔 2/5/10 年。
   - **主线提前结束**（`unit_unpublished`）时的「Last published …」标签：在候选位置里挑主线不穿过的（先放结束后的空白处，窄屏叠成三行）；「All since …」视图里线太密，标签改放图顶专用条带，用虚线引线连到端点（390 下若不这样，108 个里 80 个会压线）。
@@ -284,9 +288,10 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
   - 2026-12-22 全量实测（852 个有图职业 × Recent/All × 大类线开/关，390 与 1440 两档）：文字最小 12px、无出界、无横向滚动、年份不重叠、端点标签与全国标签零压主线；全国标签在 `unit_unpublished` 的 Recent 视图里 390 下显示 78/108（大类线开）、79/108（关），1440 下 99/108。
 
 ### 待查与 TODO
+- **缺口（2026-12-22 定，下一轮做）**：站上没有任何地方说本季全国总体是涨是跌。分析页 03 应加**一句话**写本季全国总体同比（`demand/major.json` 的 `national_total`，我们从 MBIE 全国总指数算的，照样标来源）。只写一句，**不画线**（画线会和 ±5% 平区间的带重复）。补完之后首页 03 的大数字可以再带上它。
 - **待查**：11 条 `K` 开头职业码里有 10 条带 Secondary 次要组（T 码 842 条里仅 61 条），K 码在 Tahatū 里是什么待查。只是数据层面的好奇，不影响正确性（K 码职业照常显示），不卡上线。
 - **未完成（2026-12-21 刷新时漏掉了）**：把 `fact_occupation_annual_change` 和 `fact_national_annual_change_monthly` 的 `period_range` 推回 `etl_jobs_online.py` 的 `metadata.json`。原计划在那次换数据时顺手做，实际没做，仍待完成。
-- **未修（2026-12-22 查出）**：首页 04 小倍数是 220×120 固定 viewBox 按宽缩放（390 下 0.65 倍、1440 下 1.2 倍）。图里没有 SVG 文字（轴标签是 HTML），线用 `non-scaling-stroke` 不受影响；只有端点圆圈跟着缩放（r 从 3 变成约 1.95px / 3.6px），且 390 下每格绘图区只有约 143×78px。01/02 区间条已按实测宽度 1:1 绘制，03 条形和英雄区文字是 HTML，都没有这个问题。
+- **未修（2026-12-22 查出）**：分析页 04 小倍数是 220×120 固定 viewBox 按宽缩放（390 下 0.65 倍、1440 下 1.2 倍）。图里没有 SVG 文字（轴标签是 HTML），线用 `non-scaling-stroke` 不受影响；只有端点圆圈跟着缩放（r 从 3 变成约 1.95px / 3.6px），且 390 下每格绘图区只有约 143×78px。01/02 区间条已按实测宽度 1:1 绘制，03 条形和英雄区文字是 HTML，都没有这个问题。
 - **前瞻风险**：Stats NZ 的 NOL（六位码）正在逐步取代 ANZSCO，MBIE 目前仍用 ANZSCO 四位码，暂不受影响；未来若切换则对照表需重做。
 
 ---
@@ -351,5 +356,5 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
   | **方法细节**：nearest-rank、Spearman、分箱定义 | 折叠（图下方 `details.sec-fold`，默认收起） |
   | **描述图上已经看得见的东西**、操作提示（悬停、点击、Tab） | **删** |
 
-  说明限制、来源、口径的不能删；必须的免责声明（Tahatū 薪资免责声明）**不能折叠也不能删**，只能压紧版式（小一号字、收窄内边距），文字一个字不改。首页各节顺序：眉题 → 大标题 → 一句意思（`.lede`）→ 一行限制与来源（`.sec-limits`）→ 免责声明（若有，`.sec-intro__full` 通栏，在分区头下方，不放右栏，否则它会比左栏高、把图往下推）→ 图例 → 图 → 折叠块。
+  说明限制、来源、口径的不能删；必须的免责声明（Tahatū 薪资免责声明）**不能折叠也不能删**，只能压紧版式（小一号字、收窄内边距），文字一个字不改。分析页（原首页）各节顺序：眉题 → 大标题 → 一句意思（`.lede`）→ 一行限制与来源（`.sec-limits`）→ 免责声明（若有，`.sec-intro__full` 通栏，在分区头下方，不放右栏，否则它会比左栏高、把图往下推）→ 图例 → 图 → 折叠块。
 - **旧令牌清理**：`--fern`、`--terra`、`--ink-3/4/5`、`--font-serif` 等在 `:root` 留作别名供 Browse/详情页过渡，下次改这两页时顺手换掉。

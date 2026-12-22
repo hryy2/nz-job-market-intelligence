@@ -33,6 +33,12 @@ export type Meta = {
     closing: string;
   };
   comparisons: Comparisons;
+  // Home page figures from occupations.json, computed in build_data.py; the analysis
+  // page recomputes them (data/headline.ts checkHeadline).
+  headline: {
+    pay: { n: number; median: number; p05: number; p95: number; in_p05_p95: number; method: string };
+    pay_training_rho: { n: number; rho: number; method: string };
+  };
   contract: string[];
   demand_rules: { min_own_quarters: number; modes: Record<DemandMode, string> };
 };

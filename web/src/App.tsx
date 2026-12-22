@@ -1,35 +1,60 @@
 import { useEffect, useState } from 'react';
 import { Footer } from './components/Footer';
 import { Header, type RouteView } from './components/Header';
+import { ANALYSIS_SECTIONS, AnalysisPage, type AnalysisSection } from './pages/AnalysisPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { CareerProfilePage } from './pages/CareerProfilePage';
 import { HomePage } from './pages/HomePage';
-import { loadListing, loadMeta, useAsync, type ListingEntry, type Meta } from './data/api';
+import { loadListing, loadMeta, useAsync, type Async, type ListingEntry, type Meta } from './data/api';
 
 // MatchSkillsPage.tsx is out of scope (CLAUDE.md 暂不做) and is not routed.
 
-type ParsedRoute = { view: RouteView; occupationCode: string | null };
+type ParsedRoute = { view: RouteView; occupationCode: string | null; section: AnalysisSection | null };
 
 function parseHash(hash: string): ParsedRoute {
   const cleaned = hash.replace(/^#/, '') || '/';
-  if (cleaned.startsWith('/browse')) return { view: 'browse', occupationCode: null };
+  if (cleaned.startsWith('/browse')) return { view: 'browse', occupationCode: null, section: null };
+  if (cleaned.startsWith('/analysis')) {
+    const id = cleaned.replace(/^\/analysis\/?/, '').split(/[/?#]/)[0];
+    const section = (ANALYSIS_SECTIONS as readonly string[]).includes(id) ? (id as AnalysisSection) : null;
+    return { view: 'analysis', occupationCode: null, section };
+  }
   if (cleaned.startsWith('/occupation/')) {
     const code = cleaned.replace('/occupation/', '').split(/[/?#]/)[0];
-    return { view: 'profile', occupationCode: code || null };
+    return { view: 'profile', occupationCode: code || null, section: null };
   }
-  return { view: 'home', occupationCode: null };
+  return { view: 'home', occupationCode: null, section: null };
 }
 
 export type SiteData = { meta: Meta; listing: ListingEntry[] };
+
+function LoadState({ state, what }: { state: Async<unknown>; what: string }) {
+  return (
+    <main className="page" style={{ padding: '64px 0' }}>
+      {state.status === 'loading' ? (
+        <p className="lede">Loading…</p>
+      ) : (
+        <div className="callout-terra" role="alert">
+          <b>Could not load {what}.</b> {state.status === 'error' ? state.error : ''}
+        </div>
+      )}
+    </main>
+  );
+}
+
+// Browse, profile and analysis pages need all 853 occupations (occupations.json); the home
+// page does not, so the listing is loaded here, only when one of those pages is shown.
+function WithListing({ meta, children }: { meta: Meta; children: (site: SiteData) => React.ReactNode }) {
+  const listing = useAsync(loadListing, []);
+  if (listing.status !== 'ok') return <LoadState state={listing} what="the occupation list" />;
+  return <>{children({ meta, listing: listing.data })}</>;
+}
 
 export default function App() {
   const [route, setRoute] = useState<ParsedRoute>(() => parseHash(window.location.hash));
   const [lastOccupationCode, setLastOccupationCode] = useState<string | null>(route.occupationCode);
   const [browseFieldFilter, setBrowseFieldFilter] = useState<string>('all');
-  const site = useAsync<SiteData>(
-    () => Promise.all([loadMeta(), loadListing()]).then(([meta, listing]) => ({ meta, listing })),
-    []
-  );
+  const site = useAsync<Meta>(loadMeta, []);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -57,48 +82,48 @@ export default function App() {
     window.location.hash = '#/browse';
   };
 
-  if (site.status !== 'ok') {
-    return (
-      <main className="page" style={{ padding: '64px 0' }}>
-        {site.status === 'loading' ? (
-          <p className="lede">Loading…</p>
-        ) : (
-          <div className="callout-terra" role="alert">
-            <b>Could not load the data.</b> {site.error}
-          </div>
-        )}
-      </main>
-    );
-  }
-  const data = site.data;
+  if (site.status !== 'ok') return <LoadState state={site} what="the data" />;
+  const meta = site.data;
 
   return (
     <div>
       <Header
-        meta={data.meta}
+        meta={meta}
         currentView={route.view}
         activeOccupationCode={lastOccupationCode}
         onNavigate={navigate}
       />
 
-      {route.view === 'home' && (
-        <HomePage site={data} onNavigate={navigate} onBrowseField={handleBrowseField} />
+      {route.view === 'home' && <HomePage meta={meta} onNavigate={navigate} />}
+
+      {route.view === 'analysis' && (
+        <WithListing meta={meta}>
+          {(data) => (
+            <AnalysisPage site={data} section={route.section} onNavigate={navigate} onBrowseField={handleBrowseField} />
+          )}
+        </WithListing>
       )}
 
       {route.view === 'browse' && (
-        <BrowsePage
-          key={browseFieldFilter}
-          site={data}
-          initialFieldFilter={browseFieldFilter}
-          onNavigate={navigate}
-        />
+        <WithListing meta={meta}>
+          {(data) => (
+            <BrowsePage
+              key={browseFieldFilter}
+              site={data}
+              initialFieldFilter={browseFieldFilter}
+              onNavigate={navigate}
+            />
+          )}
+        </WithListing>
       )}
 
       {route.view === 'profile' && (
-        <CareerProfilePage site={data} occupationCode={route.occupationCode} onNavigate={navigate} />
+        <WithListing meta={meta}>
+          {(data) => <CareerProfilePage site={data} occupationCode={route.occupationCode} onNavigate={navigate} />}
+        </WithListing>
       )}
 
-      <Footer meta={data.meta} />
+      <Footer meta={meta} />
     </div>
   );
 }
