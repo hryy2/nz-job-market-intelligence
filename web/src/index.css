@@ -967,6 +967,55 @@ svg {
   border: 0;
   background: none;
 }
+/* Home section heads (CLAUDE.md 设计系统, four kinds of text): one sentence of meaning,
+   then one short line of limits and sources, always shown. Method detail goes in the
+   .sec-fold below the chart, closed by default. */
+.sec-limits {
+  margin-top: 10px;
+  max-width: 680px;
+}
+.home-body .sec-intro {
+  row-gap: 12px; /* the full-width disclaimer row sits close under the head it belongs to */
+}
+/* Tahatū's pay disclaimer on a home chart: the words are verbatim and always shown; only
+   the setting is tighter. It runs the full width under the section head (after the
+   limits line, before the legend), so it is two or three lines, not a column as tall as
+   the lead beside it. */
+.home-body .infobox {
+  padding: 10px 14px;
+}
+.home-body .infobox__rows {
+  gap: 2px;
+}
+.sec-intro__full {
+  grid-column: 1 / -1;
+}
+.sec-intro__full .pay-disclaimer--compact {
+  margin: 0;
+  max-width: none;
+  padding: 6px 12px;
+  font-size: var(--fs-label);
+  line-height: 1.45;
+}
+.sec-intro__full .pay-disclaimer--compact cite {
+  display: inline;
+  margin-left: 6px;
+}
+.sec-fold {
+  margin-top: 14px;
+  max-width: 760px;
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+.sec-fold summary {
+  cursor: pointer;
+  color: var(--navy);
+  font-weight: 500;
+}
+.sec-fold p {
+  margin: 8px 0 0;
+}
 .coverage {
   max-width: 880px;
 }

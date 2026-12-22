@@ -7,8 +7,8 @@ export const WINDOW = 16; // last four years of quarters
 type Props = { major: MajorDemand; asOfQuarter: string | undefined; flatBand: number };
 
 // Annual % change (yoy_pct) of the 8 ANZSCO major groups as small multiples: 4 x 2
-// cells on one shared y axis, so the cells compare change rates directly. The caption
-// says so (CLAUDE.md hard constraint 1: wherever series sit together, say what is compared).
+// cells on one shared y axis, so the cells compare change rates directly. The section's
+// limits line says so (CLAUDE.md hard constraint 1: wherever series sit together, say what is compared).
 export function MajorTrendChart({ major, asOfQuarter, flatBand }: Props) {
   const codes = Object.keys(major.groups).sort();
   const full = major.groups[codes[0]].series;
@@ -49,8 +49,8 @@ export function MajorTrendChart({ major, asOfQuarter, flatBand }: Props) {
   return (
     <div>
       <div className="sm-cap mono">
-        Each quarter vs the same quarter a year earlier · {quarterLabel(quarters[0])} to{' '}
-        {quarterLabel(quarters[quarters.length - 1])} · same scale in every cell · MBIE data to {quarterLabel(asOfQuarter)}
+        {quarterLabel(quarters[0])} to {quarterLabel(quarters[quarters.length - 1])} · MBIE data to{' '}
+        {quarterLabel(asOfQuarter)}
       </div>
 
       <div className="sm-grid">

@@ -71,7 +71,6 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
       n: values.length,
       median: fiveNumbers(values)[2],
       over,
-      noPay: listing.length - values.length,
       noField: withPay.filter((o) => o.field === null).length,
     };
   }, [listing]);
@@ -109,9 +108,8 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
         {major.status === 'ok' && hero && (
           <p className="hero__caption page mono">
             <span>
-              Lines: MBIE online job-ad index for the eight ANZSCO major groups, national, every quarter from
-              Dec 2010 (= 100) to {quarterLabel(asOf)}, linear axis from 0. Height is change since Dec 2010, not the
-              number of ads.
+              MBIE's national job-ad index for the eight ANZSCO major groups, Dec 2010 = 100, to{' '}
+              {quarterLabel(asOf)}. Height is change since Dec 2010, not the number of ads.
             </span>
             <span className="hero__key">
               {hero.filter((s) => s.rank === 'high').map((s) => (
@@ -163,31 +161,23 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
             <div>
               <p className="lede sec__lead" style={{ marginBottom: 0 }}>
                 Across the {payStats.n} occupations with Tahatū pay, the middle one earns{' '}
-                <strong>{formatNZDk1(payStats.median)}</strong> a year. Each bar shows how widely pay spreads
-                within one Tahatū field.
+                <strong>{formatNZDk1(payStats.median)}</strong> a year.
               </p>
-              <p className="caption" style={{ marginTop: '12px' }}>
-                One bar per Tahatū field. Each occupation counts once, at the midpoint of Tahatū's middle pay band
-                (our calculation).
-              </p>
-              <p className="caption" style={{ marginTop: '8px' }}>
-                Each mark on a bar is one real occupation's value in that row (nearest-rank, nothing interpolated).
-                NZD a year, linear axis from $0, cut at {formatNZDCompact(AXIS_MAX)}. Hover, tap or tab to a row for its
-                exact five numbers.
-              </p>
-              <p className="caption" style={{ marginTop: '8px' }}>
-                {payStats.noPay} occupations have no Tahatū pay and are not in the chart; that is no figure, not $0.
+              <p className="caption sec-limits">
+                Each occupation at the midpoint of Tahatū's middle pay band (our calculation). NZD a year, cut at{' '}
+                {formatNZDCompact(AXIS_MAX)}.
                 {payStats.noField > 0 && ` ${payStats.noField} with pay have no Tahatū field and are only in the first row.`}
               </p>
             </div>
             <SecInfo
               rows={[
-                { label: 'Source', value: 'Tahatū occupation pay, four points per occupation, NZD a year' },
-                { label: 'Shown', value: `${payStats.n} occupations; per occupation, the midpoint of the middle band (our calculation)` },
+                { label: 'Source', value: 'Tahatū occupation pay, four points per occupation' },
+                { label: 'Shown', value: `${payStats.n} occupations with Tahatū pay` },
               ]}
-            >
+            />
+            <div className="sec-intro__full">
               <PayDisclaimer d={meta.pay_disclaimer} compact />
-            </SecInfo>
+            </div>
           </div>
           <div className="pf-key" style={{ marginTop: '28px' }}>
             <p className="pf-key__marks mono">
@@ -208,8 +198,15 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
                 {o.title_en} {formatNZDk1(payValue(o))}
               </span>
             ))}
-            ; a row's highest beyond the cut is pinned at the axis end (▸) with its name.
+            .
           </p>
+          <details className="sec-fold">
+            <summary>How the bars are drawn</summary>
+            <p>
+              Each mark on a bar is one real occupation's value in that row (nearest-rank, nothing interpolated).
+              Linear axis from $0.
+            </p>
+          </details>
         </section>
 
         {/* 02 PAY BY TRAINING TIME */}
@@ -239,27 +236,10 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
                   '. The median rises at every step.'
                 )}
               </p>
-              <p className="caption" style={{ marginTop: '12px' }}>
-                One bar per training time, grouped by the upper end of Tahatū's training time for the occupation
-                ("0–2 years" counts as 2). Each occupation counts once, at the midpoint of Tahatū's middle pay band (our
-                calculation). Each mark is one real occupation's value in that row (nearest-rank, nothing
-                interpolated), on the same axis as 01.
-              </p>
-              {training.overlapped.length > 0 && (
-                <p className="caption" style={{ marginTop: '8px' }}>
-                  Overlap: the 75th percentile of the {training.first.short} row (
-                  {formatNZDk1(training.first.five[3])}) is above the 25th percentile of the{' '}
-                  {joinWords(training.overlapped.map((b, i, all) => (i < all.length - 1 ? `${b.key}-` : b.short)))} rows.
-                </p>
-              )}
-              <p className="caption" style={{ marginTop: '8px' }}>
-                Rank correlation between training time and pay across the {training.drawn} occupations:{' '}
-                <span className="num">{training.rho.toFixed(2)}</span> (Spearman, tied values share their average rank;
-                1 would mean pay always rises with training time, 0 no relation).
-              </p>
-              <p className="caption" style={{ marginTop: '8px' }}>
-                {training.noYears} occupations with pay give their training as "No specific training". Tahatū gives
-                them no number of years, so they are not in the chart; that is no figure, not 0 years.
+              <p className="caption sec-limits">
+                Each occupation at the midpoint of Tahatū's middle pay band (our calculation), same axis as 01, cut at{' '}
+                {formatNZDCompact(AXIS_MAX)}. {training.noYears} occupations with pay have "No specific training": Tahatū
+                gives no years, so they are not in the chart (no figure, not 0 years).
               </p>
             </div>
             <SecInfo
@@ -267,9 +247,10 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
                 { label: 'Source', value: 'Tahatū occupation pay and training time' },
                 { label: 'Shown', value: `${training.drawn} occupations with pay and a training time in years` },
               ]}
-            >
+            />
+            <div className="sec-intro__full">
               <PayDisclaimer d={meta.pay_disclaimer} compact />
-            </SecInfo>
+            </div>
           </div>
           <div className="pf-key" style={{ marginTop: '28px' }}>
             <p className="pf-key__marks mono">
@@ -292,6 +273,25 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
               {joinWords([...training.top.sharedQuantiles])} are the same value.
             </p>
           )}
+          <details className="sec-fold">
+            <summary>How the rows and figures are made</summary>
+            <p>
+              Rows group occupations by the upper end of Tahatū's training time ("0–2 years" counts as 2). Each mark is
+              one real occupation's value in that row (nearest-rank, nothing interpolated).
+            </p>
+            {training.overlapped.length > 0 && (
+              <p>
+                Overlap: the 75th percentile of the {training.first.short} row ({formatNZDk1(training.first.five[3])}) is
+                above the 25th percentile of the{' '}
+                {joinWords(training.overlapped.map((b, i, all) => (i < all.length - 1 ? `${b.key}-` : b.short)))} rows.
+              </p>
+            )}
+            <p>
+              Rank correlation between training time and pay across the {training.drawn} occupations:{' '}
+              <span className="num">{training.rho.toFixed(2)}</span> (Spearman, tied values share their average rank; 1
+              would mean pay always rises with training time, 0 no relation).
+            </p>
+          </details>
         </section>
 
         {/* 03 ANNUAL CHANGE, BARS */}
@@ -304,12 +304,11 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
             <div>
               <p className="lede" style={{ marginBottom: 0 }}>
                 How much more or less each of the eight ANZSCO major groups was advertised online in{' '}
-                {quarterLabel(asOf)} than a year earlier. MBIE publishes an index for these groups, not a yearly
-                change, so we calculated the change from its index.
+                {quarterLabel(asOf)} than a year earlier.
               </p>
-              <p className="caption" style={{ marginTop: '12px' }}>
-                <strong>Reading the bars.</strong> Each bar is a <strong>change rate</strong>, not job volume or
-                market share. Right of the zero line: more ads than a year earlier; left: fewer.
+              <p className="caption sec-limits">
+                A <strong>change rate</strong>, not job volume or market share. MBIE publishes an index for these
+                groups, not a yearly change, so we calculated the change from its index.
               </p>
             </div>
             <SecInfo
@@ -321,7 +320,7 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
               <p>
                 <strong>—</strong> means there is no figure: it is not zero.
               </p>
-              <p>{flatBandNote(meta)} The shaded band around zero marks it; bars inside it are grey.</p>
+              <p>{flatBandNote(meta)}</p>
             </SecInfo>
           </div>
           <div className="bar-split">
@@ -373,12 +372,15 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
             Eight groups, one shared scale
           </h2>
           <div className="sec-intro">
-            <p className="lede">
-              Each cell shows how much more or less a major group was advertised online than a year earlier,
-              quarter by quarter, calculated by us from MBIE's index for that group. All cells share{' '}
-              <strong>one y axis</strong>. So the slopes compare directly as growth rates. They are not job volume
-              or market share.
-            </p>
+            <div>
+              <p className="lede" style={{ marginBottom: 0 }}>
+                How much more or less each major group was advertised online than a year earlier, quarter by quarter.
+              </p>
+              <p className="caption sec-limits">
+                Calculated by us from MBIE's index for each group. All cells share <strong>one y axis</strong>, so they
+                compare directly as growth rates, not job volume or market share.
+              </p>
+            </div>
             <SecInfo
               rows={[
                 { label: 'Source', value: 'MBIE Jobs Online index, national, ANZSCO major groups; annual change calculated by us' },
@@ -455,9 +457,9 @@ export function HomePage({ site, onNavigate, onBrowseField }: HomePageProps) {
                   Not every career here has job-ad figures of its own. MBIE publishes job-ad series for ANZSCO groups,
                   not for Tahatū's occupations, and not for every group in every quarter.
                 </p>
-                <p className="caption" style={{ marginTop: '12px' }}>
-                  {meta.counts.published} published occupations in all. Which ANZSCO group an occupation belongs to is
-                  this site's mapping, not an official concordance; each profile shows how its match was made.
+                <p className="caption sec-limits">
+                  Which ANZSCO group each of the {meta.counts.published} occupations belongs to is this site's mapping,
+                  not an official concordance.
                 </p>
               </div>
               <SecInfo
