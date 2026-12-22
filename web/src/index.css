@@ -1153,9 +1153,62 @@ svg {
     margin-top: var(--s-7);
   }
 }
-/* arriving at an analysis section from a home figure: clear the sticky bar */
+/* arriving at an analysis section (home figure or the section strip): clear the sticky
+   masthead (its measured height, --bar-h, set by Header) and, on the analysis page, the
+   section strip under it (--strip-h) */
 .sec {
-  scroll-margin-top: calc(var(--header-h) + 12px);
+  scroll-margin-top: calc(var(--bar-h, var(--header-h)) + var(--strip-h, 0px) + 12px);
+}
+
+/* Analysis page: sticky row of section links under the dark masthead. Light, so the two
+   bars read as two layers; one line always, scrolling sideways when it does not fit. */
+.analysis {
+  --strip-h: 45px;
+}
+.secstrip {
+  position: sticky;
+  top: var(--bar-h, var(--header-h));
+  z-index: 40; /* under the masthead (.bar, 50) */
+  height: var(--strip-h);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--rule);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.secstrip::-webkit-scrollbar {
+  display: none;
+}
+.secstrip__inner {
+  display: flex;
+  gap: var(--s-6);
+  height: 100%;
+  min-width: max-content; /* wider than the screen: scroll, never wrap */
+}
+.secstrip__link {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  font-size: var(--fs-label);
+  white-space: nowrap;
+  color: var(--ink-muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  padding-top: 2px;
+}
+.secstrip__link:hover {
+  color: var(--ink);
+}
+.secstrip__link.is-active {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--navy);
+}
+@media (max-width: 600px) {
+  .secstrip__inner {
+    gap: var(--s-5);
+  }
 }
 .sec--last {
   margin-bottom: var(--s-8);

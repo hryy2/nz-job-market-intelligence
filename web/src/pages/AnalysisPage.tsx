@@ -6,6 +6,7 @@ import { MajorTrendChart, WINDOW as TREND_WINDOW } from '../components/MajorTren
 import { AXIS_MAX, fiveNumbers, nearestRank, PayByField, PayRangeRows, payValue } from '../components/PayByField';
 import { payByTraining } from '../components/PayByTraining';
 import { PayDisclaimer } from '../components/PayDisclaimer';
+import { SectionStrip, type StripItem } from '../components/SectionStrip';
 import { SecInfo } from '../components/SecInfo';
 import { spaLinkClick } from '../spaLink';
 import {
@@ -40,6 +41,17 @@ function extremeWords(v: number, end: 'top' | 'bottom'): string {
 
 export const ANALYSIS_SECTIONS = ['pay', 'training-pay', 'change', 'trends', 'industry', 'fields', 'coverage'] as const;
 export type AnalysisSection = (typeof ANALYSIS_SECTIONS)[number];
+
+// Short names for the sticky section strip, in page order (one per section id).
+const STRIP: (StripItem & { id: AnalysisSection })[] = [
+  { id: 'pay', label: '01 Pay by field' },
+  { id: 'training-pay', label: '02 Pay × training' },
+  { id: 'change', label: '03 Annual change' },
+  { id: 'trends', label: '04 Four years' },
+  { id: 'industry', label: '05 By industry' },
+  { id: 'fields', label: '06 Fields' },
+  { id: 'coverage', label: '07 Data coverage' },
+];
 
 type AnalysisPageProps = {
   site: SiteData;
@@ -140,7 +152,7 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
   }, [section, ready]);
 
   return (
-    <main>
+    <main className="analysis">
       <section className="bleed browse-head">
         <div className="page">
           <div className="eyebrow">Analysis</div>
@@ -151,6 +163,8 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
           </p>
         </div>
       </section>
+
+      <SectionStrip items={STRIP} />
 
       <div className="page home-body">
         {/* 01 PAY */}

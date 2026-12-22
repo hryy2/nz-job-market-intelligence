@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { quarterLabel, type Meta } from '../data/api';
 import { spaLinkClick } from '../spaLink';
 
@@ -15,8 +16,22 @@ export function Header({ meta, currentView, activeOccupationCode, onNavigate }: 
   const profileHash = activeOccupationCode ? `#/occupation/${activeOccupationCode}` : null;
   const asOf = meta.data_as_of.fact_occupation_annual_change?.quarter;
 
+  // The bar wraps to two lines on narrow screens, so its height is measured, not assumed:
+  // --bar-h is what the analysis page's sticky section strip sits under and what section
+  // anchors clear.
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty('--bar-h', `${el.getBoundingClientRect().height}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <header className="bar">
+    <header className="bar" ref={ref}>
       <div className="bar__inner">
         <a href="#/" className="bar__brand" onClick={(e) => handleNav(e, '#/')}>
           <span className="bar__dot" aria-hidden="true" />
