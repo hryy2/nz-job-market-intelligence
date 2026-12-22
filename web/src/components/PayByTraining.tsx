@@ -46,13 +46,14 @@ export function payByTraining(listing: ListingEntry[]) {
   const drawn = withPay.filter((o) => o.training.max_years !== null);
   const noYears = withPay.filter((o) => o.training.max_years === null);
   // "no years" must mean Tahatū's "No specific training", nothing else slips through
-  const unexplained = noYears.filter((o) => !o.training.no_specific_training);
-  if (unexplained.length) throw new Error(`pay by training: ${unexplained.length} occupations without years are not "No specific training"`);
+  // (asserted in build_data.py; if it ever fails here, 02 draws no rows and its rho is NaN, so
+  // checkHeadline shows 'These figures could not be verified': never thrown)
+  const valid = noYears.every((o) => o.training.no_specific_training);
 
   // A band whose five numbers fail their checks is not drawn (fiveNumbers returns null).
   // build_data.py asserts every band is non-empty and passes, and that the bands cover every
   // drawn occupation once, so on published data all six are here.
-  const bands: TrainingBand[] = TRAINING_BANDS.flatMap((b) => {
+  const bands: TrainingBand[] = !valid ? [] : TRAINING_BANDS.flatMap((b) => {
     const occs = drawn.filter((o) => (o.training.max_years as number) >= b.lo && (o.training.max_years as number) <= b.hi);
     const five = fiveNumbers(occs.map(payValue));
     return five ? [{ key: b.key, name: b.name, short: b.key === '1' ? '1-year' : `${b.key}-year`, occs, five }] : [];
@@ -84,7 +85,7 @@ export function payByTraining(listing: ListingEntry[]) {
     };
   })();
 
-  const rho = pearson(
+  const rho = !valid ? NaN : pearson(
     ranks(drawn.map((o) => o.training.max_years as number)),
     ranks(drawn.map(payValue))
   );

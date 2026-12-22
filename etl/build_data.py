@@ -845,6 +845,48 @@ def main(root):
                 five_bad.append(f"{name}: q {q} value {v}")
     if five_bad:
         sys.exit("build_data: five-number checks failed; nothing written.\n  " + "\n  ".join(five_bad[:20]))
+    # payByTraining(): an occupation without training years must be Tahatū's "No specific
+    # training", and only then (otherwise 02 would silently drop it).
+    odd_training = [o["code"] for o in listing
+                    if (o["training"]["max_years"] is None) != bool(o["training"]["no_specific_training"])]
+    if odd_training:
+        sys.exit(f"build_data: training years missing without 'No specific training' (or the reverse) "
+                 f"for {odd_training[:10]}; nothing written.")
+    # placeAmong() on the detail pages: counting below / equal among the published values
+    # must reproduce each published (1 dp) mid-rank percentile, so the plain-words line
+    # and the small-print number can never disagree.
+    place_bad = []
+    for val_key, pct_key in (("pay_mid_band_midpoint", "pay_mid_band_midpoint_percentile"),
+                             ("training_max_years", "training_max_years_percentile")):
+        get = ((lambda o: o["training"]["max_years"]) if val_key == "training_max_years"
+               else (lambda o: o["pay_mid_band_midpoint"]))
+        pool = [get(o) for o in listing if get(o) is not None]
+        for o in listing:
+            v, pub_pct = get(o), o[pct_key]
+            if (v is None) != (pub_pct is None):
+                place_bad.append(f"{o['code']} {pct_key}: value {v}, percentile {pub_pct}")
+                continue
+            if v is None:
+                continue
+            below = sum(1 for x in pool if x < v)
+            same = sum(1 for x in pool if x == v)
+            pct = 100 * (below + 0.5 * same) / len(pool)
+            if abs(pct - pub_pct) > 0.05 + 1e-9:
+                place_bad.append(f"{o['code']} {pct_key}: counted {pct:.2f}, published {pub_pct}")
+    if place_bad:
+        sys.exit("build_data: percentile placement checks failed; nothing written.\n  " + "\n  ".join(place_bad[:20]))
+    # HeroLines: eight major groups, all on one quarter axis, each starting at 100 in 2010Q4.
+    # etl_jobs_online.py asserts the 100 for all 286 series; asserted again here because
+    # this script reads the out/ CSVs, which can change without the ETL being rerun.
+    hero_groups = demand_major["groups"]
+    if len(hero_groups) != 8:
+        sys.exit(f"build_data: demand/major.json has {len(hero_groups)} major groups, not 8; nothing written.")
+    hero_axis = [p["quarter"] for p in next(iter(hero_groups.values()))["series"]]
+    for code, g in hero_groups.items():
+        if [p["quarter"] for p in g["series"]] != hero_axis:
+            sys.exit(f"build_data: major group {code} is not on the same quarter axis as the others; nothing written.")
+        if g["series"][0]["quarter"] != "2010Q4" or g["series"][0]["index_value"] != 100.0:
+            sys.exit(f"build_data: major group {code} does not start at 100 in 2010Q4; nothing written.")
 
     repeated = [c for c, d in details.items()
                 if len({t["minor_code"] for t in d["what"]["tasks"]}) != len(d["what"]["tasks"])]

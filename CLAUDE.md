@@ -258,7 +258,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 ### `build_data.py`（已完成）
 运行 `python -I etl/build_data.py` 输出到 `build/data/`（`meta.json`、`occupations.json`、`occupation/{T码}.json`、`demand/unit/{四位码}.json`、`demand/major.json`）。所有校验先于写入，报错即退出码 1、不动原文件。
 
-- **规则：不变量在构建时断言，不在渲染时抛错**（2026-12-22 定）。数据该满足的条件（排序、取值范围、组数够不够）写进 `build_data.py`（或 ETL），不满足就退出码 1、不写文件，和 2010Q4 = 100 那条一样，坏数据到不了线上。前端只做防御性兜底（缺数据就不画那一块、显示 `—`），**不 `throw`**：渲染时抛错等于线上白屏。前端要依赖的常量（如 `AXIS_MAX`）由构建脚本从源码读出再断言，别两边各写一份。
+- **规则：不变量在构建时断言，不在渲染时抛错**（2026-12-22 定）。数据该满足的条件（排序、取值范围、组数够不够）写进 `build_data.py`（或 ETL），不满足就退出码 1、不写文件，和 2010Q4 = 100 那条一样，坏数据到不了线上。前端只做防御性兜底（缺数据就不画那一块、显示 `—`），**不 `throw`**：渲染时抛错等于线上白屏。**现状（2026-12-22）：渲染代码里已没有任何 `throw`**；`web/src` 里剩下的 `throw` / `Promise.reject` 都在取数的 Promise 里，由 `useAsync` 接住显示成错误信息。唯一保留的渲染时检查是 `checkHeadline()`（两份实现对账，对不上只提示 + `console.error`，见 TODO 的 Node 步骤）。新增代码照此办理，提交前可 `grep -rn "throw " web/src` 自查。前端要依赖的常量（如 `AXIS_MAX`）由构建脚本从源码读出再断言，别两边各写一份。
 
 - **五种需求模式**（定义见 `meta.json` 的 `demand_rules`）：
   - `unit`：最新一季有数据 → 本职业序列
@@ -297,7 +297,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - **未完成（2026-12-21 刷新时漏掉了）**：把 `fact_occupation_annual_change` 和 `fact_national_annual_change_monthly` 的 `period_range` 推回 `etl_jobs_online.py` 的 `metadata.json`。原计划在那次换数据时顺手做，实际没做，仍待完成。
 - **未修（2026-12-22 查出）**：分析页 04 小倍数是 220×120 固定 viewBox 按宽缩放（390 下 0.65 倍、1440 下 1.2 倍）。图里没有 SVG 文字（轴标签是 HTML），线用 `non-scaling-stroke` 不受影响；只有端点圆圈跟着缩放（r 从 3 变成约 1.95px / 3.6px），且 390 下每格绘图区只有约 143×78px。01/02 区间条已按实测宽度 1:1 绘制，03 条形和英雄区文字是 HTML，都没有这个问题。
 - **TODO：构建时加一个 Node 步骤跑前端那份实现来对账**。`checkHeadline()` 目前在分析页渲染时比对（不抛错，只提示 + `console.error`）。以后在构建时用 Node 跑前端的 `fiveNumbers` / `payByTraining` 对 `occupations.json` 重算，与 `meta.headline` 比对，不一致退出码 1——两份实现都在构建时，线上就完全没有渲染时检查了。
-- **未改（2026-12-22 查出，仍违反「构建时断言」规则）**：前端还剩几处渲染时 `throw`：`HeroLines.tsx` 三处（八个大类、各组季度轴一致、首季 = 100；**首页**，抛错会白屏）、`PayByTraining.tsx` 的「无年数必须是 No specific training」（分析页）、`api.ts` 的百分位复现检查（详情页）。`api.ts` 里两处取数失败的 `throw` 由 `useAsync` 接住显示错误，不算。
+- ~~**未改：前端还剩几处渲染时 `throw`**~~（2026-12-22 已全部搬到 `build_data.py`）：`api.ts` 的 `placeAmong()` 分位复现（详情页，现对每个职业的薪资 / 培训分位逐条重数）、`HeroLines.tsx` 三条（八个大类、同一季度轴、首季 2010Q4 = 100；第三条 `etl_jobs_online.py` 已对 286 条断言过，仍在 `build_data.py` 再断言一次，因为它读的是 `out/` 的 CSV，可能没重跑 ETL 就被改过）、`PayByTraining.tsx` 的「无年数 ⇔ No specific training」。
 - **前瞻风险**：Stats NZ 的 NOL（六位码）正在逐步取代 ANZSCO，MBIE 目前仍用 ANZSCO 四位码，暂不受影响；未来若切换则对照表需重做。
 
 ---

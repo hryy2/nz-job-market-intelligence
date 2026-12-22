@@ -34,14 +34,13 @@ export function heroSeries(major: MajorDemand): HeroSeries[] {
 export const HERO_COLOUR = { high: '#34E8A4', low: '#7CC6FE', other: 'rgba(226, 232, 240, 0.34)' };
 
 export function HeroLines({ major }: { major: MajorDemand }) {
+  const clipId = `hero-clip-${useId().replace(/:/g, '')}`;
+  // Eight groups on one quarter axis, each from 100 in 2010Q4: asserted in build_data.py.
+  // If that ever fails here the hero draws no lines (never thrown: it would blank the home page).
   const codes = Object.keys(major.groups).sort();
-  if (codes.length !== 8) throw new Error(`hero expects 8 ANZSCO major groups, got ${codes.length}`);
+  if (codes.length !== 8) return null;
   const quarters = major.groups[codes[0]].series.map((p) => p.quarter);
-  for (const c of codes) {
-    const q = major.groups[c].series.map((p) => p.quarter);
-    if (q.join() !== quarters.join()) throw new Error(`major group ${c}: quarters differ from group ${codes[0]}`);
-    if (major.groups[c].series[0].index_value !== 100) throw new Error(`major group ${c} does not start at 100`);
-  }
+  if (codes.some((c) => major.groups[c].series.map((p) => p.quarter).join() !== quarters.join())) return null;
   const ranked = heroSeries(major);
   const vals = codes.flatMap((c) => major.groups[c].series.map((p) => p.index_value)).filter((v): v is number => v !== null);
   const axis = fitAxis(vals, 4, 0.04);
@@ -65,7 +64,6 @@ export function HeroLines({ major }: { major: MajorDemand }) {
   // highlighted lines drawn last, on top
   const order = [...ranked].sort((a, b) => (a.rank ? 1 : 0) - (b.rank ? 1 : 0));
   const last = quarters.length - 1;
-  const clipId = `hero-clip-${useId().replace(/:/g, '')}`;
   const label = ranked
     .map((s) => `${s.name} ${s.latest === null ? 'no figure' : formatIndex(s.latest)}`)
     .join('; ');

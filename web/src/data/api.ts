@@ -274,10 +274,12 @@ export function flatBandNote(meta: Meta): string {
 // Where one value sits among the others, counted from the data: how many are below,
 // equal, above. The plain-words sentences on the profile cards are built from these
 // counts, not read back from a percentile. `published` is the mid-rank percentile from
-// build_data.py; the counts must reproduce it, or this throws (same formula, CLAUDE.md
-// 比较字段), so the words and the small-print number can never disagree.
+// build_data.py; the counts must reproduce it (same formula, CLAUDE.md 比较字段), so the
+// words and the small-print number can never disagree. build_data.py asserts this for every
+// occupation; if it ever fails here, null is returned and the plain-words line is left out.
+// Never thrown: that would blank the detail page.
 export type Placement = { below: number; same: number; above: number; n: number };
-export function placeAmong(values: number[], v: number, published: number): Placement {
+export function placeAmong(values: number[], v: number, published: number): Placement | null {
   let below = 0;
   let same = 0;
   for (const x of values) {
@@ -286,9 +288,7 @@ export function placeAmong(values: number[], v: number, published: number): Plac
   }
   const n = values.length;
   const pct = (100 * (below + 0.5 * same)) / n;
-  if (Math.abs(pct - published) > 0.05) {
-    throw new Error(`placement ${pct.toFixed(2)} does not reproduce published percentile ${published}`);
-  }
+  if (!(Math.abs(pct - published) <= 0.05 + 1e-9)) return null;
   return { below, same, above: n - below - same, n };
 }
 
