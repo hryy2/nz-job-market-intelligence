@@ -13,7 +13,8 @@
 // draws nothing: render code never throws (CLAUDE.md), which would blank the page.
 import type { DemandMode, IndustryDemand, MajorDemand, MajorPoint, Meta } from './api';
 
-export type MajorChange = { code: string; name: string; pct: number | null; quarter: string };
+// index: the latest index level (Dec 2010 = 100), so index − 100 is the % change since Dec 2010.
+export type MajorChange = { code: string; name: string; pct: number | null; index: number | null; quarter: string };
 
 // Latest-quarter annual % change per major group, ranked by that change rate
 // (never by index level: CLAUDE.md hard constraint 1). yoy_pct is calculated by our ETL
@@ -40,7 +41,7 @@ function latestChanges(
 ): MajorChange[] | null {
   const rows = groups.map((g) => {
     const last = g.series[g.series.length - 1];
-    return { code: g.code, name: g.name, pct: last.yoy_pct, quarter: last.quarter };
+    return { code: g.code, name: g.name, pct: last.yoy_pct, index: last.index_value, quarter: last.quarter };
   });
   if (rows.some((r) => r.quarter !== asOfQuarter)) return null;
   return rows.sort((a, b) => (b.pct ?? -Infinity) - (a.pct ?? -Infinity));

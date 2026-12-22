@@ -1580,6 +1580,27 @@ svg {
 .ind-val.pos {
   color: var(--pos);
 }
+/* 05: a fourth column, change since Dec 2010, plain ink (not up/down colour) */
+.ind-list--base .ind-row {
+  grid-template-columns: 245px minmax(0, 1fr) 88px 104px;
+}
+.ind-base {
+  font: 500 var(--fs-label) / 1.3 var(--font-mono);
+  color: var(--ink-2);
+  text-align: right;
+  white-space: nowrap;
+}
+.ind-head {
+  font: 500 var(--fs-label) / 1.3 var(--font-mono);
+  color: var(--ink-muted);
+  margin-bottom: -6px;
+}
+.ind-head .ind-val,
+.ind-head .ind-base {
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: normal;
+}
 .ind-val.neg {
   color: var(--neg);
 }
@@ -1599,6 +1620,12 @@ svg {
   }
   .ind-name {
     grid-column: 1 / -1;
+  }
+  .ind-list--base .ind-row {
+    grid-template-columns: minmax(0, 1fr) 76px 76px;
+  }
+  .ind-head .ind-name {
+    display: none;
   }
 }
 

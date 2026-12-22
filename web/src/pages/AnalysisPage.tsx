@@ -33,8 +33,8 @@ function joinWords(items: string[]): string {
 
 // "rose the most" / "fell the most", and for a highest that fell or a lowest that rose,
 // "fell the least" / "rose the least": the words follow the sign of the figure.
-function extremeWords(b: MajorChange, end: 'top' | 'bottom'): string {
-  const up = (b.pct ?? 0) >= 0;
+function extremeWords(v: number, end: 'top' | 'bottom'): string {
+  const up = v >= 0;
   return end === 'top' ? (up ? 'rose the most' : 'fell the least') : up ? 'rose the least' : 'fell the most';
 }
 
@@ -76,6 +76,14 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
   const indTop = indWithPct[0];
   const indBottom = indWithPct[indWithPct.length - 1];
   const indFlat = indWithPct.filter((b) => changeDir(b.pct as number, flatBand) === 'flat').length;
+  // Change since each one's own Dec 2010 level (index − 100); build_data.py asserts every
+  // industry has a latest index value. What is observed only, never a reason.
+  const indByBase = [...indBars]
+    .filter((b): b is MajorChange & { index: number } => b.index !== null)
+    .sort((a, b) => b.index - a.index);
+  const baseTop = indByBase[0];
+  const baseBottom = indByBase[indByBase.length - 1];
+  const belowBase = indByBase.filter((b) => b.index < 100).map((b) => b.name);
 
   // Facts for the pay chart's sentences, computed from the data, never written in.
   const payStats = useMemo(() => {
@@ -400,11 +408,26 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
                 {indTop && indBottom && indTop !== indBottom ? (
                   <>
                     In {quarterLabel(asOf)}, online job ads in <strong>{indTop.name}</strong>{' '}
-                    {extremeWords(indTop, 'top')} on a year earlier (
+                    {extremeWords(indTop.pct as number, 'top')} on a year earlier (
                     <span className="num">{formatSignedPct(indTop.pct as number)}</span>) and those in{' '}
-                    <strong>{indBottom.name}</strong> {extremeWords(indBottom, 'bottom')} (
+                    <strong>{indBottom.name}</strong> {extremeWords(indBottom.pct as number, 'bottom')} (
                     <span className="num">{formatSignedPct(indBottom.pct as number)}</span>). {indFlat} of the{' '}
                     {indWithPct.length} industries are within the flat band.
+                    {baseTop && baseBottom && baseTop !== baseBottom && (
+                      <>
+                        {' '}Since Dec 2010, <strong>{baseTop.name}</strong> {extremeWords(baseTop.index - 100, 'top')} (
+                        <span className="num">{formatSignedPct(baseTop.index - 100)}</span>) and{' '}
+                        <strong>{baseBottom.name}</strong> {extremeWords(baseBottom.index - 100, 'bottom')} (
+                        <span className="num">{formatSignedPct(baseBottom.index - 100)}</span>),{' '}
+                        <span className="num">{(baseTop.index - baseBottom.index).toFixed(1)}</span> percentage points
+                        apart.{' '}
+                        {belowBase.length === 0
+                          ? 'None is below its Dec 2010 level.'
+                          : belowBase.length === 1
+                            ? `${belowBase[0]} is the only industry below its Dec 2010 level.`
+                            : `${joinWords(belowBase)} are below their Dec 2010 levels.`}
+                      </>
+                    )}
                   </>
                 ) : (
                   <>How much more or less each of MBIE's industries was advertised online than a year earlier.</>
@@ -413,7 +436,8 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
               <p className="caption sec-limits">
                 Calculated by us from MBIE's index: MBIE publishes only an index for these series. A{' '}
                 <strong>change rate</strong>, not a count of job ads, so it does not compare the size of industries.
-                The ±{flatBand}% flat band is our choice; MBIE defines none.
+                The ±{flatBand}% flat band is our choice; MBIE defines none. Change since Dec 2010 is each
+                industry against its own Dec 2010 level, not a comparison of size between industries.
               </p>
             </div>
             <SecInfo
@@ -441,7 +465,7 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
                   Could not load demand/industry.json: {industry.error}
                 </div>
               )}
-              <ChangeBars rows={indBars} flatBand={flatBand} label="Industry annual change in advertising" />
+              <ChangeBars rows={indBars} flatBand={flatBand} label="Industry annual change in advertising" sinceBase />
               <p className="caption mono" style={{ marginTop: '14px' }}>
                 MBIE data to {quarterLabel(asOf)}
               </p>

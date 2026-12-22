@@ -410,6 +410,11 @@ def main(root):
             errors.append(f"industry {name!r} is not on the major-group quarter axis")
         elif s[0]["quarter"] != "2010Q4" or s[0]["index_value"] != 100.0:
             errors.append(f"industry {name!r} does not start at 100 in 2010Q4")
+    # 05's cumulative column and sentence read every industry's latest index level.
+    no_level = [n for n, s in industry_series.items() if s and s[-1]["index_value"] is None]
+    if no_level:
+        errors.append(f"industries {no_level} have no index value for the latest quarter; "
+                      "section 05 shows each one's change since Dec 2010")
     industry_with_yoy = sum(1 for s in industry_series.values() if s and s[-1]["yoy_pct"] is not None)
     if industry_with_yoy < 2:
         errors.append(f"only {industry_with_yoy} industry series have yoy_pct for the latest quarter; "
