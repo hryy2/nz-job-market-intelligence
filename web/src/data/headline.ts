@@ -6,12 +6,12 @@
 // analysis page recomputes them from occupations.json with the code that draws 01 and
 // 02 and, if any differs, says so on the page and logs both values (checkHeadline). Major-group
 // change is read from demand/major.json by majorChanges(), the same function section 03 draws
-// its bars from.
+// its bars from; industryChanges() is the same rule for section 05's ten industries.
 //
 // Invariants (each group ends on meta's quarter, the five demand modes cover every published
 // occupation) are asserted in build_data.py. Here a broken one returns null and the caller
 // draws nothing: render code never throws (CLAUDE.md), which would blank the page.
-import type { DemandMode, MajorDemand, Meta } from './api';
+import type { DemandMode, IndustryDemand, MajorDemand, MajorPoint, Meta } from './api';
 
 export type MajorChange = { code: string; name: string; pct: number | null; quarter: string };
 
@@ -20,9 +20,27 @@ export type MajorChange = { code: string; name: string; pct: number | null; quar
 // from MBIE's index. Every group must end on the quarter meta.json says the index data
 // runs to, or the home page would quote a different quarter from the one it labels.
 export function majorChanges(major: MajorDemand, asOfQuarter: string | undefined): MajorChange[] | null {
-  const rows = Object.entries(major.groups).map(([code, g]) => {
+  return latestChanges(
+    Object.entries(major.groups).map(([code, g]) => ({ code, name: g.name, series: g.series })),
+    asOfQuarter
+  );
+}
+
+// Section 05: the ten MBIE industry series, by the same rule as 03.
+export function industryChanges(ind: IndustryDemand, asOfQuarter: string | undefined): MajorChange[] | null {
+  return latestChanges(
+    ind.industries.map((i) => ({ code: i.name, name: i.name, series: i.series })),
+    asOfQuarter
+  );
+}
+
+function latestChanges(
+  groups: { code: string; name: string; series: MajorPoint[] }[],
+  asOfQuarter: string | undefined
+): MajorChange[] | null {
+  const rows = groups.map((g) => {
     const last = g.series[g.series.length - 1];
-    return { code, name: g.name, pct: last.yoy_pct, quarter: last.quarter };
+    return { code: g.code, name: g.name, pct: last.yoy_pct, quarter: last.quarter };
   });
   if (rows.some((r) => r.quarter !== asOfQuarter)) return null;
   return rows.sort((a, b) => (b.pct ?? -Infinity) - (a.pct ?? -Infinity));
@@ -55,7 +73,7 @@ export function checkHeadline(
   return out;
 }
 
-// Section 06's counts (meta.demand_modes) must cover every published occupation.
+// Section 07's counts (meta.demand_modes) must cover every published occupation.
 const MODES: DemandMode[] = ['unit', 'unit_unpublished', 'unit_sparse', 'major_fallback', 'none'];
 export function demandModeCounts(meta: Meta): Record<DemandMode, number> | null {
   const out = Object.fromEntries(MODES.map((m) => [m, meta.demand_modes[m] ?? 0])) as Record<DemandMode, number>;

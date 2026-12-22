@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { SiteData } from '../App';
+import { ChangeBars, changeDir } from '../components/ChangeBars';
 import { CoveragePanel } from '../components/CoveragePanel';
 import { MajorTrendChart, WINDOW as TREND_WINDOW } from '../components/MajorTrendChart';
 import { AXIS_MAX, fiveNumbers, nearestRank, PayByField, PayRangeRows, payValue } from '../components/PayByField';
@@ -13,21 +14,31 @@ import {
   formatNZDCompact,
   formatNZDk1,
   formatSignedPct,
+  loadIndustryDemand,
   loadMajorDemand,
   quarterLabel,
   useAsync,
 } from '../data/api';
-import { checkHeadline, majorChanges } from '../data/headline';
+import { checkHeadline, industryChanges, majorChanges } from '../data/headline';
+import type { MajorChange } from '../data/headline';
 
-// "What the data shows": the six analysis sections, moved here from the home page
-// as they were (2026-12-22). The home page links to each by #/analysis/<section id>.
+// "What the data shows": the analysis sections (six moved here from the home page as they
+// were, 2026-12-22; 05 industry added the same day). The home page links to sections by
+// #/analysis/<section id>; ids never change with the numbering.
 
 // "a", "a and b", "a, b and c"
 function joinWords(items: string[]): string {
   return items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-export const ANALYSIS_SECTIONS = ['pay', 'training-pay', 'change', 'trends', 'fields', 'coverage'] as const;
+// "rose the most" / "fell the most", and for a highest that fell or a lowest that rose,
+// "fell the least" / "rose the least": the words follow the sign of the figure.
+function extremeWords(b: MajorChange, end: 'top' | 'bottom'): string {
+  const up = (b.pct ?? 0) >= 0;
+  return end === 'top' ? (up ? 'rose the most' : 'fell the least') : up ? 'rose the least' : 'fell the most';
+}
+
+export const ANALYSIS_SECTIONS = ['pay', 'training-pay', 'change', 'trends', 'industry', 'fields', 'coverage'] as const;
 export type AnalysisSection = (typeof ANALYSIS_SECTIONS)[number];
 
 type AnalysisPageProps = {
@@ -40,6 +51,7 @@ type AnalysisPageProps = {
 export function AnalysisPage({ site, section, onNavigate, onBrowseField }: AnalysisPageProps) {
   const { meta, listing } = site;
   const major = useAsync(loadMajorDemand, []);
+  const industry = useAsync(loadIndustryDemand, []);
   const asOf = meta.data_as_of.fact_vacancy_index_quarterly?.quarter;
   const flatBand = meta.comparisons.demand_direction.flat_band_pct;
   const trendStart = useMemo(() => {
@@ -53,12 +65,17 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
   // Same function the home page quotes its highest / lowest group from (data/headline.ts).
   // null (nothing drawn) if a group does not end on meta's quarter; build_data.py asserts it does.
   const bars = useMemo(() => (major.status === 'ok' ? majorChanges(major.data, asOf) ?? [] : []), [major, asOf]);
-  const vals = bars.map((b) => b.pct).filter((v): v is number => v !== null);
-  // the zero line sits where the data puts it; the ±band is always inside the track
-  const negMax = Math.max(flatBand, ...vals.map((v) => -v));
-  const posMax = Math.max(flatBand, ...vals);
-  const span = negMax + posMax;
-  const pctX = (v: number) => ((v + negMax) / span) * 100;
+
+  // 05: the ten MBIE industries, by the same rule. The lead quotes the highest and lowest of
+  // those with a figure (build_data.py asserts at least two have one).
+  const indBars = useMemo(
+    () => (industry.status === 'ok' ? industryChanges(industry.data, asOf) ?? [] : []),
+    [industry, asOf]
+  );
+  const indWithPct = indBars.filter((b) => b.pct !== null);
+  const indTop = indWithPct[0];
+  const indBottom = indWithPct[indWithPct.length - 1];
+  const indFlat = indWithPct.filter((b) => changeDir(b.pct as number, flatBand) === 'flat').length;
 
   // Facts for the pay chart's sentences, computed from the data, never written in.
   const payStats = useMemo(() => {
@@ -107,7 +124,7 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
 
   // Arriving from a home-page figure: scroll to its section once the charts above it are drawn
   // (the demand charts change the page height when demand/major.json arrives).
-  const ready = major.status !== 'loading';
+  const ready = major.status !== 'loading' && industry.status !== 'loading';
   useEffect(() => {
     if (!section || !ready) return;
     const id = requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView({ block: 'start' }));
@@ -335,27 +352,7 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
                   Could not load demand/major.json: {major.error}
                 </div>
               )}
-              <div className="ind-list" role="list" aria-label="Major group annual change in advertising">
-                {bars.map((b) => {
-                  const dir = b.pct === null ? null : Math.abs(b.pct) < flatBand ? 'flat' : b.pct > 0 ? 'up' : 'down';
-                  const cls = dir === 'up' ? 'pos' : dir === 'down' ? 'neg' : 'flat';
-                  const left = b.pct === null ? 0 : Math.min(pctX(0), pctX(b.pct));
-                  const w = b.pct === null ? 0 : Math.abs(pctX(b.pct) - pctX(0));
-                  return (
-                    <div key={b.code} role="listitem" className="ind-row">
-                      <span className="ind-name">{b.name}</span>
-                      <span className="ind-track" aria-hidden="true">
-                        <span className="ind-band" style={{ left: `${pctX(-flatBand)}%`, width: `${pctX(flatBand) - pctX(-flatBand)}%` }} />
-                        <span className="ind-zero" style={{ left: `${pctX(0)}%` }} />
-                        {b.pct !== null && <span className={`ind-bar ${cls}`} style={{ left: `${left}%`, width: `${w}%` }} />}
-                      </span>
-                      <span className={`ind-val num ${cls}`}>
-                        {b.pct === null ? '—' : `${dir === 'flat' ? '→' : dir === 'up' ? '↗' : '↘'} ${formatSignedPct(b.pct)}`}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+              <ChangeBars rows={bars} flatBand={flatBand} label="Major group annual change in advertising" />
               <p className="caption mono" style={{ marginTop: '14px' }}>
                 MBIE data to {quarterLabel(asOf)}
               </p>
@@ -391,9 +388,70 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
           {major.status === 'ok' && <MajorTrendChart major={major.data} asOfQuarter={asOf} flatBand={flatBand} />}
         </section>
 
-        {/* 05 FIELDS */}
+        {/* 05 ANNUAL CHANGE BY INDUSTRY, BARS (same chart and rules as 03) */}
+        <section className="sec" id="industry" aria-labelledby="industry-heading">
+          <div className="eyebrow">05 · MBIE Jobs Online · annual change by industry</div>
+          <h2 id="industry-heading" className="h1 sec__title">
+            The same question, by industry
+          </h2>
+          <div className="sec-intro">
+            <div>
+              <p className="lede" style={{ marginBottom: 0 }}>
+                {indTop && indBottom && indTop !== indBottom ? (
+                  <>
+                    In {quarterLabel(asOf)}, online job ads in <strong>{indTop.name}</strong>{' '}
+                    {extremeWords(indTop, 'top')} on a year earlier (
+                    <span className="num">{formatSignedPct(indTop.pct as number)}</span>) and those in{' '}
+                    <strong>{indBottom.name}</strong> {extremeWords(indBottom, 'bottom')} (
+                    <span className="num">{formatSignedPct(indBottom.pct as number)}</span>). {indFlat} of the{' '}
+                    {indWithPct.length} industries are within the flat band.
+                  </>
+                ) : (
+                  <>How much more or less each of MBIE's industries was advertised online than a year earlier.</>
+                )}
+              </p>
+              <p className="caption sec-limits">
+                Calculated by us from MBIE's index: MBIE publishes only an index for these series. A{' '}
+                <strong>change rate</strong>, not a count of job ads, so it does not compare the size of industries.
+                The ±{flatBand}% flat band is our choice; MBIE defines none.
+              </p>
+            </div>
+            <SecInfo
+              rows={[
+                { label: 'Source', value: 'MBIE Jobs Online index, national, by industry; annual change calculated by us' },
+                { label: 'Data', value: `${quarterLabel(asOf)} vs the same quarter a year earlier` },
+              ]}
+            >
+              <p>
+                Industries are a separate breakdown in MBIE's data, not the ANZSCO groups in 03.
+              </p>
+            </SecInfo>
+          </div>
+          <div className="bar-split">
+            <div className="bar-note">
+              <div className="legend-inline mono">
+                <span><i style={{ background: 'var(--pos)' }} />Up</span>
+                <span><i style={{ background: 'var(--ink-muted)' }} />Flat (±{flatBand}%)</span>
+                <span><i style={{ background: 'var(--neg)' }} />Down</span>
+              </div>
+            </div>
+            <div>
+              {industry.status === 'error' && (
+                <div className="callout-terra" role="alert">
+                  Could not load demand/industry.json: {industry.error}
+                </div>
+              )}
+              <ChangeBars rows={indBars} flatBand={flatBand} label="Industry annual change in advertising" />
+              <p className="caption mono" style={{ marginTop: '14px' }}>
+                MBIE data to {quarterLabel(asOf)}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 06 FIELDS */}
         <section className="sec" id="fields" aria-labelledby="fields-heading">
-          <div className="eyebrow">05 · {fields.length} Tahatū fields</div>
+          <div className="eyebrow">06 · {fields.length} Tahatū fields</div>
           <h2 id="fields-heading" className="h1 sec__title">
             Browse by field
           </h2>
@@ -443,9 +501,9 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
 
       <div className="band-fog bleed">
         <div className="page">
-          {/* 06 COVERAGE */}
+          {/* 07 COVERAGE */}
           <section className="sec sec--last" id="coverage" aria-labelledby="coverage-heading">
-            <div className="eyebrow">06 · Data coverage</div>
+            <div className="eyebrow">07 · Data coverage</div>
             <h2 id="coverage-heading" className="h1 sec__title">
               What demand data each occupation has
             </h2>

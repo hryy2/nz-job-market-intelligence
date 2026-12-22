@@ -174,6 +174,13 @@ export type MajorDemand = {
   national_total: { _source: string; series: MajorPoint[] };
 };
 
+// MBIE's ten national industry series (analysis section 05); yoy_pct calculated by our ETL.
+export type IndustryDemand = {
+  _note: string;
+  data_as_of: string;
+  industries: { name: string; series: MajorPoint[] }[];
+};
+
 const cache = new Map<string, Promise<unknown>>();
 
 function getJSON<T>(path: string): Promise<T> {
@@ -210,6 +217,7 @@ export const loadOccupation = (code: string) => {
 // `file` comes from the occupation's mapping.demand (e.g. "demand/unit/3322.json").
 export const loadUnitDemand = (file: string) => getJSON<UnitDemand>(file);
 export const loadMajorDemand = () => getJSON<MajorDemand>('demand/major.json');
+export const loadIndustryDemand = () => getJSON<IndustryDemand>('demand/industry.json');
 
 export type Async<T> = { status: 'loading' } | { status: 'error'; error: string } | { status: 'ok'; data: T };
 

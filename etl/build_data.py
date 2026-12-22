@@ -10,6 +10,7 @@ hard constraint 3):
   occupation/{code}.json    detail page: what / entry / pay / mapping
   demand/unit/{anzsco}.json MBIE annual % change for one ANZSCO 4-digit group
   demand/major.json         MBIE national quarterly index + yoy, 8 major groups + national total (TotalsIndex)
+  demand/industry.json      MBIE national quarterly index + yoy, 10 industries (analysis section 05)
 
 DATA CONTRACT -- the frontend must honour these; they are not decoration:
 
@@ -393,6 +394,27 @@ def main(root):
     elif num(total_rows[0]["index_value"]) != 100.0 or total_rows[0]["quarter"] != "2010Q4":
         errors.append("National TotalsIndex does not start at 100 in 2010Q4")
 
+    # Industry: MBIE's ten national industry series, drawn as bars in analysis section 05 with the
+    # same rules as 03 (yoy_pct calculated by our ETL from index_value). Regional industry series
+    # are not used.
+    industry_rows = [r for r in q_index if r["scope"] == "National" and r["dim_type"] == "industry"]
+    industry_series = defaultdict(list)
+    for r in sorted(industry_rows, key=lambda r: r["period_start"]):
+        industry_series[r["dim_value"]].append({
+            "period_start": r["period_start"], "quarter": r["quarter"],
+            "index_value": num(r["index_value"]), "yoy_pct": num(r["yoy_pct"])})
+    if len(industry_series) != 10:
+        errors.append(f"{len(industry_series)} national industry series, expected 10")
+    for name, s in industry_series.items():
+        if [p["quarter"] for p in s] != major_axis:
+            errors.append(f"industry {name!r} is not on the major-group quarter axis")
+        elif s[0]["quarter"] != "2010Q4" or s[0]["index_value"] != 100.0:
+            errors.append(f"industry {name!r} does not start at 100 in 2010Q4")
+    industry_with_yoy = sum(1 for s in industry_series.values() if s and s[-1]["yoy_pct"] is not None)
+    if industry_with_yoy < 2:
+        errors.append(f"only {industry_with_yoy} industry series have yoy_pct for the latest quarter; "
+                      "section 05 quotes a highest and a lowest")
+
     if errors:
         print(f"build_data: {len(errors)} problem(s); nothing written.", file=sys.stderr)
         for e in errors:
@@ -424,6 +446,15 @@ def main(root):
                         "index_value": num(r["index_value"]), "yoy_pct": num(r["yoy_pct"])}
                        for r in total_rows],
         },
+    }
+    demand_industry = {
+        "_source": "fact_vacancy_index_quarterly.csv: scope=National, dim_type=industry; "
+                   "index_value, yoy_pct calculated by our ETL from index_value",
+        "_note": "Every series is set to 100 at the Dec-2010 quarter. Levels of different series "
+                 "compare only as change since Dec 2010, never as size or number of ads; yoy_pct "
+                 "compares growth rates.",
+        "data_as_of": q_end,
+        "industries": [{"name": n, "series": industry_series[n]} for n in sorted(industry_series)],
     }
 
     # Full quarter axis; unpublished quarters are null, never zero (contract 6).
@@ -803,6 +834,12 @@ def main(root):
     if off:
         sys.exit(f"build_data: major groups {off} do not end at {idx_quarter}, the quarter meta.json "
                  "says the index runs to; nothing written.")
+    # industryChanges() (section 05): the same, for the ten industry series.
+    off = {i["name"]: i["series"][-1]["quarter"] for i in demand_industry["industries"]
+           if i["series"][-1]["quarter"] != idx_quarter}
+    if off:
+        sys.exit(f"build_data: industries {off} do not end at {idx_quarter}, the quarter meta.json "
+                 "says the index runs to; nothing written.")
     # demandModeCounts() / CoveragePanel: the five modes, and only they, cover every published occupation.
     mode_names = set(meta["demand_rules"]["modes"])
     if set(meta["demand_modes"]) - mode_names:
@@ -964,6 +1001,7 @@ def main(root):
     for code, d in demand_unit.items():
         dump(os.path.join("demand", "unit", f"{code}.json"), d)
     dump(os.path.join("demand", "major.json"), demand_major)
+    dump(os.path.join("demand", "industry.json"), demand_industry)
 
     # every pointer in a detail file must resolve
     for c, d in details.items():
@@ -1007,7 +1045,7 @@ def main(root):
           dict(Counter(o["demand_direction"] for o in listing if o["demand_direction"])),
           f"flat band ±{FLAT_BAND_PCT}%")
     print(f"wrote {final}: meta.json, occupations.json, {len(details)} occupation/, "
-          f"{len(demand_unit)} demand/unit/, demand/major.json")
+          f"{len(demand_unit)} demand/unit/, demand/major.json, demand/industry.json")
     for todo in attribution_todos:
         print("WARNING (ATTRIBUTION.txt, not published):", todo, file=sys.stderr)
 
