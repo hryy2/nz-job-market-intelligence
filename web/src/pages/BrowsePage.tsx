@@ -425,7 +425,7 @@ export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
             <p className="pick-tray__rule">
               {full
                 ? 'Two ticked, the most a comparison takes. Untick one to pick a different occupation.'
-                : 'Tick one more to compare. A comparison takes two occupations.'}
+                : 'A comparison takes two occupations: tick one more row.'}
             </p>
             {full ? (
               <a
@@ -437,7 +437,7 @@ export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
               </a>
             ) : (
               <button type="button" className="btn pick-tray__go" disabled>
-                Compare<span className="pick-tray__long"> these two</span> →
+                Pick one more
               </button>
             )}
           </div>
