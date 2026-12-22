@@ -12,7 +12,7 @@ export const TRAINING_BANDS = [
   { key: '3', name: 'Up to 3 years', lo: 3, hi: 3 },
   { key: '4', name: 'Up to 4 years', lo: 4, hi: 4 },
   { key: '5', name: 'Up to 5 years', lo: 5, hi: 5 },
-  { key: '6-15', name: 'Up to 6–15 years', lo: 6, hi: 15 },
+  { key: '6-15', name: 'Over 5 years', lo: 6, hi: 15 }, // upper ends of 6 to 15 years
 ] as const;
 
 export type TrainingBand = RangeGroup & { five: FiveNum; short: string };
@@ -56,7 +56,7 @@ export function payByTraining(listing: ListingEntry[]) {
   const bands: TrainingBand[] = !valid ? [] : TRAINING_BANDS.flatMap((b) => {
     const occs = drawn.filter((o) => (o.training.max_years as number) >= b.lo && (o.training.max_years as number) <= b.hi);
     const five = fiveNumbers(occs.map(payValue));
-    return five ? [{ key: b.key, name: b.name, short: b.key === '1' ? '1-year' : `${b.key}-year`, occs, five }] : [];
+    return five ? [{ key: b.key, name: b.name, short: b.key === '1' ? '1-year' : b.key === '6-15' ? 'over-5-year' : `${b.key}-year`, occs, five }] : [];
   });
   // The sentences compare neighbouring bands and name the first and last: only state them
   // when every band is drawn, so they never compare across a missing row.

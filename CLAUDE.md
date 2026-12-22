@@ -234,6 +234,8 @@ MBIE 在 2024 年 7 月重做过管线，官网明确建议：*"users are advise
 - **项目名只有一个：`NZ Job Market Intelligence`**（旧名 `Mahi Tirohanga` 已全部移除）。
 - **ABS 原始发布文件 `12200 ANZSCO Version 1.2 Index...xls` 不入库**，需要时从 [ABS 1220.0 ANZSCO Version 1.2 页面](https://www.abs.gov.au/AUSSTATS/abs@.nsf/DetailsPage/1220.02013,%20Version%201.2?OpenDocument) 的 Downloads → Data Cubes 下载，放项目根目录保留原名，再跑 `build_anzsco_index.py`。
 - **薪资免责声明逐字引用 Tahatū 原文**（`build_data.py` 的 `PAY_DISCLAIMER`，https://tahatu.govt.nz/our-data），且两项前置条件（公开署名含 Stats NZ/IDI/IRD 段 + 逐字引用免责声明）已于 2026-12-16 满足。
+  - **每页一次**（2026-12-22 定）：凡显示 Tahatū 薪资数字的页面，在该页第一处薪资旁完整逐字引用一次（不折叠、不改字）；同页后面的薪资区块只放一行短指引指向它，不再整段重复。先例：详情页删了顶部卡那份、只留第 1 节；分析页留 01、02 改为指引（「Tahatū's note on its pay figures, quoted in full in 01, applies here too.」）。规矩原文只要求「逐字」，没要求每节一份；「每页一次」是我们定的。
+  - **待定**：首页 01 块显示 Tahatū 薪资中位数，但首页没有这段免责声明（只有页脚的 TEC 署名）。按「每页一次」首页缺一份，要不要加、加在哪，待决定。
 
 ---
 
@@ -363,4 +365,5 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
   | **描述图上已经看得见的东西**、操作提示（悬停、点击、Tab） | **删** |
 
   说明限制、来源、口径的不能删；必须的免责声明（Tahatū 薪资免责声明）**不能折叠也不能删**，只能压紧版式（小一号字、收窄内边距），文字一个字不改。分析页（原首页）各节顺序：眉题 → 大标题 → 一句意思（`.lede`）→ 一行限制与来源（`.sec-limits`）→ 免责声明（若有，`.sec-intro__full` 通栏，在分区头下方，不放右栏，否则它会比左栏高、把图往下推）→ 图例 → 图 → 折叠块。
+- **眉题只写页面身份**（2026-12-22 定）：首页「NZ Job Market Intelligence」、分析页「Analysis」、Browse「Directory · N occupations」、详情页为领域名；「MBIE data to …」之类数据凭证交给导航栏。**但导航栏的数据行在 ≤ 960px 隐藏**（`.bar__meta`），所以每页内容里仍须各自写明数据截止（首页深色数据条、分析页 03/04/06 的图注与信息框、Browse 信息框与同比列表头）。删页内日期前先确认窄屏下还有一处。
 - **旧令牌清理**：`--fern`、`--terra`、`--ink-3/4/5`、`--font-serif` 等在 `:root` 留作别名供 Browse/详情页过渡，下次改这两页时顺手换掉。

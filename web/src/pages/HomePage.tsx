@@ -72,7 +72,7 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
       <section className="hero bleed" aria-labelledby="home-heading">
         {major.status === 'ok' && <HeroLines major={major.data} />}
         <div className="hero__inner">
-          <div className="hero__eyebrow mono">NZ Job Market Intelligence · MBIE data to {quarterLabel(asOf)}</div>
+          <div className="hero__eyebrow mono">NZ Job Market Intelligence</div>
           <h1 id="home-heading" className="hero__title">
             {meta.counts.published} careers in Aotearoa, one at a time.
           </h1>
@@ -85,14 +85,14 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
         {major.status === 'ok' && hero && (
           <p className="hero__caption page mono">
             <span>
-              MBIE's national job-ad index for the eight ANZSCO major groups, Dec 2010 = 100, to{' '}
-              {quarterLabel(asOf)}. Height is change since Dec 2010, not the number of ads.
+              Job-ad index, eight ANZSCO major groups, Dec 2010 = 100. Height is change since Dec 2010, not the
+              number of ads.
             </span>
             <span className="hero__key">
               {hero.filter((s) => s.rank === 'high').map((s) => (
                 <span key={s.code}>
                   <i style={{ background: HERO_COLOUR.high }} />
-                  Highest in {quarterLabel(asOf)}: {s.name} {s.latest === null ? '' : formatIndex(s.latest)}
+                  Highest: {s.name} {s.latest === null ? '' : formatIndex(s.latest)}
                 </span>
               ))}
               {hero.filter((s) => s.rank === 'low').map((s) => (

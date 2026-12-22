@@ -118,7 +118,7 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
     <main>
       <section className="bleed browse-head">
         <div className="page">
-          <div className="eyebrow">Analysis · MBIE data to {quarterLabel(asOf)} · Tahatū</div>
+          <div className="eyebrow">Analysis</div>
           <h1 className="h1 sec__title">What the data shows</h1>
           <p className="lede" style={{ marginTop: '12px' }}>
             Pay and training across the {meta.counts.published} careers, which kinds of work are advertised more or
@@ -229,9 +229,14 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
                 { label: 'Shown', value: `${training.drawn} occupations with pay and a training time in years` },
               ]}
             />
-            <div className="sec-intro__full">
-              <PayDisclaimer d={meta.pay_disclaimer} compact />
-            </div>
+            {/* Tahatū's pay note is quoted once per page, in 01 (CLAUDE.md 设计系统 · 文字四类) */}
+            <p className="caption sec-intro__full sec-disclaimer-ref">
+              Tahatū's note on its pay figures, quoted in full in{' '}
+              <a href="#/analysis/pay" className="lnk" onClick={spaLinkClick(onNavigate, '#/analysis/pay')}>
+                01
+              </a>
+              , applies here too.
+            </p>
           </div>
           <div className="pf-key" style={{ marginTop: '28px' }}>
             <p className="pf-key__marks mono">
@@ -268,7 +273,8 @@ export function AnalysisPage({ site, section, onNavigate, onBrowseField }: Analy
               </p>
             )}
             <p>
-              Rows group occupations by the upper end of Tahatū's training time ("0–2 years" counts as 2). Each mark is
+              Rows group occupations by the upper end of Tahatū's training time ("0–2 years" counts as 2); the last row,
+              Over 5 years, has upper ends of 6 to 15 years. Each mark is
               one real occupation's value in that row (nearest-rank, nothing interpolated).
             </p>
             {training.overlapped.length > 0 && (

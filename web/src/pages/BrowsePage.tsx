@@ -138,7 +138,7 @@ export function BrowsePage({ site, initialFieldFilter = 'all', onNavigate }: Bro
       <section className="b-header bleed browse-head">
         <div className="page">
           <div className="eyebrow">
-            Directory · {meta.counts.published} occupations · MBIE data to {quarterLabel(asOf)}
+            Directory · {meta.counts.published} occupations
           </div>
           <h1 className="h1 sec__title">Every career, side by side</h1>
           <div className="sec-intro browse-intro">
