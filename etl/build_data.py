@@ -393,6 +393,32 @@ def main(root):
                       f"({len(major_axis)})")
     elif num(total_rows[0]["index_value"]) != 100.0 or total_rows[0]["quarter"] != "2010Q4":
         errors.append("National TotalsIndex does not start at 100 in 2010Q4")
+    else:
+        # Analysis 03-04's lead quotes the national total's latest annual change (MBIE's own
+        # all-jobs series, not a sum of the groups) and counts the groups above / below / equal
+        # to it (headline.ts nationalComparison). Same quarter for all, and every one has a figure.
+        nat_last = total_rows[-1]
+        major_last = {}
+        for r in major_rows:
+            if r["quarter"] == nat_last["quarter"]:
+                major_last[r["dim_value"]] = num(r["yoy_pct"])
+        ends_on = {g: max(r["quarter"] for r in major_rows if r["dim_value"] == g) for g in major_last}
+        if nat_last["quarter"] != q_end_label or any(q != nat_last["quarter"] for q in ends_on.values()) \
+                or len(major_last) != 8:
+            errors.append(f"National TotalsIndex ends {nat_last['quarter']}, major groups end {ends_on}, "
+                          f"index data to {q_end_label}: 03-04 compares them in one quarter")
+        nat_yoy = num(nat_last["yoy_pct"])
+        no_yoy = [g for g, v in major_last.items() if v is None]
+        if nat_yoy is None or no_yoy:
+            errors.append(f"latest-quarter yoy_pct missing for national total ({nat_yoy is None}) or groups "
+                          f"{no_yoy}: 03-04 counts every group against the national total")
+        else:
+            above = sum(1 for v in major_last.values() if v > nat_yoy)
+            below = sum(1 for v in major_last.values() if v < nat_yoy)
+            tied = sum(1 for v in major_last.values() if v == nat_yoy)
+            if above + below + tied != 8:
+                errors.append(f"groups above / below / equal to the national total: {above} + {below} + "
+                              f"{tied} != 8")
 
     # Industry: MBIE's ten national industry series, drawn as bars in analysis section 05 with the
     # same rules as 03 (yoy_pct calculated by our ETL from index_value). Regional industry series

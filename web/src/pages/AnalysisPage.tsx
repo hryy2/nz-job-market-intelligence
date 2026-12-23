@@ -21,7 +21,7 @@ import {
   quarterLabel,
   useAsync,
 } from '../data/api';
-import { checkHeadline, industryChanges, majorChanges } from '../data/headline';
+import { checkHeadline, industryChanges, majorChanges, nationalComparison, type NationalComparison } from '../data/headline';
 import type { MajorChange } from '../data/headline';
 
 // "What the data shows": the analysis sections (moved here from the home page as they
@@ -81,6 +81,10 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
   // Same function the home page quotes its highest / lowest group from (data/headline.ts).
   // null (nothing drawn) if a group does not end on meta's quarter; build_data.py asserts it does.
   const bars = useMemo(() => (major.status === 'ok' ? majorChanges(major.data, asOf) ?? [] : []), [major, asOf]);
+  const national = useMemo(
+    () => (major.status === 'ok' ? nationalComparison(major.data, bars, asOf) : null),
+    [major, bars, asOf]
+  );
 
   // 05: the ten MBIE industries, by the same rule. The lead quotes the highest and lowest of
   // those with a figure (build_data.py asserts at least two have one).
@@ -334,6 +338,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
               <p className="lede" style={{ marginBottom: 0 }}>
                 How much more or less each of the eight ANZSCO major groups was advertised online than a year earlier:
                 in {quarterLabel(asOf)} (bars), and quarter by quarter since {quarterLabel(trendStart)} (small charts).
+                {national && <> {nationalSentence(national, flatBand)}</>}
               </p>
               <p className="caption sec-limits">
                 A <strong>change rate</strong>, not job volume or market share. MBIE publishes an index for these
@@ -514,4 +519,37 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
       </div>
     </main>
   );
+}
+
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const word = (n: number) => WORDS[n] ?? String(n);
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+// 03-04's national sentence. The direction words and the counts come from the data
+// (nationalComparison); the flat band wording is the section's own (legend, flatBandNote).
+// No line is drawn for it: inside the band it would be a line within the band.
+function nationalSentence(n: NationalComparison, flatBand: number): string {
+  const moved = n.pct > 0 ? `rose ${n.pct.toFixed(1)}%` : n.pct < 0 ? `fell ${Math.abs(n.pct).toFixed(1)}%` : 'were unchanged';
+  const dir = changeDir(n.pct, flatBand);
+  const band = dir === 'flat' ? 'within the flat band' : dir === 'up' ? 'above the flat band' : 'below the flat band';
+  const first =
+    `Across all occupations, online job ads ${moved} on a year earlier, ${band} ` +
+    `(calculated by us from MBIE's own all-jobs index, not a sum of the ${word(n.groups)} groups).`;
+  const parts = (
+    [
+      [n.above, 'above that'],
+      [n.below, 'below'],
+      [n.equal, 'the same'],
+    ] as const
+  ).filter(([c]) => c > 0);
+  let second: string;
+  if (parts.length === 1) {
+    second = `All ${word(n.groups)} groups were ${parts[0][1] === 'below' ? 'below that' : parts[0][1]}.`;
+  } else {
+    const [[c0, p0], ...rest] = parts;
+    const tail = rest.map(([c, p]) => `${word(c)} ${p}`);
+    const joined = tail.length === 2 ? `${tail[0]} and ${tail[1]}` : tail[0];
+    second = `${cap(word(c0))} of the ${word(n.groups)} groups ${c0 === 1 ? 'was' : 'were'} ${p0 === 'below' ? 'below that' : p0}, ${joined}.`;
+  }
+  return `${first} ${second}`;
 }

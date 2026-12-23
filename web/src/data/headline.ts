@@ -27,6 +27,28 @@ export function majorChanges(major: MajorDemand, asOfQuarter: string | undefined
   );
 }
 
+// 03-04's lead: the national total's latest annual change (MBIE's own all-jobs series,
+// dim_value TotalsIndex, never a sum of the eight groups; yoy calculated by our ETL), and how
+// many groups are above, below or equal to it, counted from the data each time. null (the
+// sentence is left out) if it does not end on meta's quarter or a figure is missing;
+// build_data.py asserts neither happens and that above + below + equal is 8.
+export type NationalComparison = { pct: number; above: number; below: number; equal: number; groups: number };
+export function nationalComparison(major: MajorDemand, rows: MajorChange[], asOfQuarter: string | undefined): NationalComparison | null {
+  const s = major.national_total.series;
+  const last = s[s.length - 1];
+  if (!last || last.quarter !== asOfQuarter || last.yoy_pct === null) return null;
+  if (rows.length === 0 || rows.some((r) => r.pct === null || r.quarter !== asOfQuarter)) return null;
+  const pct = last.yoy_pct;
+  const vals = rows.map((r) => r.pct as number);
+  return {
+    pct,
+    above: vals.filter((v) => v > pct).length,
+    below: vals.filter((v) => v < pct).length,
+    equal: vals.filter((v) => v === pct).length,
+    groups: vals.length,
+  };
+}
+
 // Section 05: the ten MBIE industry series, by the same rule as 03.
 export function industryChanges(ind: IndustryDemand, asOfQuarter: string | undefined): MajorChange[] | null {
   return latestChanges(
