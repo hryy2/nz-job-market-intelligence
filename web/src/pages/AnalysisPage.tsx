@@ -533,8 +533,8 @@ function nationalSentence(n: NationalComparison, flatBand: number): string {
   const dir = changeDir(n.pct, flatBand);
   const band = dir === 'flat' ? 'within the flat band' : dir === 'up' ? 'above the flat band' : 'below the flat band';
   const first =
-    `Across all occupations, online job ads ${moved} on a year earlier, ${band} ` +
-    `(calculated by us from MBIE's own all-jobs index, not a sum of the ${word(n.groups)} groups).`;
+    `Across all occupations, job ads ${moved}, ${band} ` +
+    `(MBIE's own all-jobs index, not a sum of the ${word(n.groups)} groups).`;
   const parts = (
     [
       [n.above, 'above that'],
