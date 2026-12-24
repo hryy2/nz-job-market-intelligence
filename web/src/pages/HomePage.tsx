@@ -14,6 +14,7 @@ import {
   type Meta,
 } from '../data/api';
 import { demandModeCounts, majorChanges } from '../data/headline';
+import { sectionCount, sectionsSentence } from './analysisSections';
 
 // Home: find a career (hero search), plus four figures, each a link to the analysis
 // section it comes from (pages/AnalysisPage.tsx). Loads meta.json and demand/major.json
@@ -132,7 +133,7 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
         <div className="hfig__head">
           <h2 id="hfig-heading" className="eyebrow">What the data shows</h2>
           <a href="#/analysis" className="lnk mono hfig__all" onClick={spaLinkClick(onNavigate, '#/analysis')}>
-            All six analyses →
+            All {sectionCount()} analyses →
           </a>
         </div>
         <div className="hfig__grid">
@@ -226,10 +227,8 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
           </div>
           <div className="hnext__card">
             <h3 className="hnext__title">Full analysis</h3>
-            <p className="hnext__text">
-              Six sections: pay by field, pay against training time, job-ad change by major group, the last four
-              years, careers by field, and what demand data each career has.
-            </p>
+            {/* made from the analysis page's section list, so it follows sections added or removed */}
+            <p className="hnext__text">{sectionsSentence()}</p>
             <a href="#/analysis" className="btn btn--secondary" onClick={spaLinkClick(onNavigate, '#/analysis')}>
               Open the analysis →
             </a>

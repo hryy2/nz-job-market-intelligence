@@ -946,6 +946,17 @@ def main(root):
     # fiveNumbers(): every row drawn in analysis 01 (all, then each field) and 02 (each
     # training band, read from PayByTraining.tsx) is non-empty, and each nearest-rank value
     # reproduces its quantile counted the mid-rank way (below/n < q <= (below+equal)/n).
+    # The analysis page's section list (analysisSections.ts) makes its sticky strip and the home
+    # page's sentence describing the analysis; it must name the sections AnalysisPage.tsx draws,
+    # in the same order, or that sentence goes stale again (it once listed merged / removed ones).
+    pages = os.path.join(root, "web", "src", "pages")
+    listed = re.findall(r"\{ id: '([^']+)', strip: ",
+                        open(os.path.join(pages, "analysisSections.ts"), encoding="utf-8").read())
+    drawn = re.findall(r'<section className="sec[^"]*" id="([^"]+)"',
+                       open(os.path.join(pages, "AnalysisPage.tsx"), encoding="utf-8").read())
+    if not listed or listed != drawn:
+        sys.exit(f"build_data: analysisSections.ts lists sections {listed}, AnalysisPage.tsx draws "
+                 f"{drawn}; nothing written.")
     pbt = os.path.join(root, "web", "src", "components", "PayByTraining.tsx")
     bands = [(int(lo), int(hi)) for lo, hi in
              re.findall(r"\{ key: '[^']+', name: '[^']+', lo: (\d+), hi: (\d+) \}", open(pbt, encoding="utf-8").read())]

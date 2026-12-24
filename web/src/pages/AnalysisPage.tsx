@@ -8,6 +8,7 @@ import { AXIS_MAX, fiveNumbers, nearestRank, PayByField, PayRangeRows, payValue 
 import { payByTraining } from '../components/PayByTraining';
 import { PayDisclaimer } from '../components/PayDisclaimer';
 import { SectionStrip, type StripItem } from '../components/SectionStrip';
+import { ANALYSIS_SECTIONS, SECTIONS, type AnalysisSection } from './analysisSections';
 import { SecInfo } from '../components/SecInfo';
 import { spaLinkClick } from '../spaLink';
 import {
@@ -57,23 +58,16 @@ function extremeWords(v: number, end: 'top' | 'bottom', band?: { flatBand: numbe
   return end === 'top' ? (up ? 'rose the most' : 'fell the least') : up ? 'rose the least' : 'fell the most';
 }
 
-export const ANALYSIS_SECTIONS = ['pay', 'training-pay', 'change', 'industry', 'skill', 'coverage'] as const;
+// The section list (ids, strip labels, the home page's summaries) is in analysisSections.ts.
+export { ANALYSIS_SECTIONS, type AnalysisSection };
 // Old section ids that still resolve: 04 (small charts) was merged into 03 on 2026-12-23,
 // so links to #/analysis/trends land on the merged section. Old ids that moved off this page
 // (06 fields, removed 2026-12-23: Browse's field chips do the same job) go to App.tsx's
 // SECTION_MOVED instead.
-export const SECTION_ALIASES: Record<string, (typeof ANALYSIS_SECTIONS)[number]> = { trends: 'change' };
-export type AnalysisSection = (typeof ANALYSIS_SECTIONS)[number];
+export const SECTION_ALIASES: Record<string, AnalysisSection> = { trends: 'change' };
 
 // Short names for the sticky section strip, in page order (one per section id).
-const STRIP: (StripItem & { id: AnalysisSection })[] = [
-  { id: 'pay', label: '01 Pay by field' },
-  { id: 'training-pay', label: '02 Pay × training' },
-  { id: 'change', label: '03–04 Annual change' },
-  { id: 'industry', label: '05 By industry' },
-  { id: 'skill', label: '06 By skill level' },
-  { id: 'coverage', label: '07 Data coverage' },
-];
+const STRIP: (StripItem & { id: AnalysisSection })[] = SECTIONS.map((s) => ({ id: s.id, label: s.strip }));
 
 type AnalysisPageProps = {
   site: SiteData;
