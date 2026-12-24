@@ -44,7 +44,14 @@ function joinWords(items: string[]): string {
 
 // "rose the most" / "fell the most", and for a highest that fell or a lowest that rose,
 // "fell the least" / "rose the least": the words follow the sign of the figure.
-function extremeWords(v: number, end: 'top' | 'bottom'): string {
+// band (annual change only): a direction verb only for a value outside the ±flat band. Inside
+// it the bars show → flat, so "rose" / "fell" would contradict them; the words then say the
+// position instead, "was / were highest" / "lowest". Change since Dec 2010 has no flat band,
+// so those calls pass no band. Used by 05 and 06 (CLAUDE.md 方向动词只能用于 ±5% 带外的值).
+function extremeWords(v: number, end: 'top' | 'bottom', band?: { flatBand: number; plural: boolean }): string {
+  if (band && changeDir(v, band.flatBand) === 'flat') {
+    return `${band.plural ? 'were' : 'was'} ${end === 'top' ? 'highest' : 'lowest'}`;
+  }
   const up = v >= 0;
   return end === 'top' ? (up ? 'rose the most' : 'fell the least') : up ? 'rose the least' : 'fell the most';
 }
@@ -445,9 +452,9 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
                 {indTop && indBottom && indTop !== indBottom ? (
                   <>
                     In {quarterLabel(asOf)}, online job ads in <strong>{indTop.name}</strong>{' '}
-                    {extremeWords(indTop.pct as number, 'top')} on a year earlier (
+                    {extremeWords(indTop.pct as number, 'top', { flatBand, plural: true })} on a year earlier (
                     <span className="num">{formatSignedPct(indTop.pct as number)}</span>) and those in{' '}
-                    <strong>{indBottom.name}</strong> {extremeWords(indBottom.pct as number, 'bottom')} (
+                    <strong>{indBottom.name}</strong> {extremeWords(indBottom.pct as number, 'bottom', { flatBand, plural: true })} (
                     <span className="num">{formatSignedPct(indBottom.pct as number)}</span>). {indFlat} of the{' '}
                     {indWithPct.length} industries are within the flat band.
                     {baseTop && baseBottom && baseTop !== baseBottom && (
@@ -541,20 +548,16 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
                     <strong>{skillLead.baseBottom.name}</strong> {extremeWords(skillLead.baseBottom.index - 100, 'bottom')} (
                     <span className="num">{formatSignedPct(skillLead.baseBottom.index - 100)}</span>). In{' '}
                     {quarterLabel(asOf)}, on a year earlier, <strong>{skillLead.yoyTop.name}</strong>{' '}
-                    {extremeWords(skillLead.yoyTop.pct, 'top')} (
+                    {extremeWords(skillLead.yoyTop.pct, 'top', { flatBand, plural: false })} (
                     <span className="num">{formatSignedPct(skillLead.yoyTop.pct)}</span>) and{' '}
                     <strong>{skillLead.yoyBottom.name}</strong>{' '}
-                    {skillLead.falls === 1 && skillLead.yoyBottom.pct < 0 ? (
-                      <>
-                        fell (<span className="num">{formatSignedPct(skillLead.yoyBottom.pct)}</span>), the only one of the{' '}
-                        {word(skillLead.n)} to fall
-                      </>
-                    ) : (
-                      <>
-                        {extremeWords(skillLead.yoyBottom.pct, 'bottom')} (
-                        <span className="num">{formatSignedPct(skillLead.yoyBottom.pct)}</span>)
-                      </>
-                    )}
+                    {/* both in the flat band: "X was highest (…) and Y lowest (…)", the "was" said once */}
+                    {changeDir(skillLead.yoyTop.pct, flatBand) === 'flat' && changeDir(skillLead.yoyBottom.pct, flatBand) === 'flat'
+                      ? 'lowest'
+                      : extremeWords(skillLead.yoyBottom.pct, 'bottom', { flatBand, plural: false })}{' '}
+                    (<span className="num">{formatSignedPct(skillLead.yoyBottom.pct)}</span>)
+                    {/* a position, true in or out of the band: the only level under zero */}
+                    {skillLead.falls === 1 && skillLead.yoyBottom.pct < 0 && `, the only one of the ${word(skillLead.n)} below zero`}
                     .{' '}
                     {skillLead.flat === skillLead.n
                       ? `All ${word(skillLead.n)} are within the flat band.`
