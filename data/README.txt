@@ -22,5 +22,6 @@ MBIE 只挂最新一期，旧一期被替换后在网上再也下不到，「可
 再放新文件。归档同样不入库（/data/* 整个被 .gitignore 忽略），只存在本机。
   archive-2026q2/ —— 季度与详细职业到 2026Q2、月度到 2026-07（文件已是上面的 ETL 名字）
 
-第四个文件 jobsonlinevacanciesbyskills...xlsx 不要下载 —— 已逐格验证与
-consolidated 完全冗余（3,150 个值全部一致）。
+第四个文件 jobs-online-vacancies-by-skills-...xlsx 不要下载 —— 已逐格验证与
+consolidated 完全冗余（2026-06 版 3,150 个值、2026-09 版 3,200 个值全部一致）。
+MBIE 页面原话："All unadjusted data in the above Excel files is available in this consolidated file"。

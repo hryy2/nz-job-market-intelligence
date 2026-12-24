@@ -102,13 +102,14 @@ out/
 > | `monthly_series.csv` | `jol-monthly-unadjusted-series-from-may-2007-november-2026.csv` |
 > | `detailed_occupational.csv` | `jobs-online-detailed-occupational-data-september-2026-quarter.csv` |
 >
-> （2026Q2 那期文件名无连字符，MBIE 改过命名。）放新文件前先归档上一期，然后 `python -I etl/etl_jobs_online.py data out`。第四个 `...vacanciesbyskills...xlsx` **不要下**，已逐格验证完全冗余（3,150 个值全部一致）。
+> （2026Q2 那期文件名无连字符，MBIE 改过命名。）放新文件前先归档上一期，然后 `python -I etl/etl_jobs_online.py data out`。第四个 `...vacancies-by-skills...xlsx` **不要下**，已逐格验证完全冗余（2026-06 版 3,150 个值、2026-09 版 3,200 个值全部一致，双向无缺；xlsx 只有 10 个区、没有 National 列）。MBIE 页面原话：*"All unadjusted data in the above Excel files is available in this consolidated file"*。
 
 ---
 
 ## 数据层状态
 
 - **MBIE Jobs Online（已完成）**：`etl_jobs_online.py` 输出 7 张表 + `metadata.json`。2026Q3 那期为 286 序列 × 64 季度 = 18,304 行，零缺口零空值。主要表：`fact_vacancy_index_quarterly.csv`（季度指数，含 `yoy_pct`）、`fact_occupation_annual_change.csv`（ANZSCO 四位码同比，11,702 行，2011Q4–2026Q3）、`dim_occupation.csv`（250 个 ANZSCO 码，含 `coverage_pct`）。
+- **技能等级（已在 ETL 里，前端未用）**（2026-12-25 核对）：`fact_vacancy_index_quarterly.csv` 的 `dim_type=skill_level`，5 档 × 11 个范围（National + 10 区）= 55 条，名字原样取 consolidated CSV 的 `KEYBB`：`Highly-Skilled` / `Skilled` / `Semi-Skilled` / `Low-Skilled` / `Unskilled`（xlsx 表头拼法不同：`Highly Skilled` / `Semi-skilled` / `Low skilled`）。它们本来就在 286 条里，所以 2010Q4 = 100 断言、ETL 算的 `yoy_pct`、`data_as_of` 都已覆盖；64 季无缺。**口径未核实**：技能档和八个大类是不是同一批广告的两种切法，MBIE 页面上没找到原话（季度报告 PDF 没读到，见 TODO），在找到之前不做任何比较或合并。
 - **Tahatū（已完成）**：`ingest_tahatu.py` 已跑通真实 API（854 条，2026-12-08），凭证走 `.env` / 环境变量。默认读缓存 `out/raw_occupations.json`，加 `--refresh` 才重新拉取；`--modifier` 填署名里的修改者名称。
 - **Tahatū → ANZSCO 对照表（进行中）**：`out/crosswalk_tahatu_anzsco.csv` 已覆盖 854 条，来源分三档（见硬约束二）。剩余模型判断行要不要重跑，待定。
 
@@ -311,6 +312,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 
 ### 待查与 TODO
 - ~~**缺口（2026-12-22 定）**~~（2026-12-23 已补）：分析页 03–04 导语末尾加了全国总体一句（`AnalysisPage.tsx` 的 `nationalSentence()`，数从 `headline.ts` 的 `nationalComparison()`）：写本季全国同比、在不在 ±5% 平区间（沿用「within the flat band」）、一个括号从句「(MBIE's own all-jobs index, not a sum of the eight groups)」——**「not a sum of the eight groups」全站只此一处，必须留着**；「我们算的」不在这里重复（限制行与 Source 行已说），再写八个大类里几个高于 / 低于 / 等于它（逐个和 `national_total` 的 `yoy_pct` 比，不写死；并列写「the same」，全在一侧写「All eight groups were …」）。**不画线**（落在平区间里，画了是带里再画一条线）。`build_data.py` 构建时断言：全国序列与八个大类止于同一季且等于 `q_end`、全国首季 2010Q4 = 100、全国和八组最新一季都有同比、高 + 低 + 等 = 8（2026-12-23 把全国最新同比改空实测：退出码 1、不写文件）。导语第二句不再重复「online」「on a year earlier」（第一句已定）。版面：1440 导语 3 → 5 行，但左栏仍矮于右侧信息框，分区高度不变；390 导语 5 → 8 行（2026-12-23 压过一次，原为 9 行），页面 +91px。首页 03 的大数字还没带上全国值（可以做，未做）。
+- **待查（2026-12-25）**：MBIE 怎么定义五个技能档、和八个大类是不是同一批广告。Jobs Online 页面与「Using the AVI」页没写；季度报告 PDF（https://www.mbie.govt.nz/dmsdocument/32739-jobs-online-quarterly-report-september-2026-pdf ）工具读不到，需下载后读或人工抄原文。旧页「Using the AVI」只有一句讲「Skilled occupations」（level 4 资格、manager / professional / technicians and trades），那是 SkilledIndex 的口径，不是五档的定义。
 - **待查**：11 条 `K` 开头职业码里有 10 条带 Secondary 次要组（T 码 842 条里仅 61 条），K 码在 Tahatū 里是什么待查。只是数据层面的好奇，不影响正确性（K 码职业照常显示），不卡上线。
 - **未完成（2026-12-21 刷新时漏掉了）**：把 `fact_occupation_annual_change` 和 `fact_national_annual_change_monthly` 的 `period_range` 推回 `etl_jobs_online.py` 的 `metadata.json`。原计划在那次换数据时顺手做，实际没做，仍待完成。
 - ~~**未修（2026-12-22 查出）**~~（2026-12-23 已改为按实测宽度 1:1 绘制，见「03–04 合并」）：分析页 04 小倍数是 220×120 固定 viewBox 按宽缩放（390 下 0.65 倍、1440 下 1.2 倍）。图里没有 SVG 文字（轴标签是 HTML），线用 `non-scaling-stroke` 不受影响；只有端点圆圈跟着缩放（r 从 3 变成约 1.95px / 3.6px），且 390 下每格绘图区只有约 143×78px。01/02 区间条已按实测宽度 1:1 绘制，03 条形和英雄区文字是 HTML，都没有这个问题。

@@ -331,10 +331,13 @@ def main():
             'SkilledIndex / UnskilledIndex are separate series in the source file. Our check (National, 63 quarters, June 2026 download): SkilledIndex never equals the sum of Highly-Skilled + Skilled + Semi-Skilled and lies within their range every quarter; likewise UnskilledIndex vs Low-Skilled + Unskilled. Never add skill_level series together.',
         ],
         'redundant_source': {
-            'file': 'jobsonlinevacanciesbyskillsunadjustedquarterlyjune2026.xlsx',
-            'finding': 'All 3,150 data cells (63 quarters x 10 regions x 5 skill levels) '
-                       'match fact_vacancy_index_quarterly exactly; the other 5 sheets are '
-                       'chartsheets with no data. Excluded from the pipeline.',
+            'file': 'jobs-online-vacancies-by-skills-unadjusted-quarterly-september-2026.xlsx',
+            'finding': 'All 3,200 data cells (64 quarters x 10 regions x 5 skill levels; '
+                       'no National column) match the consolidated CSV exactly, both ways; '
+                       'the other 5 sheets are chartsheets with no data. Excluded from the '
+                       'pipeline. First checked on the June 2026 edition (3,150 cells).',
+            'mbie': 'MBIE Jobs Online page: "All unadjusted data in the above Excel files is '
+                    'available in this consolidated file" (checked 2026-12-25)',
         },
     }
     with open(o('metadata.json'), 'w', encoding='utf-8') as f:
