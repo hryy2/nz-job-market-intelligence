@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 import { HeroLines, HERO_COLOUR, heroSeries } from '../components/HeroLines';
 import { HomeSearch } from '../components/HomeSearch';
-import { PayDisclaimer } from '../components/PayDisclaimer';
-import { ChangeMini, CoverageMini, PayMini, RhoMini } from '../components/HomeMinis';
+import { ChangeMini, CoverageMini } from '../components/HomeMinis';
+import { PayStory } from '../components/PayStory';
 import { spaLinkClick } from '../spaLink';
 import {
   formatIndex,
-  formatNZDk1,
-  inTen,
+  loadListing,
   loadMajorDemand,
   quarterLabel,
   useAsync,
@@ -16,28 +15,22 @@ import {
 import { demandModeCounts, majorChanges } from '../data/headline';
 import { sectionCount, sectionsSentence } from './analysisSections';
 
-// Home: find a career (hero search), plus four figures, each a link to the analysis
-// section it comes from (pages/AnalysisPage.tsx). Loads meta.json and demand/major.json
-// only; occupations.json is fetched when the search box is first used. Every figure is
-// computed from data (data/headline.ts says how each is tied to its section), and each
-// has a small hint drawn from the same values (components/HomeMinis.tsx). Below them,
-// two cards: Browse and the full analysis.
+// Home: find a career (hero search); then the pay story (components/PayStory.tsx: one chart,
+// analysis 01/02's rows, four steps of text scrolling past it); then two figures, each a link
+// to the analysis section it comes from, and two cards to Browse and the full analysis.
+// Loads meta.json, demand/major.json (hero, 03-04) and occupations.json (the story's rows;
+// the same cached request the search box and Browse use). Every figure is computed from
+// data (data/headline.ts says how each is tied to its section); a figure quoted in the story
+// is not quoted again anywhere else on the page.
 
 type HomePageProps = {
   meta: Meta;
   onNavigate: (hash: string) => void;
 };
 
-// How closely pay follows training time, in words, from the rank correlation.
-function howClosely(rho: number): string {
-  if (rho >= 0.7) return 'closely';
-  if (rho >= 0.3) return 'but only loosely';
-  if (rho >= 0.1) return 'but barely';
-  return '';
-}
-
 export function HomePage({ meta, onNavigate }: HomePageProps) {
   const major = useAsync(loadMajorDemand, []);
+  const listing = useAsync(loadListing, []);
   const asOf = meta.data_as_of.fact_vacancy_index_quarterly?.quarter;
   const unitAsOf = meta.data_as_of.fact_occupation_annual_change?.quarter;
   const flatBand = meta.comparisons.demand_direction.flat_band_pct;
@@ -49,8 +42,6 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
   const changes = allChanges.filter((b) => b.pct !== null);
   const top = changes[0];
   const bottom = changes[changes.length - 1];
-  const pay = meta.headline.pay;
-  const rho = meta.headline.pay_training_rho;
   // null if the five counts do not cover every published occupation (asserted in
   // build_data.py): the block then shows a dash and no bar.
   const modes = demandModeCounts(meta);
@@ -120,8 +111,9 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
           <span>
             <strong>Careers</strong> {meta.counts.published} of {meta.counts.records} Tahatū records
           </span>
+          {/* no count here: the pay story below quotes how many careers have pay */}
           <span>
-            <strong>Pay</strong> Tahatū, {meta.headline.pay.n} occupations
+            <strong>Pay</strong> Tahatū
           </span>
           <a href="#/browse" className="meta-band__link" onClick={spaLinkClick(onNavigate, '#/browse')}>
             Browse all {meta.counts.published} →
@@ -129,35 +121,27 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
         </div>
       </div>
 
+      <section className="page hstory" aria-labelledby="hstory-heading">
+        <div className="hfig__head">
+          <h2 id="hstory-heading" className="eyebrow">What careers pay</h2>
+        </div>
+        {listing.status === 'ok' ? (
+          <PayStory meta={meta} listing={listing.data} onNavigate={onNavigate} />
+        ) : (
+          <p className="hstory__wait">
+            {listing.status === 'error' ? `Could not load occupations.json: ${listing.error}` : 'Loading the pay figures…'}
+          </p>
+        )}
+      </section>
+
       <section className="page hfig" aria-labelledby="hfig-heading">
         <div className="hfig__head">
-          <h2 id="hfig-heading" className="eyebrow">What the data shows</h2>
+          <h2 id="hfig-heading" className="eyebrow">Job ads</h2>
           <a href="#/analysis" className="lnk mono hfig__all" onClick={spaLinkClick(onNavigate, '#/analysis')}>
             All {sectionCount()} analyses →
           </a>
         </div>
         <div className="hfig__grid">
-          <a href="#/analysis/pay" className="hf" onClick={go('pay')}>
-            <span className="hf__tag mono">01 · Pay</span>
-            <span className="hf__num num">{formatNZDk1(pay.median)}</span>
-            <PayMini pay={pay} />
-            <span className="hf__text">
-              a year for the middle career. {inTen(pay.in_p05_p95, pay.n).replace(/^./, (c) => c.toUpperCase())} are
-              between {formatNZDk1(pay.p05)} and {formatNZDk1(pay.p95)}.
-            </span>
-            <span className="hf__src mono">Tahatū pay, {pay.n} occupations</span>
-            <span className="hf__go">Explore pay by field →</span>
-          </a>
-          <a href="#/analysis/training-pay" className="hf" onClick={go('training-pay')}>
-            <span className="hf__tag mono">02 · Pay and training</span>
-            <span className="hf__num num">{rho.rho.toFixed(2)}</span>
-            <RhoMini rho={rho.rho} />
-            <span className="hf__text">
-              Longer training goes with higher pay{howClosely(rho.rho) ? `, ${howClosely(rho.rho)}` : ' hardly at all'}.
-            </span>
-            <span className="hf__src mono">Tahatū pay and training time, {rho.n} occupations</span>
-            <span className="hf__go">See pay against training time →</span>
-          </a>
           <a href="#/analysis/change" className="hf" onClick={go('change')}>
             <span className="hf__tag mono">03–04 · Job ads, {quarterLabel(asOf)}</span>
             {top && bottom && top !== bottom ? (
@@ -205,13 +189,6 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
             <span className="hf__src mono">MBIE Jobs Online; this site's ANZSCO mapping</span>
             <span className="hf__go">See demand data coverage →</span>
           </a>
-        </div>
-
-        {/* Tahatū's pay note, once per page (01 quotes Tahatū pay): full width under the four
-            figures, not inside the grid, so it does not stretch one block. Same compact style
-            as the analysis page's. */}
-        <div className="sec-intro__full hfig__note">
-          <PayDisclaimer d={meta.pay_disclaimer} compact />
         </div>
 
         <div className="hnext">

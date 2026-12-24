@@ -1,52 +1,19 @@
-import { AXIS_MAX } from './PayByField';
 import { COVERAGE_COLOUR, COVERAGE_ORDER } from './CoveragePanel';
-import type { DemandMode, Meta } from '../data/api';
+import type { DemandMode } from '../data/api';
 import type { MajorChange } from '../data/headline';
 
-// Small hints under the four home figures (2026-12-22). Each is drawn from the very
-// values its figure quotes and its analysis section draws: meta.headline (01, 02; the
-// analysis page checks those against the listing with checkHeadline), majorChanges()
-// (03, the function section 03's bars come from) and demandModeCounts() (07, section
-// 07's bar). No axes, legends or hover: the figure's own text says what they show.
-// Drawn in HTML with percentage positions, so nothing scales on narrow screens.
+// Small hints under the home page's two job-ad figures (2026-12-22; the pay and training
+// ones went into the pay story, 2026-12-25). Each is drawn from the very values its figure
+// quotes and its analysis section draws: majorChanges() (03, the function section 03's bars
+// come from) and demandModeCounts() (07, section 07's bar). No axes, legends or hover: the
+// figure's own text says what they show. Drawn in HTML with percentage positions, so nothing
+// scales on narrow screens.
 //
-// The invariants these rely on (pay order within the axis, rho in 0..1, two groups with
-// a figure) are asserted in build_data.py, so bad data never ships. Here a hint that
+// The invariants these rely on (two groups with a figure, five counts covering every
+// occupation) are asserted in build_data.py, so bad data never ships. Here a hint that
 // cannot be drawn is simply left out: never thrown, which would blank the home page.
 
 const pct = (v: number) => `${v}%`;
-
-// 01: the middle 90% of pay and the median, on section 01's axis ($0 to AXIS_MAX).
-export function PayMini({ pay }: { pay: Meta['headline']['pay'] }) {
-  const { p05, median, p95 } = pay;
-  if (!(0 <= p05 && p05 <= median && median <= p95 && p95 <= AXIS_MAX)) return null;
-  const x = (v: number) => (v / AXIS_MAX) * 100;
-  return (
-    <span className="hm" aria-hidden="true">
-      <span className="hm-pay">
-      <span className="hm-pay__track" />
-      <span className="hm-pay__range" style={{ left: pct(x(p05)), width: pct(x(p95) - x(p05)) }} />
-      <span className="hm-pay__mid" style={{ left: pct(x(median)) }} />
-    </span></span>
-  );
-}
-
-// 02: where the rank correlation sits between 0 and 1.
-export function RhoMini({ rho }: { rho: number }) {
-  if (!(rho >= 0 && rho <= 1)) return null;
-  return (
-    <span className="hm" aria-hidden="true">
-      <span className="hm-rho">
-      <span className="hm-rho__scale">
-        <span className="hm-rho__mark" style={{ left: pct(rho * 100) }} />
-      </span>
-      <span className="hm-rho__ends mono">
-        <span>0 = no link</span>
-        <span>1 = always</span>
-      </span>
-    </span></span>
-  );
-}
 
 // 03: the eight groups' annual change, in section 03's order and on its scale rule
 // (zero where the data puts it, the ±flat band always inside). Only the highest and

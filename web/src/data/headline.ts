@@ -1,17 +1,18 @@
 // Figures quoted on the home page, and the checks that tie each one to the analysis
 // section it links to (CLAUDE.md 每个数字都要能追到出处).
 //
-// The home page loads meta.json and demand/major.json only. Pay and training figures
-// need all 853 occupations, so build_data.py computes them into meta.headline; the
-// analysis page recomputes them from occupations.json with the code that draws 01 and
-// 02 and, if any differs, says so on the page and logs both values (checkHeadline). Major-group
+// Pay and training figures are computed in build_data.py into meta.headline; the analysis
+// page and the home page's pay story (both of which load occupations.json to draw 01's and
+// 02's rows) recompute them with the code that draws those rows and, if any differs, say so
+// on the page and log both values (checkHeadline / verifyHeadline). Major-group
 // change is read from demand/major.json by majorChanges(), the same function section 03 draws
 // its bars from; industryChanges() is the same rule for section 05's ten industries.
 //
 // Invariants (each group ends on meta's quarter, the five demand modes cover every published
 // occupation) are asserted in build_data.py. Here a broken one returns null and the caller
 // draws nothing: render code never throws (CLAUDE.md), which would blank the page.
-import type { DemandMode, IndustryDemand, MajorDemand, MajorPoint, Meta, SkillDemand } from './api';
+import type { DemandMode, IndustryDemand, ListingEntry, MajorDemand, MajorPoint, Meta, SkillDemand } from './api';
+import { fiveNumbers, nearestRank, payValue } from '../components/PayByField';
 
 // index: the latest index level (Dec 2010 = 100), so index − 100 is the % change since Dec 2010.
 export type MajorChange = { code: string; name: string; pct: number | null; index: number | null; quarter: string };
@@ -102,6 +103,26 @@ export function checkHeadline(
     console.error(`Home figures differ between the analysis page (frontend) and meta.headline (build_data.py): ${bad.join('; ')}`);
   }
   return out;
+}
+
+// checkHeadline with the pay figures computed from the listing the way 01 computes them.
+// Used by the analysis page (01, 02) and the home page's pay story, which quotes
+// meta.headline in its text and draws 01's and 02's rows from the listing.
+export function verifyHeadline(meta: Meta, listing: ListingEntry[], training: { drawn: number; rho: number }): HeadlineCheck {
+  const sorted = listing.filter((o) => o.pay_mid_band_midpoint !== null).map(payValue).sort((a, b) => a - b);
+  const p05 = nearestRank(sorted, 0.05);
+  const p95 = nearestRank(sorted, 0.95);
+  return checkHeadline(
+    meta,
+    {
+      n: sorted.length,
+      median: fiveNumbers(sorted)?.[2] ?? NaN,
+      p05,
+      p95,
+      inRange: sorted.filter((v) => v >= p05 && v <= p95).length,
+    },
+    training
+  );
 }
 
 // Section 07's counts (meta.demand_modes) must cover every published occupation.

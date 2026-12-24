@@ -900,7 +900,7 @@ svg {
   padding-top: var(--s-8);
 }
 
-/* ---- home: four figures, each a link to its analysis section (2026-12-22) ---- */
+/* ---- home: two job-ad figures, each a link to its analysis section (2026-12-22; four until the pay story took 01 and 02, 2026-12-25) ---- */
 .hfig {
   padding-top: var(--s-7);
   padding-bottom: var(--s-8);
@@ -920,7 +920,7 @@ svg {
 }
 .hfig__grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 32px;
 }
 .hf {
@@ -981,83 +981,11 @@ svg {
   flex-direction: column;
   justify-content: center;
   width: 100%;
-  height: 40px; /* one slot height for all four, so the text below lines up */
+  height: 40px; /* one slot height for both, so the text below lines up */
 }
 .hm > span {
   display: block;
   width: 100%;
-}
-.hm-pay {
-  position: relative;
-  height: 14px;
-}
-.hm-pay__track,
-.hm-pay__range {
-  position: absolute;
-  top: 5px;
-  height: 4px;
-}
-.hm-pay__track {
-  left: 0;
-  right: 0;
-  background: var(--subtle);
-  box-shadow: inset 0 0 0 1px var(--rule);
-}
-.hm-pay__range {
-  background: #9AA6B6;
-}
-/* the two ends of the middle 90% */
-.hm-pay__range::before,
-.hm-pay__range::after {
-  content: '';
-  position: absolute;
-  top: -3px;
-  width: 1.5px;
-  height: 10px;
-  background: var(--ink-2);
-}
-.hm-pay__range::before { left: 0; }
-.hm-pay__range::after { right: 0; }
-.hm-pay__mid {
-  position: absolute;
-  top: 0;
-  width: 2px;
-  height: 14px;
-  margin-left: -1px;
-  background: var(--navy);
-}
-.hm-rho__scale {
-  position: relative;
-  display: block;
-  height: 14px;
-  background: linear-gradient(var(--ink-light), var(--ink-light)) 0 50% / 100% 1px no-repeat;
-}
-.hm-rho__scale::before,
-.hm-rho__scale::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  width: 1px;
-  height: 8px;
-  background: var(--ink-light);
-}
-.hm-rho__scale::before { left: 0; }
-.hm-rho__scale::after { right: 0; }
-.hm-rho__mark {
-  position: absolute;
-  top: 1px;
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
-  border-radius: 50%;
-  background: var(--navy);
-}
-.hm-rho__ends {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  font-size: var(--fs-label);
-  color: var(--ink-muted);
 }
 .hm > .hm-chg {
   display: flex;
@@ -1097,13 +1025,6 @@ svg {
   flex-basis: 0;
 }
 
-/* home: Tahatū's pay note, full width under the four figures */
-.hfig__note {
-  margin-top: var(--s-6);
-}
-.hfig__note + .hnext {
-  margin-top: var(--s-6);
-}
 
 /* home: two cards below the figures, to Browse and to the full analysis */
 .hnext {
@@ -1138,7 +1059,6 @@ svg {
 }
 @media (max-width: 960px) {
   .hfig__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-6) 28px;
   }
 }
@@ -1535,6 +1455,226 @@ svg {
   }
   .pf-axis span.is-last {
     transform: translateX(-100%);
+  }
+}
+
+/* dense rows (home pay story): labels left at every width, no figures on the bars.
+   --pf-label / --pf-gap are set by PayRangeRows to the widths it lays the plot out with. */
+.pf--dense .pf-row,
+.pf--dense .pf-axis {
+  grid-template-columns: var(--pf-label) max-content minmax(0, 1fr);
+  column-gap: var(--pf-gap);
+  padding-top: 0;
+}
+.pf--dense .pf-axis > div {
+  grid-column: 2;
+}
+.pf--dense .pf-row {
+  min-height: 32px;
+}
+.pf--dense .pf-pinned {
+  padding-bottom: 0;
+}
+.pf--dense .pf-label,
+.pf--dense .pf-pinned,
+.pf--dense .pf-plot svg > * {
+  transition: opacity 0.3s ease;
+}
+/* lit rows: the others fade to grey; grid lines and the cut stay */
+.pf--focus .pf-row:not(.is-lit) .pf-label,
+.pf--focus .pf-row:not(.is-lit) .pf-pinned,
+.pf--focus .pf-row:not(.is-lit) svg > :not(.pf-grid):not(.pf-cut),
+.pf--pins .pf-row:not(.is-lit) .pf-label,
+.pf--pins .pf-row svg > :not(.pf-grid):not(.pf-cut):not(.pf-pin) {
+  opacity: 0.2;
+}
+.pf--pins .pf-cut {
+  stroke: var(--navy);
+  stroke-dasharray: none;
+  stroke-width: 1.5;
+}
+/* narrow dense rows: the label on its own line above the bar, the plot full width */
+.pf--dense.pf--stack .pf-row,
+.pf--dense.pf--stack .pf-axis {
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 0;
+}
+.pf--dense.pf--stack .pf-row {
+  min-height: 0;
+  padding-top: 2px;
+}
+.pf--dense.pf--stack .pf-axis > div {
+  grid-column: 1;
+}
+.pf--dense.pf--stack .pf-label {
+  font-size: var(--fs-label);
+  line-height: 1.15;
+}
+.pf--dense.pf--stack .pf-axis span.is-first {
+  transform: none;
+}
+.pf--dense.pf--stack .pf-axis span.is-last {
+  transform: translateX(-100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf--dense .pf-label,
+  .pf--dense .pf-pinned,
+  .pf--dense .pf-plot svg > * {
+    transition: none;
+  }
+}
+
+/* ---- home: pay story (components/PayStory.tsx, 2026-12-25) ----
+   stacked: each step's text, then its chart, one after another (first render, no script,
+   reduced motion). scroll: one pinned chart, the steps' text scrolling past it. */
+.hstory {
+  padding-top: var(--s-7);
+}
+.hstory__wait {
+  min-height: 480px;
+  color: var(--ink-muted);
+}
+.story__key {
+  margin: 0 0 6px;
+}
+/* the key above the story, shown only where the pinned panel leaves its own out (<= 960px) */
+.story--scroll > .story__key {
+  display: none;
+}
+.story__panel {
+  margin: 0;
+}
+.story__ptitle {
+  margin: 0 0 8px;
+  font-size: var(--fs-label);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+.story__card {
+  max-width: 440px;
+}
+.story__tag {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: var(--s-3);
+  border-top: 1.5px solid var(--rule-strong);
+  font-size: var(--fs-label);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+}
+.story__lead {
+  margin: var(--s-3) 0 var(--s-2);
+  font: 400 clamp(38px, 3.6vw, 48px) / 1.05 var(--font-display);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.story__sep {
+  font-size: 0.55em;
+  color: var(--ink-muted);
+}
+.story__text {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.story__limits {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.story__alert {
+  margin: var(--s-2) 0;
+}
+.story__card .pay-note {
+  margin: var(--s-3) 0 var(--s-2);
+}
+.story__go {
+  display: inline-block;
+  margin-top: var(--s-2);
+  font: 500 var(--fs-small) / 1.4 var(--font-sans);
+}
+
+.story--stacked .story__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: var(--s-7);
+  align-items: start;
+  margin-top: var(--s-7);
+}
+
+.story--scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: var(--s-8);
+  align-items: start;
+}
+.story--scroll .story__steps {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 8vh 0 18vh;
+}
+.story--scroll .story__fig {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: calc(var(--bar-h, var(--header-h)) + 24px);
+  padding-top: var(--s-3);
+}
+.story--scroll .story__step {
+  min-height: 78vh;
+}
+.story--scroll .story__card {
+  opacity: 0.35;
+  transition: opacity 0.3s ease;
+}
+.story--scroll .story__card.is-active {
+  opacity: 1;
+}
+
+@media (max-width: 960px) {
+  .story--stacked .story__pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+  .story--scroll {
+    display: block;
+  }
+  /* the chart pinned under the masthead; the text scrolls up beneath it */
+  .story--scroll .story__fig {
+    z-index: 5;
+    top: var(--bar-h, var(--header-h));
+    margin: 0 calc(-1 * var(--page-pad));
+    padding: var(--s-2) var(--page-pad) var(--s-2);
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .story--scroll .story__fig .story__key {
+    display: none;
+  }
+  .story--scroll > .story__key {
+    display: block;
+  }
+  .story--scroll .story__steps {
+    padding: 4vh 0 30vh;
+  }
+  .story--scroll .story__step {
+    min-height: 55vh;
+  }
+  .story__card {
+    max-width: 560px;
+  }
+  .story__lead {
+    font-size: 34px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story--scroll .story__card {
+    transition: none;
   }
 }
 

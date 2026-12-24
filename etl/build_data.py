@@ -757,11 +757,11 @@ def main(root):
     }
 
     # ---------------- headline figures for the home page ----------------
-    # The home page loads only meta.json (+ demand/major.json for its hero), not the
-    # 853-row occupations.json, so the figures it quotes from that file are computed
-    # here. The analysis page recomputes each one from occupations.json with its own
-    # code (PayByField.fiveNumbers / PayByTraining.payByTraining) and throws if they
-    # differ, so the two implementations check each other.
+    # The pay and training figures the home page's pay story quotes (and the analysis page's
+    # 01 / 02) are computed here. Both pages recompute each one from occupations.json with the
+    # frontend's own code (PayByField.fiveNumbers / PayByTraining.payByTraining, through
+    # headline.ts verifyHeadline) and, if they differ, say so on the page and log both values
+    # (never thrown), so the two implementations check each other.
     def nearest_rank(sorted_vals, q):
         """ceil(q * n)-th smallest (1-based), q = 0 gives the smallest; same as nearestRank() in PayByField.tsx."""
         k = max(1, math.ceil(q * len(sorted_vals)))
@@ -802,7 +802,8 @@ def main(root):
     rho = pearson(avg_ranks([train_max[c] for c in drawn]), avg_ranks([pay_mid[c] for c in drawn]))
     headline = {
         "_source": "occupations.json (pay_mid_band_midpoint, training.max_years), computed in "
-                   "build_data.py; the analysis page recomputes each figure and stops if they differ",
+                   "build_data.py; the home and analysis pages recompute each figure and say on "
+                   "the page if they differ",
         "pay": {
             "n": len(pay_sorted),
             "median": pay_q[0.5],
@@ -819,12 +820,14 @@ def main(root):
         },
     }
 
-    # ---------------- invariants the home page's small hint charts rely on ----------------
+    # ---------------- invariants the home page relies on ----------------
     # Checked here, at build time, so bad data stops the build (exit 1, nothing written)
-    # instead of reaching the site; the frontend only skips a hint it cannot draw.
+    # instead of reaching the site; the frontend only skips what it cannot draw.
     # (CLAUDE.md: invariants are asserted at build time, never thrown at render time.)
-    # 01 draws p05..p95 and the median on section 01's axis, $0 to AXIS_MAX. The axis is
-    # read from PayByField.tsx so the two cannot drift apart.
+    # Pay story step 1 says nine in ten careers are between p05 and p95, with the median
+    # among them, on 01's axis, $0 to AXIS_MAX (so the whole middle 90% is inside the drawn
+    # axis and only the tail is cut). The axis is read from PayByField.tsx so the two cannot
+    # drift apart.
     pbf = os.path.join(root, "web", "src", "components", "PayByField.tsx")
     m_axis = re.search(r"export const AXIS_MAX = (\d+);", open(pbf, encoding="utf-8").read())
     if not m_axis:
@@ -834,10 +837,11 @@ def main(root):
     if not (0 <= hp["p05"] <= hp["median"] <= hp["p95"] <= pay_axis_max):
         sys.exit(f"build_data: headline pay needs 0 <= p05 {hp['p05']} <= median {hp['median']} "
                  f"<= p95 {hp['p95']} <= AXIS_MAX {pay_axis_max}; nothing written.")
-    # 02 draws rho on a 0-to-1 scale: a negative (or NaN) rho needs a different scale.
+    # Pay story step 3 words rho from 0 ("hardly related") to 1 ("closely related"); a
+    # negative (or NaN) rho would need different words.
     if not (0 <= rho <= 1):
-        sys.exit(f"build_data: headline rho {rho} is outside the 0-to-1 scale the home page "
-                 "draws it on; nothing written.")
+        sys.exit(f"build_data: headline rho {rho} is outside the 0-to-1 range the home page's "
+                 "pay story has words for; nothing written.")
     # 03 quotes a highest and a lowest group: at least two groups need a figure for the
     # latest quarter.
     latest_major = [g["series"][-1] for g in demand_major["groups"].values()]

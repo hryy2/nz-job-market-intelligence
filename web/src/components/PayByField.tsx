@@ -1,8 +1,8 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { formatNZD, formatNZDCompact, formatNZDk1, type ListingEntry } from '../data/api';
 
-// Home page lead chart: one range bar per Tahatū field (plus "All occupations" on top),
-// marked with five numbers computed from the occupations in that row:
+// Analysis 01, and the first steps of the home page's pay story: one range bar per Tahatū
+// field (plus "All occupations" on top), marked with five numbers computed from the occupations in that row:
 // lowest, 25th percentile, median, 75th percentile, highest.
 //
 // Each occupation's value is the midpoint of Tahatū's middle pay band (our calculation,
@@ -81,27 +81,70 @@ function spread(centres: number[], widths: number[], w: number, gap = 6): number
   return left;
 }
 
+// 01's rows: "All occupations" on top, then one per Tahatū field (sorted by field code).
+// Shared by section 01 and the home page's pay story, so both draw the same rows.
+export function fieldGroups(listing: ListingEntry[]): RangeGroup[] {
+  const withPay = listing.filter((o) => o.pay_mid_band_midpoint !== null);
+  const byField = new Map<string, { name: string; occs: ListingEntry[] }>();
+  for (const o of withPay) {
+    if (!o.field) continue;
+    const f = byField.get(o.field.code) ?? { name: o.field.name, occs: [] };
+    f.occs.push(o);
+    byField.set(o.field.code, f);
+  }
+  return [
+    { key: 'all', name: 'All occupations', occs: withPay },
+    ...[...byField.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([key, f]) => ({ key, ...f })),
+  ];
+}
+
 export function PayByField({ listing }: { listing: ListingEntry[] }) {
-  const groups: RangeGroup[] = useMemo(() => {
-    const withPay = listing.filter((o) => o.pay_mid_band_midpoint !== null);
-    const byField = new Map<string, { name: string; occs: ListingEntry[] }>();
-    for (const o of withPay) {
-      if (!o.field) continue;
-      const f = byField.get(o.field.code) ?? { name: o.field.name, occs: [] };
-      f.occs.push(o);
-      byField.set(o.field.code, f);
-    }
-    return [
-      { key: 'all', name: 'All occupations', occs: withPay },
-      ...[...byField.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([key, f]) => ({ key, ...f })),
-    ];
-  }, [listing]);
+  const groups: RangeGroup[] = useMemo(() => fieldGroups(listing), [listing]);
   return <PayRangeRows groups={groups} firstIsAll />;
 }
 
-// The drawing itself, shared by every home-page pay range chart (01 by field, 02 by
-// training time): same marks, same nearest-rank five numbers, same axis and cut.
-export function PayRangeRows({ groups, firstIsAll = false }: { groups: RangeGroup[]; firstIsAll?: boolean }) {
+// The marks, drawn as they look in the chart. values: the median's figure is printed above
+// it (not in dense rows, which print no figures).
+export function PayKey({ values = true }: { values?: boolean }) {
+  return (
+    <p className="pf-key__marks mono">
+      <span><i className="pf-key__end" aria-hidden="true" />lowest · highest</span>
+      <span><i className="pf-key__box" aria-hidden="true" />25th–75th percentile</span>
+      <span><i className="pf-key__med" aria-hidden="true" />{values ? 'median, value above' : 'median'}</span>
+      <span>▸ highest, beyond {formatNZDCompact(AXIS_MAX)}</span>
+    </p>
+  );
+}
+
+// Which rows a step of the home page's pay story lights; the rest fade to grey.
+// rows: those rows, by key. pins: every ▸ mark beyond the cut (and the cut line), nothing else.
+export type RangeLit = { rows?: readonly string[]; pins?: boolean };
+
+// Compact rows for the home page's pay story (2026-12-25): no figures drawn on the bars (the
+// story's text quotes them; hover or focus still shows a row's five numbers) and shorter rows,
+// so 13 rows fit in a pinned panel. Wide: label to the left. Narrow: label on its own line
+// above the bar (a left column made the field names wrap to three lines and left the plot
+// about 200px at 390). Same marks, same axis.
+const DENSE = { labelWide: 200, gapWide: 20, pinNarrow: 10 };
+
+// The drawing itself, shared by every pay range chart (analysis 01 by field, 02 by training
+// time, and the home page's pay story): same marks, same nearest-rank five numbers, same axis
+// and cut. pinGutter keeps the right-hand room for ▸ names even when no row needs it, so two
+// sets of rows drawn at one width get exactly the same axis (the story swaps field rows for
+// training rows and its axis must not move).
+export function PayRangeRows({
+  groups,
+  firstIsAll = false,
+  dense = false,
+  pinGutter = false,
+  lit,
+}: {
+  groups: RangeGroup[];
+  firstIsAll?: boolean;
+  dense?: boolean;
+  pinGutter?: boolean;
+  lit?: RangeLit;
+}) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1096);
   const [hover, setHover] = useState<{ key: string; x: number } | null>(null);
@@ -127,14 +170,28 @@ export function PayRangeRows({ groups, firstIsAll = false }: { groups: RangeGrou
   );
 
   const wide = width >= 720;
-  const anyPinned = rows.some((r) => r.five[4] > AXIS_MAX);
-  const plotW = wide ? width - LABEL_W - GAP - (anyPinned ? GUTTER : 12) : width - 4;
+  const anyPinned = pinGutter || rows.some((r) => r.five[4] > AXIS_MAX);
+  const plotW = dense
+    ? wide
+      ? width - DENSE.labelWide - DENSE.gapWide - (anyPinned ? GUTTER : 12)
+      : width - (anyPinned ? DENSE.pinNarrow : 4)
+    : wide
+      ? width - LABEL_W - GAP - (anyPinned ? GUTTER : 12)
+      : width - 4;
   const x = (v: number) => (Math.min(v, AXIS_MAX) / AXIS_MAX) * plotW;
-  const H = 62;
-  const CY = 27;
+  const H = dense ? (wide ? 30 : 18) : 62;
+  const CY = dense ? H / 2 : 27;
+  // dense marks are a little shorter, to fit the shorter rows
+  const [endH, boxH, medH] = dense ? (wide ? [6, 7, 10] : [4, 5, 8]) : [7, 8, 12];
+  // axis labels: every tick when there is room, else $0, the middle tick and the cut
+  const shownTicks = plotW / (TICKS.length - 1) >= 48 ? TICKS : TICKS.filter((t, i) => i === 0 || t === AXIS_MAX || i === Math.floor(TICKS.length / 2) - 1);
+  const cls = ['pf', dense && 'pf--dense', dense && !wide && 'pf--stack', lit && (lit.pins ? 'pf--pins' : 'pf--focus')]
+    .filter(Boolean)
+    .join(' ');
+  const vars = dense && wide ? ({ '--pf-label': `${DENSE.labelWide}px`, '--pf-gap': `${DENSE.gapWide}px` } as CSSProperties) : undefined;
 
   return (
-    <div ref={wrapRef} className="pf">
+    <div ref={wrapRef} className={cls} style={vars}>
       {rows.map((r, i) => {
         const [lo, q1, md, q3, hi] = r.five;
         const pinned = hi > AXIS_MAX;
@@ -147,10 +204,11 @@ export function PayRangeRows({ groups, firstIsAll = false }: { groups: RangeGrou
         const mdLeft = Math.min(Math.max(0, x(md) - mdW / 2), plotW - mdW);
         const label = `${r.name}: ${r.occs.length} occupations with Tahatū pay. ${Q_NAMES.map((n, k) => `${n} ${formatNZD(r.five[k])}`).join(', ')} (highest: ${r.maxNames.join(', ')}).`;
         const on = hover?.key === r.key;
+        const isLit = !!lit && (lit.pins ? pinned : !!lit.rows?.includes(r.key));
         return (
           <div
             key={r.key}
-            className={`pf-row${firstIsAll && i === 0 ? ' pf-row--all' : ''}${on ? ' is-on' : ''}`}
+            className={`pf-row${firstIsAll && i === 0 ? ' pf-row--all' : ''}${on ? ' is-on' : ''}${isLit ? ' is-lit' : ''}`}
             tabIndex={0}
             aria-label={label}
             onPointerMove={(e) => {
@@ -172,20 +230,22 @@ export function PayRangeRows({ groups, firstIsAll = false }: { groups: RangeGrou
                 <line x1={x(AXIS_MAX)} x2={x(AXIS_MAX)} y1={0} y2={H} className="pf-cut" />
                 {/* lowest to highest */}
                 <line x1={x(lo)} x2={x(hi)} y1={CY} y2={CY} className="pf-rail" />
-                <line x1={x(lo)} x2={x(lo)} y1={CY - 7} y2={CY + 7} className="pf-end" />
+                <line x1={x(lo)} x2={x(lo)} y1={CY - endH} y2={CY + endH} className="pf-end" />
                 {pinned ? (
                   <path d={`M ${x(AXIS_MAX) - 1} ${CY - 6} L ${x(AXIS_MAX) + 7} ${CY} L ${x(AXIS_MAX) - 1} ${CY + 6} Z`} className="pf-pin" />
                 ) : (
-                  <line x1={x(hi)} x2={x(hi)} y1={CY - 7} y2={CY + 7} className="pf-end" />
+                  <line x1={x(hi)} x2={x(hi)} y1={CY - endH} y2={CY + endH} className="pf-end" />
                 )}
                 {/* 25th to 75th percentile */}
-                <rect x={x(q1)} y={CY - 8} width={Math.max(1, x(q3) - x(q1))} height={16} rx={2} className="pf-box" />
+                <rect x={x(q1)} y={CY - boxH} width={Math.max(1, x(q3) - x(q1))} height={boxH * 2} rx={2} className="pf-box" />
                 {/* median */}
-                <line x1={x(md)} x2={x(md)} y1={CY - 12} y2={CY + 12} className="pf-med" />
-                <text x={mdLeft + mdW / 2} y={10} textAnchor="middle" className="pf-mdt">
-                  {mdText}
-                </text>
-                {below.map((v, k) => {
+                <line x1={x(md)} x2={x(md)} y1={CY - medH} y2={CY + medH} className="pf-med" />
+                {!dense && (
+                  <text x={mdLeft + mdW / 2} y={10} textAnchor="middle" className="pf-mdt">
+                    {mdText}
+                  </text>
+                )}
+                {!dense && below.map((v, k) => {
                   const cx = lefts[k] + widths[k] / 2;
                   const moved = Math.abs(cx - x(v)) > 3;
                   return (
@@ -213,7 +273,7 @@ export function PayRangeRows({ groups, firstIsAll = false }: { groups: RangeGrou
                 </div>
               )}
             </div>
-            {pinned && (
+            {pinned && !(dense && !wide) && (
               <div className="pf-pinned">
                 ▸ {r.maxNames.join(', ')} <span className="num">{formatNZDk1(hi)}</span>
                 {!wide && <span className="pf-pinned__note"> (highest, beyond {formatNZDCompact(AXIS_MAX)})</span>}
@@ -224,7 +284,7 @@ export function PayRangeRows({ groups, firstIsAll = false }: { groups: RangeGrou
       })}
       <div className="pf-axis" aria-hidden="true">
         <div style={{ width: plotW }}>
-          {TICKS.map((t) => (
+          {shownTicks.map((t) => (
             <span key={t} style={{ left: x(t) }} className={t === 0 ? 'is-first' : t === AXIS_MAX ? 'is-last' : ''}>
               {formatNZDCompact(t)}
             </span>

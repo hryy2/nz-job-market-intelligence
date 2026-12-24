@@ -4,7 +4,7 @@ import { ChangeBars, changeDir } from '../components/ChangeBars';
 import { CoveragePanel } from '../components/CoveragePanel';
 import { LinkedGroups } from '../components/LinkedGroups';
 import { MajorTrendChart, WINDOW as TREND_WINDOW } from '../components/MajorTrendChart';
-import { AXIS_MAX, fiveNumbers, nearestRank, PayByField, PayRangeRows, payValue } from '../components/PayByField';
+import { AXIS_MAX, fiveNumbers, PayByField, PayKey, PayRangeRows, payValue } from '../components/PayByField';
 import { payByTraining } from '../components/PayByTraining';
 import { PayDisclaimer } from '../components/PayDisclaimer';
 import { SectionStrip, type StripItem } from '../components/SectionStrip';
@@ -24,7 +24,7 @@ import {
   useAsync,
 } from '../data/api';
 import {
-  checkHeadline,
+  verifyHeadline,
   industryChanges,
   majorChanges,
   nationalComparison,
@@ -161,20 +161,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
 
   // The home page quotes these from meta.headline: they must be what 01 and 02 compute here.
   // A mismatch is shown in 01 / 02 and logged with both values; it never throws.
-  const check = useMemo(() => {
-    const sorted = listing.filter((o) => o.pay_mid_band_midpoint !== null).map(payValue).sort((a, b) => a - b);
-    return checkHeadline(
-      meta,
-      {
-        n: payStats.n,
-        median: payStats.median ?? NaN,
-        p05: nearestRank(sorted, 0.05),
-        p95: nearestRank(sorted, 0.95),
-        inRange: sorted.filter((v) => v >= nearestRank(sorted, 0.05) && v <= nearestRank(sorted, 0.95)).length,
-      },
-      training
-    );
-  }, [meta, listing, payStats, training]);
+  const check = useMemo(() => verifyHeadline(meta, listing, training), [meta, listing, training]);
 
   // Arriving from a home-page figure: scroll to its section once the charts above it are drawn
   // (the demand charts change the page height when demand/major.json arrives).
@@ -232,12 +219,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
             />
           </div>
           <div className="pf-key" style={{ marginTop: '28px' }}>
-            <p className="pf-key__marks mono">
-              <span><i className="pf-key__end" aria-hidden="true" />lowest · highest</span>
-              <span><i className="pf-key__box" aria-hidden="true" />25th–75th percentile</span>
-              <span><i className="pf-key__med" aria-hidden="true" />median, value above</span>
-              <span>▸ highest, beyond {formatNZDCompact(AXIS_MAX)}</span>
-            </p>
+            <PayKey />
           </div>
           <div style={{ marginTop: '16px' }}>
             <PayByField listing={listing} />
@@ -312,12 +294,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
             </p>
           </div>
           <div className="pf-key" style={{ marginTop: '28px' }}>
-            <p className="pf-key__marks mono">
-              <span><i className="pf-key__end" aria-hidden="true" />lowest · highest</span>
-              <span><i className="pf-key__box" aria-hidden="true" />25th–75th percentile</span>
-              <span><i className="pf-key__med" aria-hidden="true" />median, value above</span>
-              <span>▸ highest, beyond {formatNZDCompact(AXIS_MAX)}</span>
-            </p>
+            <PayKey />
           </div>
           {check.training.length > 0 && (
             <p className="callout-terra" role="alert" style={{ marginTop: '16px' }}>

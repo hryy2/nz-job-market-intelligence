@@ -5,8 +5,9 @@ import { OccupationSearch } from './OccupationSearch';
 
 // Home search: the shared OccupationSearch (the same title search Browse uses, data/search.ts).
 // Matches are real links; Enter opens the first match, or Browse all when nothing matches.
-// "/" focuses the box. The home page does not load occupations.json up front: it is fetched
-// the first time the box gets focus (the same cached request Browse and the profile pages use).
+// "/" focuses the box. The box asks for occupations.json the first time it gets focus. The
+// home page's pay story loads the same file on arrival (one cached request, shared with Browse
+// and the profile pages), so usually it is already here by then.
 export function HomeSearch({ count, onNavigate }: { count: number; onNavigate: (hash: string) => void }) {
   const [listing, setListing] = useState<ListingEntry[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
