@@ -2629,6 +2629,20 @@ svg {
 .ct .sm-name {
   min-height: 3.9em;
 }
+/* 06 skill level: the bars carry 05's "since Dec 2010" column; the five names are short, so
+   the name column is narrower and the small-chart names keep one line, not three */
+.ct .ind-list--base .ind-row {
+  grid-template-columns: 116px minmax(0, 1fr) 76px 96px;
+}
+.ct--short-names .sm-name {
+  min-height: 1.3em;
+}
+@media (max-width: 600px) {
+  .ct .ind-list--base .ind-row {
+    grid-template-columns: minmax(0, 1fr) 76px 76px;
+    gap: 4px 12px;
+  }
+}
 .ct [data-g] {
   outline-offset: 3px;
 }

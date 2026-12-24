@@ -11,7 +11,7 @@
 // Invariants (each group ends on meta's quarter, the five demand modes cover every published
 // occupation) are asserted in build_data.py. Here a broken one returns null and the caller
 // draws nothing: render code never throws (CLAUDE.md), which would blank the page.
-import type { DemandMode, IndustryDemand, MajorDemand, MajorPoint, Meta } from './api';
+import type { DemandMode, IndustryDemand, MajorDemand, MajorPoint, Meta, SkillDemand } from './api';
 
 // index: the latest index level (Dec 2010 = 100), so index − 100 is the % change since Dec 2010.
 export type MajorChange = { code: string; name: string; pct: number | null; index: number | null; quarter: string };
@@ -57,6 +57,14 @@ export function industryChanges(ind: IndustryDemand, asOfQuarter: string | undef
   );
 }
 
+// Section 06: MBIE's five skill levels, by the same rule (names are the codes: KEYBB spelling).
+export function skillChanges(sk: SkillDemand, asOfQuarter: string | undefined): MajorChange[] | null {
+  return latestChanges(
+    sk.levels.map((l) => ({ code: l.name, name: l.name, series: l.series })),
+    asOfQuarter
+  );
+}
+
 function latestChanges(
   groups: { code: string; name: string; series: MajorPoint[] }[],
   asOfQuarter: string | undefined
@@ -96,7 +104,7 @@ export function checkHeadline(
   return out;
 }
 
-// Section 06's counts (meta.demand_modes) must cover every published occupation.
+// Section 07's counts (meta.demand_modes) must cover every published occupation.
 const MODES: DemandMode[] = ['unit', 'unit_unpublished', 'unit_sparse', 'major_fallback', 'none'];
 export function demandModeCounts(meta: Meta): Record<DemandMode, number> | null {
   const out = Object.fromEntries(MODES.map((m) => [m, meta.demand_modes[m] ?? 0])) as Record<DemandMode, number>;

@@ -1,25 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatSignedPct, quarterLabel, type MajorDemand } from '../data/api';
+import { formatSignedPct, quarterLabel, type MajorPoint } from '../data/api';
 import { fitAxis } from './axis';
 
 export const WINDOW = 16; // last four years of quarters
 
+// groups: the series to draw, all on one quarter axis (03–04: the eight ANZSCO major groups;
+// 06: MBIE's five skill levels; each section its own chart and y axis, never one with the other).
 // flatBand: |change| below it is drawn as flat (our band, meta.comparisons.demand_direction).
-// order: group codes in the order to draw the cells (section 03–04 passes the bars' ranking,
+// order: group codes in the order to draw the cells (03–04 and 06 pass the bars' ranking,
 // so a row on the left and its cell on the right come in the same order); default by code.
-type Props = { major: MajorDemand; flatBand: number; order?: string[] };
+export type TrendGroup = { code: string; name: string; series: MajorPoint[] };
+type Props = { groups: TrendGroup[]; flatBand: number; order?: string[] };
 
 // Height of a cell's plot for a given width: the old 220 x 120 proportions, kept between
 // 84 and 120 px so the four 12 px y labels of a narrow cell stay apart and wide cells do not tower.
 const plotHeight = (w: number) => Math.max(84, Math.min(120, Math.round(w * 0.545)));
 
-// Annual % change (yoy_pct) of the 8 ANZSCO major groups as small multiples on one shared
+// Annual % change (yoy_pct) of a set of MBIE series as small multiples on one shared
 // y axis, so the cells compare change rates directly. The section's limits line says so
 // (CLAUDE.md hard constraint 1: wherever series sit together, say what is compared).
 // Drawn 1:1 in pixels at each cell's measured width (no viewBox scaling), so the end dot
 // keeps its radius at any width. Each cell carries data-g (the group code) and is focusable,
-// for the hover / focus link with the bars in section 03–04.
-export function MajorTrendChart({ major, flatBand, order }: Props) {
+// for the hover / focus link with the bars beside it (sections 03–04 and 06).
+export function MajorTrendChart({ groups, flatBand, order }: Props) {
   const gridRef = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0);
   useEffect(() => {
@@ -35,15 +38,16 @@ export function MajorTrendChart({ major, flatBand, order }: Props) {
     return () => ro.disconnect();
   }, []);
 
-  const byCode = Object.keys(major.groups).sort();
+  const byKey = Object.fromEntries(groups.map((g) => [g.code, g]));
+  const byCode = Object.keys(byKey).sort();
   const codes = order && order.length === byCode.length ? order : byCode;
-  const full = major.groups[byCode[0]].series;
+  const full = byKey[byCode[0]].series;
   const start = Math.max(0, full.length - WINDOW);
   const quarters = full.slice(start).map((p) => p.quarter);
   const series = codes.map((c) => ({
     code: c,
-    name: major.groups[c].name,
-    pts: major.groups[c].series.slice(start).map((p) => p.yoy_pct),
+    name: byKey[c].name,
+    pts: byKey[c].series.slice(start).map((p) => p.yoy_pct),
   }));
 
   const vals = series.flatMap((s) => s.pts).filter((v): v is number => v !== null);

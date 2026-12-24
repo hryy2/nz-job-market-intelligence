@@ -184,6 +184,14 @@ export type IndustryDemand = {
   industries: { name: string; series: MajorPoint[] }[];
 };
 
+// MBIE's five national skill levels (analysis section 06), names as in the consolidated CSV
+// (KEYBB); yoy_pct calculated by our ETL. Never compared with the ANZSCO major groups.
+export type SkillDemand = {
+  _note: string;
+  data_as_of: string;
+  levels: { name: string; series: MajorPoint[] }[];
+};
+
 const cache = new Map<string, Promise<unknown>>();
 
 function getJSON<T>(path: string): Promise<T> {
@@ -221,6 +229,7 @@ export const loadOccupation = (code: string) => {
 export const loadUnitDemand = (file: string) => getJSON<UnitDemand>(file);
 export const loadMajorDemand = () => getJSON<MajorDemand>('demand/major.json');
 export const loadIndustryDemand = () => getJSON<IndustryDemand>('demand/industry.json');
+export const loadSkillDemand = () => getJSON<SkillDemand>('demand/skill.json');
 
 export type Async<T> = { status: 'loading' } | { status: 'error'; error: string } | { status: 'ok'; data: T };
 

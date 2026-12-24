@@ -11,6 +11,7 @@ hard constraint 3):
   demand/unit/{anzsco}.json MBIE annual % change for one ANZSCO 4-digit group
   demand/major.json         MBIE national quarterly index + yoy, 8 major groups + national total (TotalsIndex)
   demand/industry.json      MBIE national quarterly index + yoy, 10 industries (analysis section 05)
+  demand/skill.json         MBIE national quarterly index + yoy, 5 skill levels (analysis section 06)
 
 DATA CONTRACT -- the frontend must honour these; they are not decoration:
 
@@ -108,6 +109,10 @@ FAMILIES = {
 # with few ads (MBIE: "Comparisons using the AVI can be distorted by small
 # numbers of online job advertisements.").
 FLAT_BAND_PCT = 5.0
+
+# MBIE's five skill levels (analysis section 06), spelled as the consolidated quarterly CSV's
+# KEYBB column spells them, which is what the ETL keeps as dim_value. Order: as MBIE lists them.
+SKILL_LEVELS = ("Highly-Skilled", "Skilled", "Semi-Skilled", "Low-Skilled", "Unskilled")
 
 
 def percentile_ranks(values):
@@ -446,6 +451,40 @@ def main(root):
         errors.append(f"only {industry_with_yoy} industry series have yoy_pct for the latest quarter; "
                       "section 05 quotes a highest and a lowest")
 
+    # Skill level: MBIE's five national skill-level series, analysis section 06 (bars + small
+    # charts, as 03-04). Names are the consolidated CSV's KEYBB spelling, which the ETL keeps
+    # as dim_value (the skills xlsx spells three of them differently). National only: the
+    # regional skill-level series are not used. Whether these five split the same ads as the
+    # eight ANZSCO major groups is not established (CLAUDE.md), so nothing compares the two.
+    skill_rows = [r for r in q_index if r["scope"] == "National" and r["dim_type"] == "skill_level"]
+    skill_series = defaultdict(list)
+    for r in sorted(skill_rows, key=lambda r: r["period_start"]):
+        skill_series[r["dim_value"]].append({
+            "period_start": r["period_start"], "quarter": r["quarter"],
+            "index_value": num(r["index_value"]), "yoy_pct": num(r["yoy_pct"])})
+    if set(skill_series) != set(SKILL_LEVELS):
+        errors.append(f"national skill levels {sorted(skill_series)}, expected {sorted(SKILL_LEVELS)} "
+                      "(KEYBB spelling)")
+    # Every quarter from 2010Q4 to the index's last quarter, none missing (64 for 2026Q3),
+    # counted from the calendar rather than written in, so a new quarter does not need an edit.
+    y, q = int(q_end_label[:4]), int(q_end_label[-1])
+    all_quarters = [f"{yy}Q{qq}" for yy in range(2010, y + 1) for qq in range(1, 5)
+                    if (yy, qq) >= (2010, 4) and (yy, qq) <= (y, q)]
+    for name, s in skill_series.items():
+        qs = [p["quarter"] for p in s]
+        if qs != all_quarters:
+            errors.append(f"skill level {name!r} has {len(qs)} quarters {qs[:1]}..{qs[-1:]}, expected "
+                          f"{len(all_quarters)} from 2010Q4 to {q_end_label} with none missing")
+        elif s[0]["index_value"] != 100.0:
+            errors.append(f"skill level {name!r} starts at {s[0]['index_value']} in 2010Q4, not 100.0")
+        # 06's lead and bars quote every level's latest change and change since Dec 2010.
+        elif s[-1]["yoy_pct"] is None or s[-1]["index_value"] is None:
+            errors.append(f"skill level {name!r} has no index value or yoy_pct for {q_end_label}; "
+                          "section 06 quotes both for every level")
+    if len({s[-1]["quarter"] for s in skill_series.values() if s}) > 1:
+        errors.append(f"skill levels end on different quarters: "
+                      f"{ {n: s[-1]['quarter'] for n, s in skill_series.items()} }")
+
     if errors:
         print(f"build_data: {len(errors)} problem(s); nothing written.", file=sys.stderr)
         for e in errors:
@@ -486,6 +525,16 @@ def main(root):
                  "compares growth rates.",
         "data_as_of": q_end,
         "industries": [{"name": n, "series": industry_series[n]} for n in sorted(industry_series)],
+    }
+    demand_skill = {
+        "_source": "fact_vacancy_index_quarterly.csv: scope=National, dim_type=skill_level; "
+                   "index_value, yoy_pct calculated by our ETL from index_value",
+        "_note": "Every series is set to 100 at the Dec-2010 quarter. Levels of different series "
+                 "compare only as change since Dec 2010, never as size or number of ads; yoy_pct "
+                 "compares growth rates. Names as in MBIE's consolidated CSV (KEYBB). Not compared "
+                 "with the ANZSCO major groups: whether the two split the same ads is not established.",
+        "data_as_of": q_end,
+        "levels": [{"name": n, "series": skill_series[n]} for n in SKILL_LEVELS],
     }
 
     # Full quarter axis; unpublished quarters are null, never zero (contract 6).
@@ -881,6 +930,12 @@ def main(root):
     if off:
         sys.exit(f"build_data: industries {off} do not end at {idx_quarter}, the quarter meta.json "
                  "says the index runs to; nothing written.")
+    # skillChanges() (section 06): the same, for the five skill levels.
+    off = {s["name"]: s["series"][-1]["quarter"] for s in demand_skill["levels"]
+           if s["series"][-1]["quarter"] != idx_quarter}
+    if off:
+        sys.exit(f"build_data: skill levels {off} do not end at {idx_quarter}, the quarter meta.json "
+                 "says the index runs to; nothing written.")
     # demandModeCounts() / CoveragePanel: the five modes, and only they, cover every published occupation.
     mode_names = set(meta["demand_rules"]["modes"])
     if set(meta["demand_modes"]) - mode_names:
@@ -1070,6 +1125,7 @@ def main(root):
         dump(os.path.join("demand", "unit", f"{code}.json"), d)
     dump(os.path.join("demand", "major.json"), demand_major)
     dump(os.path.join("demand", "industry.json"), demand_industry)
+    dump(os.path.join("demand", "skill.json"), demand_skill)
 
     # every pointer in a detail file must resolve
     for c, d in details.items():
@@ -1113,7 +1169,8 @@ def main(root):
           dict(Counter(o["demand_direction"] for o in listing if o["demand_direction"])),
           f"flat band ±{FLAT_BAND_PCT}%")
     print(f"wrote {final}: meta.json, occupations.json, {len(details)} occupation/, "
-          f"{len(demand_unit)} demand/unit/, demand/major.json, demand/industry.json")
+          f"{len(demand_unit)} demand/unit/, demand/major.json, demand/industry.json, "
+          f"demand/skill.json")
     for todo in attribution_todos:
         print("WARNING (ATTRIBUTION.txt, not published):", todo, file=sys.stderr)
 

@@ -6,8 +6,8 @@ import type { MajorChange } from '../data/headline';
 // Small hints under the four home figures (2026-12-22). Each is drawn from the very
 // values its figure quotes and its analysis section draws: meta.headline (01, 02; the
 // analysis page checks those against the listing with checkHeadline), majorChanges()
-// (03, the function section 03's bars come from) and demandModeCounts() (06, section
-// 06's bar). No axes, legends or hover: the figure's own text says what they show.
+// (03, the function section 03's bars come from) and demandModeCounts() (07, section
+// 07's bar). No axes, legends or hover: the figure's own text says what they show.
 // Drawn in HTML with percentage positions, so nothing scales on narrow screens.
 //
 // The invariants these rely on (pay order within the axis, rho in 0..1, two groups with
@@ -80,7 +80,7 @@ export function ChangeMini({ changes, flatBand }: { changes: MajorChange[]; flat
   );
 }
 
-// 06: section 06's five-part bar, same order and colours.
+// 07: section 07's five-part bar, same order and colours.
 export function CoverageMini({ modes }: { modes: Record<DemandMode, number> }) {
   return (
     <span className="hm" aria-hidden="true">

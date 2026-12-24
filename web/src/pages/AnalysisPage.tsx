@@ -18,15 +18,23 @@ import {
   formatSignedPct,
   loadIndustryDemand,
   loadMajorDemand,
+  loadSkillDemand,
   quarterLabel,
   useAsync,
 } from '../data/api';
-import { checkHeadline, industryChanges, majorChanges, nationalComparison, type NationalComparison } from '../data/headline';
+import {
+  checkHeadline,
+  industryChanges,
+  majorChanges,
+  nationalComparison,
+  skillChanges,
+  type NationalComparison,
+} from '../data/headline';
 import type { MajorChange } from '../data/headline';
 
 // "What the data shows": the analysis sections (moved here from the home page as they
 // were, 2026-12-22; 05 industry added the same day; 03–04 merged and 06 fields removed
-// 2026-12-23, so coverage is now 06). The home page links to sections by
+// 2026-12-23; 06 skill level added 2026-12-25, so coverage is now 07). The home page links to sections by
 // #/analysis/<section id>; ids never change with the numbering.
 
 // "a", "a and b", "a, b and c"
@@ -41,7 +49,7 @@ function extremeWords(v: number, end: 'top' | 'bottom'): string {
   return end === 'top' ? (up ? 'rose the most' : 'fell the least') : up ? 'rose the least' : 'fell the most';
 }
 
-export const ANALYSIS_SECTIONS = ['pay', 'training-pay', 'change', 'industry', 'coverage'] as const;
+export const ANALYSIS_SECTIONS = ['pay', 'training-pay', 'change', 'industry', 'skill', 'coverage'] as const;
 // Old section ids that still resolve: 04 (small charts) was merged into 03 on 2026-12-23,
 // so links to #/analysis/trends land on the merged section. Old ids that moved off this page
 // (06 fields, removed 2026-12-23: Browse's field chips do the same job) go to App.tsx's
@@ -55,7 +63,8 @@ const STRIP: (StripItem & { id: AnalysisSection })[] = [
   { id: 'training-pay', label: '02 Pay × training' },
   { id: 'change', label: '03–04 Annual change' },
   { id: 'industry', label: '05 By industry' },
-  { id: 'coverage', label: '06 Data coverage' },
+  { id: 'skill', label: '06 By skill level' },
+  { id: 'coverage', label: '07 Data coverage' },
 ];
 
 type AnalysisPageProps = {
@@ -68,6 +77,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
   const { meta, listing } = site;
   const major = useAsync(loadMajorDemand, []);
   const industry = useAsync(loadIndustryDemand, []);
+  const skill = useAsync(loadSkillDemand, []);
   const asOf = meta.data_as_of.fact_vacancy_index_quarterly?.quarter;
   const flatBand = meta.comparisons.demand_direction.flat_band_pct;
   const trendStart = useMemo(() => {
@@ -105,6 +115,33 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
   const baseBottom = indByBase[indByBase.length - 1];
   const belowBase = indByBase.filter((b) => b.index < 100).map((b) => b.name);
 
+  // 06: MBIE's five skill levels, by the same rule; small charts as 03–04, on their own y axis.
+  // Never set beside or against the eight major groups: whether the two split the same ads is
+  // not established. The lead names the highest and lowest at two time scales (since Dec 2010,
+  // and this quarter on a year earlier) and nothing more: no direction across the levels, no
+  // reason. build_data.py asserts every level has both figures for the latest quarter.
+  const skillBars = useMemo(() => (skill.status === 'ok' ? skillChanges(skill.data, asOf) ?? [] : []), [skill, asOf]);
+  const skillTrend = useMemo(
+    () => (skill.status === 'ok' ? skill.data.levels.map((l) => ({ code: l.name, name: l.name, series: l.series })) : []),
+    [skill]
+  );
+  const skillLead = useMemo(() => {
+    const yoy = skillBars.filter((b): b is MajorChange & { pct: number } => b.pct !== null);
+    const base = skillBars
+      .filter((b): b is MajorChange & { index: number } => b.index !== null)
+      .sort((a, b) => b.index - a.index);
+    if (yoy.length < 2 || base.length < 2 || yoy.length !== skillBars.length) return null;
+    return {
+      n: skillBars.length,
+      yoyTop: yoy[0],
+      yoyBottom: yoy[yoy.length - 1],
+      falls: yoy.filter((b) => b.pct < 0).length,
+      flat: yoy.filter((b) => changeDir(b.pct, flatBand) === 'flat').length,
+      baseTop: base[0],
+      baseBottom: base[base.length - 1],
+    };
+  }, [skillBars, flatBand]);
+
   // Facts for the pay chart's sentences, computed from the data, never written in.
   const payStats = useMemo(() => {
     const withPay = listing.filter((o) => o.pay_mid_band_midpoint !== null);
@@ -139,7 +176,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
 
   // Arriving from a home-page figure: scroll to its section once the charts above it are drawn
   // (the demand charts change the page height when demand/major.json arrives).
-  const ready = major.status !== 'loading' && industry.status !== 'loading';
+  const ready = major.status !== 'loading' && industry.status !== 'loading' && skill.status !== 'loading';
   useEffect(() => {
     if (!section || !ready) return;
     const id = requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView({ block: 'start' }));
@@ -383,7 +420,11 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
                 {quarterLabel(trendStart)} to {quarterLabel(asOf)}, one y axis
               </h3>
               {major.status === 'ok' && (
-                <MajorTrendChart major={major.data} flatBand={flatBand} order={bars.map((b) => b.code)} />
+                <MajorTrendChart
+                  groups={Object.entries(major.data.groups).map(([code, g]) => ({ code, name: g.name, series: g.series }))}
+                  flatBand={flatBand}
+                  order={bars.map((b) => b.code)}
+                />
               )}
             </div>
           </LinkedGroups>
@@ -480,13 +521,110 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
             </div>
           </div>
         </section>
+
+        {/* 06 SKILL LEVEL: this quarter's change and change since Dec 2010 (bars, left), the last
+            four years (small charts, right), as 03–04 and with its components. MBIE's five
+            national skill levels only; never set beside the major groups in 03–04. */}
+        <section className="sec" id="skill" aria-labelledby="skill-heading">
+          <div className="eyebrow">06 · MBIE Jobs Online · annual change by skill level</div>
+          <h2 id="skill-heading" className="h1 sec__title">
+            Five skill levels: since Dec 2010 and this quarter
+          </h2>
+          <div className="sec-intro">
+            <div>
+              <p className="lede" style={{ marginBottom: 0 }}>
+                {skillLead ? (
+                  <>
+                    Since Dec 2010, online job ads at the <strong>{skillLead.baseTop.name}</strong> level{' '}
+                    {extremeWords(skillLead.baseTop.index - 100, 'top')} of the {word(skillLead.n)} (
+                    <span className="num">{formatSignedPct(skillLead.baseTop.index - 100)}</span>) and those at{' '}
+                    <strong>{skillLead.baseBottom.name}</strong> {extremeWords(skillLead.baseBottom.index - 100, 'bottom')} (
+                    <span className="num">{formatSignedPct(skillLead.baseBottom.index - 100)}</span>). In{' '}
+                    {quarterLabel(asOf)}, on a year earlier, <strong>{skillLead.yoyTop.name}</strong>{' '}
+                    {extremeWords(skillLead.yoyTop.pct, 'top')} (
+                    <span className="num">{formatSignedPct(skillLead.yoyTop.pct)}</span>) and{' '}
+                    <strong>{skillLead.yoyBottom.name}</strong>{' '}
+                    {skillLead.falls === 1 && skillLead.yoyBottom.pct < 0 ? (
+                      <>
+                        fell (<span className="num">{formatSignedPct(skillLead.yoyBottom.pct)}</span>), the only one of the{' '}
+                        {word(skillLead.n)} to fall
+                      </>
+                    ) : (
+                      <>
+                        {extremeWords(skillLead.yoyBottom.pct, 'bottom')} (
+                        <span className="num">{formatSignedPct(skillLead.yoyBottom.pct)}</span>)
+                      </>
+                    )}
+                    .{' '}
+                    {skillLead.flat === skillLead.n
+                      ? `All ${word(skillLead.n)} are within the flat band.`
+                      : skillLead.flat === 0
+                        ? 'None is within the flat band.'
+                        : `${cap(word(skillLead.flat))} of the ${word(skillLead.n)} ${skillLead.flat === 1 ? 'is' : 'are'} within the flat band.`}
+                  </>
+                ) : (
+                  <>How much more or less each of MBIE's skill levels was advertised online than a year earlier.</>
+                )}
+              </p>
+              <p className="caption sec-limits">
+                A <strong>change rate</strong>, not job volume or market share. MBIE publishes an index for these
+                levels, not a yearly change, so we calculated the change from its index. Change since Dec 2010 is each
+                level against its own Dec 2010 level, not a comparison of size between levels. The small charts share{' '}
+                <strong>one y axis</strong>, so they compare directly as growth rates.
+              </p>
+            </div>
+            <SecInfo
+              rows={[
+                { label: 'Source', value: 'MBIE Jobs Online index, national, by skill level; annual change calculated by us' },
+                {
+                  label: 'Data',
+                  value: `${quarterLabel(asOf)} vs a year earlier; ${quarterLabel(trendStart)} to ${quarterLabel(asOf)}, ${TREND_WINDOW} quarters`,
+                },
+              ]}
+            >
+              <p>
+                Level names as in MBIE's data file. We have not found MBIE's definition of the levels, or whether they
+                divide the same ads as the groups in 03–04, so this page does not compare the two.
+              </p>
+              <p>{flatBandNote(meta)}</p>
+            </SecInfo>
+          </div>
+          <div className="legend-inline mono ct-legend">
+            <span><i style={{ background: 'var(--pos)' }} />Up</span>
+            <span><i style={{ background: 'var(--ink-muted)' }} />Flat (±{flatBand}%)</span>
+            <span><i style={{ background: 'var(--neg)' }} />Down</span>
+            <span><i className="ct-legend__dot" aria-hidden="true" />{quarterLabel(asOf)} in the small charts</span>
+          </div>
+          {skill.status === 'error' && (
+            <div className="callout-terra" role="alert" style={{ marginTop: '16px' }}>
+              Could not load demand/skill.json: {skill.error}
+            </div>
+          )}
+          <LinkedGroups className="ct ct--short-names">
+            <div className="ct__bars">
+              <h3 className="ct__label mono">{quarterLabel(asOf)} vs a year earlier</h3>
+              <ChangeBars rows={skillBars} flatBand={flatBand} label="Skill level annual change in advertising" sinceBase linked />
+            </div>
+            <div className="ct__trends">
+              <h3 className="ct__label mono">
+                {quarterLabel(trendStart)} to {quarterLabel(asOf)}, one y axis
+              </h3>
+              {skillTrend.length > 0 && (
+                <MajorTrendChart groups={skillTrend} flatBand={flatBand} order={skillBars.map((b) => b.code)} />
+              )}
+            </div>
+          </LinkedGroups>
+          <p className="caption mono" style={{ marginTop: '14px' }}>
+            MBIE data to {quarterLabel(asOf)}
+          </p>
+        </section>
       </div>
 
       <div className="band-fog bleed">
         <div className="page">
-          {/* 06 COVERAGE */}
+          {/* 07 COVERAGE */}
           <section className="sec sec--last" id="coverage" aria-labelledby="coverage-heading">
-            <div className="eyebrow">06 · Data coverage</div>
+            <div className="eyebrow">07 · Data coverage</div>
             <h2 id="coverage-heading" className="h1 sec__title">
               What demand data each occupation has
             </h2>
