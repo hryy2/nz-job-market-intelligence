@@ -47,7 +47,8 @@ function joinWords(items: string[]): string {
 // band (annual change only): a direction verb only for a value outside the ±flat band. Inside
 // it the bars show → flat, so "rose" / "fell" would contradict them; the words then say the
 // position instead, "was / were highest" / "lowest". Change since Dec 2010 has no flat band,
-// so those calls pass no band. Used by 05 and 06 (CLAUDE.md 方向动词只能用于 ±5% 带外的值).
+// so those calls pass no band. Used by 05 and 06, whose rows all carry arrows (CLAUDE.md:
+// 方向动词不得与画面上同一个数字的方向标记相矛盾).
 function extremeWords(v: number, end: 'top' | 'bottom', band?: { flatBand: number; plural: boolean }): string {
   if (band && changeDir(v, band.flatBand) === 'flat') {
     return `${band.plural ? 'were' : 'was'} ${end === 'top' ? 'highest' : 'lowest'}`;
