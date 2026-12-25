@@ -19,11 +19,11 @@ This is a static portfolio project built from public data. It is not an official
 
 Pay information is available for 836 of the 853 occupations.
 
-**Browse.** Search the full occupation list by title, te reo Māori name, related title or ANZSCO code. Filter it by Tahatū's 12 fields, or sort it by pay, training time or annual change in job advertising.
+**Browse.** Search the full occupation list by title, te reo Māori name, related title or Tahatū code. Filter it by Tahatū's 12 fields, or sort it by pay, training time or annual change in job advertising.
 
 **Compare.** View two occupations side by side, using the same four headings and scales. If both occupations map to the same ANZSCO group, the job-ad figures appear once because they share the same series. If a figure is unavailable for one occupation, the page identifies the missing source instead of leaving an unexplained blank.
 
-![Two occupations side by side, on the same pay scale and the same job-ad index axis](docs/compare.png)
+![Two occupations side by side, on the same pay scale and the same annual-change axis](docs/compare.png)
 
 **Analysis.** Six sections explore the data as a whole: pay by field; pay in relation to training time; annual change by ANZSCO major group, alongside the previous four years; annual change by industry; annual change by skill level; and the demand data available for each occupation.
 
@@ -53,7 +53,7 @@ The site is designed to help people explore occupation information and job-adver
 
 - **The job-advertising figures are indexes, not job counts.** Each MBIE `AVI_SUM` series is independently indexed to 100 in its own December 2010 quarter. A value of 150 means that series is 50% above its own December 2010 level. It does not mean that the series has more advertisements than another series at 120. The data does not provide vacancy counts, market shares or a ranking by market size, and the site does not imply otherwise.
 - **Four-digit occupation groups have annual percentage changes, not an index.** They can be compared by their rates of change only.
-- **The site uses two types of annual change because MBIE publishes different data for different groups.** For the 250 four-digit occupation groups, MBIE publishes annual percentage changes but no index. The site therefore uses MBIE's published figures; there is no index series from which to calculate an alternative. For the eight ANZSCO major groups, ten industries, five skill levels and the all-jobs national total, MBIE publishes an index but no annual-change figure. The project calculates the annual change by comparing each quarter's index with the index for the same quarter a year earlier. This difference comes from the data MBIE releases, not from choosing one calculation method over another. MBIE's published figures appear in the Browse table's annual-change column and in each occupation's own demand chart. The project's calculated figures appear in the home page's major-group index lines, analysis sections 03 to 06, the major-group and all-jobs comparison lines on occupation and comparison pages, and the chart and headline figure for occupations whose own group has no usable MBIE series. Each location identifies which type of figure it shows.
+- **The site uses two types of annual change because MBIE publishes different data for different groups.** For the 250 four-digit occupation groups, MBIE publishes annual percentage changes but no index. The site therefore uses MBIE's published figures; there is no index series from which to calculate an alternative. For the eight ANZSCO major groups, ten industries, five skill levels and the all-jobs national total, MBIE publishes an index but no annual-change figure. The project calculates the annual change by comparing each quarter's index with the index for the same quarter a year earlier. This difference comes from the data MBIE releases, not from choosing one calculation method over another. MBIE's published figures appear in the Browse table's annual-change column and in each occupation's own demand chart. The project's calculated figures appear in the home page's job-ads summary, analysis sections 03 to 06, the major-group and all-jobs comparison lines on occupation and comparison pages, and the chart and headline figure for occupations whose own group has no usable MBIE series. Each location identifies which type of figure it shows.
 - **The MBIE series contain gaps.** Across 250 groups and 60 quarters (2011Q4 to 2026Q3), 78% of group-quarter combinations have a published figure. The number of groups with a figure changes over time: 150 in the first quarter, 195 in the latest quarter, and between 150 and 237 over the full period. In this project, 99 occupations belong to groups with no figure in any of the last eight quarters. Across the full period, groups have returned to having published figures after at least eight consecutive quarters without one on 10 occasions; three of those cases involved group 7122.
 - **The reason for the missing figures is unknown.** I could not find an explanation in MBIE's published material. The site shows missing values as gaps, not as zero or as evidence of low demand. If an occupation's own group has no figure for the latest quarter but has at least five earlier quarters with data, its line ends at the last available figure. Otherwise, the site shows the ANZSCO major-group trend and labels it as such.
 - **MBIE's skill levels are shown as published, but their definition is unclear.** The five levels come from MBIE's data file. I could not find a definition from MBIE or confirmation that these levels divide the same advertisements as the eight ANZSCO major groups. The site therefore shows each skill level's own trend and does not compare the levels with the major groups.
@@ -109,7 +109,7 @@ The model also returned a high, medium or low confidence label for each mapping.
 | Medium | 243 | 7 | 2.9% |
 | Low | 130 | 12 | 9.2% |
 
-A low-confidence mapping was about nine times more likely to change during review than a high-confidence mapping. This suggests the labels contain some signal, but the percentages are not error rates. Only mappings that could be checked against an ABS title match were reviewed. The accuracy of the remaining mappings is unknown, and no random sample has been checked.
+The label counts come from the pre-review file, `out/crosswalk_tahatu_anzsco.pre_fix.csv`; the current mapping file gives different counts, because review also changed some labels. A low-confidence mapping was about nine times more likely to change during review than a high-confidence mapping. This suggests the labels contain some signal, but the percentages are not error rates. Only mappings that could be checked against an ABS title match were reviewed. The accuracy of the remaining mappings is unknown, and no random sample has been checked.
 
 The site does not show the model's confidence label for three reasons. Errors were found at every confidence level, including high. The mappings have not been checked against a random sample. The site instead shows how each match was made, which describes the mapping process rather than repeating the model's own estimate of its certainty.
 
@@ -151,7 +151,7 @@ The site also displays the following source notices.
 
 **ANZSCO (ABS / Stats NZ)**
 
-> This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the source. The classification content has not been modified. The ABS material is used under the Creative Commons Attribution 4.0 International licence. This work includes Stats NZ's data which are licensed by Stats NZ for reuse under the Creative Commons Attribution 4.0 International licence.
+> This project uses the Australian and New Zealand Standard Classification of Occupations (ANZSCO), Version 1.2, published jointly by the Australian Bureau of Statistics (ABS) and Stats NZ. © Commonwealth of Australia 2013 / © Crown Copyright New Zealand 2013. ABS and Stats NZ are acknowledged as the source. The classification content has not been modified. The ABS material is used under the Creative Commons Attribution 4.0 International licence. This work includes Stats NZ’s data which are licensed by Stats NZ for reuse under the Creative Commons Attribution 4.0 International licence.
 >
 > Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
@@ -175,7 +175,7 @@ The site also displays the following source notices.
 
 This project is not affiliated with, approved by, or endorsed by TEC, USDOL/ETA, ABS, Stats NZ or MBIE.
 
-The attribution text is generated by `write_attribution()` in `etl/ingest_tahatu.py`. The site displays `out/attribution_public.txt`.
+The attribution text is generated by `write_attribution()` in `etl/ingest_tahatu.py`. The site footer renders the sections in `out/attribution_public.json`, which the same function writes; `etl/build_data.py` checks at build time that those sections rebuild `out/attribution_public.txt` exactly.
 
 ### Licence terms for ANZSCO and MBIE data
 
