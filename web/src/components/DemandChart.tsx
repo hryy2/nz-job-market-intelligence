@@ -188,7 +188,8 @@ export function DemandChart({ occupation, unit, major, meta, compare: cmpOpts }:
   );
 
   if (demand.mode === 'none' || rows.length === 0) {
-    return <div className="demand-block">{header}</div>;
+    // no chart: on the compare page the head is still one element (one subgrid row)
+    return <div className="demand-block">{cmpOpts ? <div className="demand-head">{header}</div> : header}</div>;
   }
 
   // ---- window ----
@@ -391,41 +392,53 @@ export function DemandChart({ occupation, unit, major, meta, compare: cmpOpts }:
 
   return (
     <div className="demand-block" data-nat-label={natState}>
-      {header}
+      {/* Compare page: everything above the chart in one element, so the page can put both
+          sides' heads in one grid row (subgrid) and start both charts level, however many
+          lines each head has. Without compare the output is as before (no wrapper). */}
+      {(() => {
+        const head = (
+          <>
+            {header}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px 12px', marginTop: '14px' }}>
-        <div className="mono num" style={{ fontSize: '13px', color: 'var(--ink-2)', minHeight: '1.4em' }} aria-live="polite">
-          {active
-            ? `${quarterLabel(active.quarter)}: ${primaryShort} ${active.primary === null ? 'no figure published' : formatSignedPct(active.primary)}${
-                useCompare ? ` · ${demand.major?.name} ${formatSignedPct(active.compare)}` : ''
-              }${useNational ? ` · All NZ ${formatSignedPct(active.national)}` : ''}`
-            : 'Hover the chart to read a quarter'}
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-          {ownSeries && demand.major && (
-            <label style={{ fontSize: '13px', color: 'var(--ink-3)', display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
-              <input type="checkbox" checked={showCompare} onChange={(e) => setShowCompare(e.target.checked)} />
-              Compare with the whole major group (calculated by us from MBIE's index)
-            </label>
-          )}
-          <div className="g-tabs" role="group" aria-label="Time range">
-            <button type="button" className={`g-tab ${range === 'recent' ? 'on' : ''}`} onClick={() => setRange('recent')}>
-              Recent
-            </button>
-            <button type="button" className={`g-tab ${range === 'all' ? 'on' : ''}`} onClick={() => setRange('all')}>
-              All since {rows[0].quarter.slice(0, 4)}
-            </button>
-          </div>
-          <div className="g-tabs" role="tablist" aria-label="Demand view">
-            <button type="button" role="tab" aria-selected={view === 'chart'} className={`g-tab ${view === 'chart' ? 'on' : ''}`} onClick={() => setView('chart')}>
-              Chart
-            </button>
-            <button type="button" role="tab" aria-selected={view === 'table'} className={`g-tab ${view === 'table' ? 'on' : ''}`} onClick={() => setView('table')}>
-              Table
-            </button>
-          </div>
-        </div>
-      </div>
+            <div className="demand-controls" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px 12px' }}>
+              {/* The quarter under the pointer; empty until then (no "hover here" hint: CLAUDE.md
+            文字四类). Min height = one line of its text, so the layout does not move on hover. */}
+        <div className="mono num" style={{ fontSize: '13px', color: 'var(--ink-2)', minHeight: '1.6em' }} aria-live="polite">
+                {active
+                  ? `${quarterLabel(active.quarter)}: ${primaryShort} ${active.primary === null ? 'no figure published' : formatSignedPct(active.primary)}${
+                      useCompare ? ` · ${demand.major?.name} ${formatSignedPct(active.compare)}` : ''
+                    }${useNational ? ` · All NZ ${formatSignedPct(active.national)}` : ''}`
+                  : ''}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                {ownSeries && demand.major && (
+                  <label style={{ fontSize: '13px', color: 'var(--ink-3)', display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                    <input type="checkbox" checked={showCompare} onChange={(e) => setShowCompare(e.target.checked)} />
+                    Compare with the whole major group (calculated by us from MBIE's index)
+                  </label>
+                )}
+                <div className="g-tabs" role="group" aria-label="Time range">
+                  <button type="button" className={`g-tab ${range === 'recent' ? 'on' : ''}`} onClick={() => setRange('recent')}>
+                    Recent
+                  </button>
+                  <button type="button" className={`g-tab ${range === 'all' ? 'on' : ''}`} onClick={() => setRange('all')}>
+                    All since {rows[0].quarter.slice(0, 4)}
+                  </button>
+                </div>
+                <div className="g-tabs" role="tablist" aria-label="Demand view">
+                  <button type="button" role="tab" aria-selected={view === 'chart'} className={`g-tab ${view === 'chart' ? 'on' : ''}`} onClick={() => setView('chart')}>
+                    Chart
+                  </button>
+                  <button type="button" role="tab" aria-selected={view === 'table'} className={`g-tab ${view === 'table' ? 'on' : ''}`} onClick={() => setView('table')}>
+                    Table
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        );
+        return cmpOpts ? <div className="demand-head">{head}</div> : head;
+      })()}
 
       <div className="chart-card" style={{ marginTop: '12px' }}>
         {view === 'chart' ? (

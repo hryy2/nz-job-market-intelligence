@@ -2348,6 +2348,10 @@ svg {
 .demand-block {
   margin-top: 16px;
 }
+/* readout, major-group switch, time range and chart / table (DemandChart) */
+.demand-controls {
+  margin-top: 14px;
+}
 /* banner sits at chart-title level: same size and weight as .demand-title, never a footnote */
 .demand-banner,
 .demand-title {
@@ -3201,6 +3205,34 @@ svg {
   max-width: 62rem;
 }
 .cmp-one .demand-block { margin-top: 12px; }
+/* Section 2's two charts share one vertical scale, so their tops must be level or a reader
+   comparing across reads a wrong difference. The text above each chart (banner, title,
+   description, mapping box, controls) differs in length from pair to pair, so each cell spans
+   two rows of a subgrid: row 1 is both heads (as tall as the taller), row 2 both charts.
+   DemandChart wraps its head in .demand-head only when given compare options. At 960px and
+   below the sides are stacked (A, then B), so there is no row to share. */
+@media (min-width: 961px) {
+  .cg-demand {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+  .cg-demand > .demand-block {
+    display: contents;
+  }
+  /* the block's own top margin, which display: contents drops. The controls sit at the
+     bottom of the head, right above the chart, on both sides; any extra height of the
+     shorter head goes between its text and its controls. */
+  .cg-demand .demand-head {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .cg-demand .demand-head > .demand-controls {
+    margin-top: auto;
+    padding-top: 14px;
+  }
+}
 .cmp-page .cg .demand-banner { font-size: 19px; }
 @media (max-width: 960px) {
   .cg {

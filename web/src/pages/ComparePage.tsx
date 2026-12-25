@@ -460,7 +460,10 @@ function Compare({ site, data, onNavigate }: { site: SiteData; data: Loaded; onN
           ) : (
             <div className="cg">
               {names}
+              {/* cg-demand: each cell spans two rows of a subgrid (head, chart), so the two charts,
+                  which share one vertical scale, start at the same height (index.css) */}
               <Pair
+                className="cg-demand"
                 a={<DemandChart occupation={a.occ} unit={a.unit} major={major} meta={meta} compare={opts(rowsB)} />}
                 b={<DemandChart occupation={b.occ} unit={b.unit} major={major} meta={meta} compare={opts(rowsA)} />}
               />
