@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-24T22:04:48+00:00",
+  "generated_utc": "2026-12-25T07:53:22+00:00",
   "source": "MBIE Jobs Online (public release), New Zealand",
   "row_counts": {
     "fact_vacancy_index_quarterly": 18304,
@@ -33,10 +33,25 @@
       "scope": "National only; regions collapsed to 5 broad areas",
       "note": "Strongly seasonal -- June peaks, December troughs. Compare year-on-year, never month-on-month."
     },
+    "fact_national_annual_change_monthly": {
+      "grain": "period_start",
+      "measure": "annual_pct_change (percent, already a change)",
+      "period_range": [
+        "2007-05-01",
+        "2026-11-01"
+      ],
+      "scope": "National only",
+      "note": "The ANNUAL_CHANGE column of MBIE's monthly file, as published. Its first 12 months (from the May 2007 base) have no month a year earlier and read 0.0 in the file (our reading: placeholders, not measured changes)."
+    },
     "fact_occupation_annual_change": {
       "grain": "period_start x anzsco_code",
       "measure": "annual_pct_change (percent, already a change)",
-      "note": "Coverage varies by quarter across 60 quarters. MBIE published no figure for an absent occupation that quarter; MBIE does not state why, and we do not know. Do not read absence as zero or low demand. dim_occupation.coverage_pct shows how often each group is published."
+      "period_range": [
+        "2011-12-01",
+        "2026-09-01"
+      ],
+      "scope": "National only",
+      "note": "period_start is the LAST month of the quarter, as in fact_vacancy_index_quarterly. Coverage varies by quarter across 60 quarters. MBIE published no figure for an absent occupation that quarter; MBIE does not state why, and we do not know. Do not read absence as zero or low demand. dim_occupation.coverage_pct shows how often each group is published."
     }
   },
   "critical_caveats": [

@@ -285,6 +285,8 @@ def main():
     # ---------- data dictionary / caveats ----------
     qd = sorted({r['period_start'] for r in q})
     md = sorted({r['period_start'] for r in mi})
+    mcd = sorted({r['period_start'] for r in mc})
+    ofd = sorted({r['period_start'] for r in of})
     meta = {
         'generated_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
         'source': 'MBIE Jobs Online (public release), New Zealand',
@@ -308,10 +310,22 @@ def main():
                 'note': 'Strongly seasonal -- June peaks, December troughs. '
                         'Compare year-on-year, never month-on-month.',
             },
+            'fact_national_annual_change_monthly': {
+                'grain': 'period_start',
+                'measure': 'annual_pct_change (percent, already a change)',
+                'period_range': [mcd[0], mcd[-1]],
+                'scope': 'National only',
+                'note': "The ANNUAL_CHANGE column of MBIE's monthly file, as published. "
+                        'Its first 12 months (from the May 2007 base) have no month a year '
+                        'earlier and read 0.0 in the file (our reading: placeholders, not measured changes).',
+            },
             'fact_occupation_annual_change': {
                 'grain': 'period_start x anzsco_code',
                 'measure': 'annual_pct_change (percent, already a change)',
-                'note': f'Coverage varies by quarter across {n_q} quarters. '
+                'period_range': [ofd[0], ofd[-1]],
+                'scope': 'National only',
+                'note': f'period_start is the LAST month of the quarter, as in '
+                        f'fact_vacancy_index_quarterly. Coverage varies by quarter across {n_q} quarters. '
                         'MBIE published no figure for an absent occupation that quarter; MBIE does not state why, and we do not know. Do not read absence as zero or low demand. dim_occupation.coverage_pct shows how often each group is published.',
             },
         },
@@ -340,6 +354,17 @@ def main():
                     'available in this consolidated file" (checked 2026-12-25)',
         },
     }
+    # every fact table gets the same entry: grain, measure, period_range (first and last
+    # period_start actually written), scope, note; index tables also say their base_period.
+    # (Two annual-change tables once went without period_range for a whole refresh.)
+    ranges = {'fact_vacancy_index_quarterly': qd, 'fact_vacancy_index_monthly': md,
+              'fact_national_annual_change_monthly': mcd, 'fact_occupation_annual_change': ofd}
+    facts = [t for t in counts if t.startswith('fact_')]
+    assert sorted(facts) == sorted(meta['tables']) == sorted(ranges), (facts, list(meta['tables']))
+    for t in facts:
+        keys = ['grain', 'measure'] + (['base_period'] if 'index' in t else []) + ['period_range', 'scope', 'note']
+        assert list(meta['tables'][t]) == keys, (t, list(meta['tables'][t]))
+        assert meta['tables'][t]['period_range'] == [ranges[t][0], ranges[t][-1]], t
     with open(o('metadata.json'), 'w', encoding='utf-8') as f:
         json.dump(meta, f, indent=2, ensure_ascii=False)
     print(f'  wrote {"metadata.json":42}')
