@@ -44,7 +44,9 @@ CROSSWALK = "out/crosswalk_tahatu_anzsco.csv"
 
 
 # ----------------------------------------------------------------- the table ----
-# anchor / facts / note [/ level "warn" + message]. Keep anchors short and stable.
+# anchor / facts / note [/ level "warn" + message]. Keep anchors short and stable. A number
+# that appears in several places in README gets one row per place, each anchor unique: one
+# anchor matching several places would let a reworded place drop out of the check unnoticed.
 README_CHECKS = [
     # occupations
     {"anchor": "Explore {n} New Zealand occupations", "facts": ["published"], "note": "intro"},
@@ -85,6 +87,13 @@ README_CHECKS = [
     {"anchor": "major groups, {n} industries", "facts": ["national_industries"], "note": "Data limitations, two types of annual change"},
     {"anchor": "industries, {n} skill levels", "facts": ["national_skill_levels"], "note": "Data limitations, two types of annual change"},
     {"anchor": "{n} long-format tables", "facts": ["etl_tables"], "note": "pipeline table, stage 4"},
+    # the same counts again, elsewhere: every place a number appears gets its own row, so a
+    # stale copy cannot sit beside a corrected one
+    {"anchor": "as the {n} ANZSCO major groups", "facts": ["national_major_groups"], "note": "Data limitations, skill levels"},
+    {"anchor": "The {n} levels come from MBIE's data file", "facts": ["national_skill_levels"], "note": "Data limitations, skill levels"},
+    {"anchor": "The {n} processed MBIE tables are already included", "facts": ["etl_tables"], "note": "Run locally, step 2"},
+    {"anchor": "The {n} processed MBIE tables and `out/metadata.json` are committed", "facts": ["etl_tables"],
+     "note": "Why some data files are committed"},
     # mapping tiers (published occupations)
     {"anchor": "| Verified by ABS title-index lookup or manual review | {n} |", "facts": ["tier_1"],
      "note": "mapping status table"},
