@@ -1117,6 +1117,27 @@ def main(root):
     if cmp_errs:
         sys.exit("build_data: comparison-page checks failed; nothing written.\n  " + "\n  ".join(cmp_errs[:20]))
 
+    # Every file this build writes, in one list, so the README check below counts exactly
+    # what is written.
+    outputs = [("meta.json", meta), ("occupations.json", listing)]
+    outputs += [(os.path.join("occupation", f"{c}.json"), d) for c, d in details.items()]
+    outputs += [(os.path.join("demand", "unit", f"{code}.json"), d) for code, d in demand_unit.items()]
+    outputs += [(os.path.join("demand", "major.json"), demand_major),
+                (os.path.join("demand", "industry.json"), demand_industry),
+                (os.path.join("demand", "skill.json"), demand_skill)]
+
+    # README drift check (etl/readme_facts.py): every data-determined number in README.md
+    # must equal what this build would publish, and every anchor must still be found.
+    # Errors stop the build like the checks above; the one dated record (the fresh-clone
+    # file count) only warns, after the write.
+    import readme_facts
+    readme_errors, readme_warnings = readme_facts.check(
+        os.path.join(root, "README.md"),
+        {"root": root, "listing": listing, "meta": meta, "files": len(outputs)})
+    if readme_errors:
+        sys.exit("build_data: README.md does not match the data; nothing written.\n  "
+                 + "\n  ".join(readme_errors))
+
     # ---------------- write (temp dir, then swap) ----------------
     build = os.path.join(root, "build")
     final = os.path.join(build, "data")
@@ -1132,15 +1153,10 @@ def main(root):
         with open(os.path.join(tmp, rel), "w", encoding="utf-8", newline="\n") as f:
             json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
 
-    dump("meta.json", meta)
-    dump("occupations.json", listing)
-    for c, d in details.items():
-        dump(os.path.join("occupation", f"{c}.json"), d)
-    for code, d in demand_unit.items():
-        dump(os.path.join("demand", "unit", f"{code}.json"), d)
-    dump(os.path.join("demand", "major.json"), demand_major)
-    dump(os.path.join("demand", "industry.json"), demand_industry)
-    dump(os.path.join("demand", "skill.json"), demand_skill)
+    for rel, obj in outputs:
+        dump(rel, obj)
+    n_written = sum(len(fs) for _, _, fs in os.walk(tmp))
+    assert n_written == len(outputs), (n_written, len(outputs))
 
     # every pointer in a detail file must resolve
     for c, d in details.items():
@@ -1188,8 +1204,11 @@ def main(root):
           f"demand/skill.json")
     for todo in attribution_todos:
         print("WARNING (ATTRIBUTION.txt, not published):", todo, file=sys.stderr)
+    for w in readme_warnings:
+        print("WARNING (README.md):", w, file=sys.stderr)
 
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     main(sys.argv[1] if len(sys.argv) > 1 else ".")
