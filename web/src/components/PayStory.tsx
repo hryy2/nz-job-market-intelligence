@@ -5,7 +5,7 @@ import { PayDisclaimer } from './PayDisclaimer';
 import { spaLinkClick } from '../spaLink';
 import { formatNZDCompact, formatNZDk1, inTen, type ListingEntry, type Meta } from '../data/api';
 import { verifyHeadline } from '../data/headline';
-import type { AnalysisSection } from '../pages/analysisSections';
+import { sectionTag, type AnalysisSection } from '../pages/analysisSections';
 
 // Home page pay story (2026-12-25): one chart that never changes, and four steps of text that
 // scroll past it. A step changes only which rows are lit and which fade to grey, and, from step 3,
@@ -81,7 +81,7 @@ export function PayStory({
     // 1. the spread, "All occupations" lit
     out.push({
       id: 'pay',
-      tag: '01 · Pay',
+      tag: sectionTag('pay'),
       rows: 'field',
       lit: { rows: ['all'] },
       lead: formatNZDk1(pay.median),
@@ -113,7 +113,7 @@ export function PayStory({
       const rest = over.filter((o) => payValue(o) !== top);
       out.push({
         id: 'tail',
-        tag: '01 · Pay',
+        tag: sectionTag('pay'),
         rows: 'field',
         lit: { pins: true },
         lead: formatNZDk1(top),
@@ -138,7 +138,7 @@ export function PayStory({
     // 3. the same axis, training rows; how loosely the two go together
     out.push({
       id: 'training',
-      tag: '02 · Pay and training',
+      tag: sectionTag('training-pay'),
       rows: 'training',
       lead: <>ρ = {rho.rho.toFixed(2)}</>,
       body: (
@@ -163,7 +163,7 @@ export function PayStory({
     if (dip) {
       out.push({
         id: 'dip',
-        tag: '02 · Pay and training',
+        tag: sectionTag('training-pay'),
         rows: 'training',
         lit: { rows: [dip.from.key, dip.to.key] },
         lead: (

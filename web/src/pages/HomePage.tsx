@@ -13,7 +13,7 @@ import {
   type Meta,
 } from '../data/api';
 import { demandModeCounts, majorChanges } from '../data/headline';
-import { sectionCount, sectionsSentence } from './analysisSections';
+import { sectionCount, sectionsSentence, sectionTag } from './analysisSections';
 
 // Home: find a career (hero search); then the pay story (components/PayStory.tsx: one chart,
 // analysis 01/02's rows, four steps of text scrolling past it); then two figures, each a link
@@ -143,7 +143,7 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
         </div>
         <div className="hfig__grid">
           <a href="#/analysis/change" className="hf" onClick={go('change')}>
-            <span className="hf__tag mono">03–04 · Job ads, {quarterLabel(asOf)}</span>
+            <span className="hf__tag mono">{sectionTag('change')}, {quarterLabel(asOf)}</span>
             {top && bottom && top !== bottom ? (
               <>
                 <span className="hf__num num">
@@ -170,7 +170,7 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
             <span className="hf__go">Compare all eight groups →</span>
           </a>
           <a href="#/analysis/coverage" className="hf" onClick={go('coverage')}>
-            <span className="hf__tag mono">07 · Demand data</span>
+            <span className="hf__tag mono">{sectionTag('coverage')}</span>
             {modes ? (
               <>
                 <span className="hf__num num">

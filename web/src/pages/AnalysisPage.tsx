@@ -8,7 +8,7 @@ import { AXIS_MAX, fiveNumbers, PayByField, PayKey, PayRangeRows, payValue } fro
 import { payByTraining } from '../components/PayByTraining';
 import { PayDisclaimer } from '../components/PayDisclaimer';
 import { SectionStrip, type StripItem } from '../components/SectionStrip';
-import { ANALYSIS_SECTIONS, SECTIONS, type AnalysisSection } from './analysisSections';
+import { ANALYSIS_SECTIONS, SECTIONS, sectionNo, sectionStrip, type AnalysisSection } from './analysisSections';
 import { SecInfo } from '../components/SecInfo';
 import { spaLinkClick } from '../spaLink';
 import {
@@ -67,7 +67,7 @@ export { ANALYSIS_SECTIONS, type AnalysisSection };
 export const SECTION_ALIASES: Record<string, AnalysisSection> = { trends: 'change' };
 
 // Short names for the sticky section strip, in page order (one per section id).
-const STRIP: (StripItem & { id: AnalysisSection })[] = SECTIONS.map((s) => ({ id: s.id, label: s.strip }));
+const STRIP: (StripItem & { id: AnalysisSection })[] = SECTIONS.map((s) => ({ id: s.id, label: sectionStrip(s.id) }));
 
 type AnalysisPageProps = {
   site: SiteData;
@@ -190,7 +190,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
       <div className="page home-body">
         {/* 01 PAY */}
         <section className="sec" id="pay" aria-labelledby="pay-heading">
-          <div className="eyebrow">01 · Tahatū pay by field</div>
+          <div className="eyebrow">{sectionNo('pay')} · Tahatū pay by field</div>
           <h2 id="pay-heading" className="h1 sec__title">
             What New Zealand careers pay
           </h2>
@@ -248,7 +248,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
 
         {/* 02 PAY BY TRAINING TIME */}
         <section className="sec" id="training-pay" aria-labelledby="training-pay-heading">
-          <div className="eyebrow">02 · Tahatū pay by training time</div>
+          <div className="eyebrow">{sectionNo('training-pay')} · Tahatū pay by training time</div>
           <h2 id="training-pay-heading" className="h1 sec__title">
             Pay and how long the training takes
           </h2>
@@ -274,7 +274,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
                 )}
               </p>
               <p className="caption sec-limits">
-                Same axis as 01, cut at {formatNZDCompact(AXIS_MAX)}. {training.noYears} occupations with pay have "No specific training": Tahatū
+                Same axis as {sectionNo('pay')}, cut at {formatNZDCompact(AXIS_MAX)}. {training.noYears} occupations with pay have "No specific training": Tahatū
                 gives no years, so they are not in the chart (no figure, not 0 years).
               </p>
             </div>
@@ -288,7 +288,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
             <p className="caption sec-intro__full sec-disclaimer-ref">
               Tahatū's note on its pay figures, quoted in full in{' '}
               <a href="#/analysis/pay" className="lnk" onClick={spaLinkClick(onNavigate, '#/analysis/pay')}>
-                01
+                {sectionNo('pay')}
               </a>
               , applies here too.
             </p>
@@ -345,7 +345,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
         {/* 03–04 ANNUAL CHANGE: this quarter (bars, left) and the last four years (small charts,
             right), the same eight groups. Hover or focus links a row and its chart. */}
         <section className="sec" id="change" aria-labelledby="change-heading">
-          <div className="eyebrow">03–04 · MBIE Jobs Online · annual change</div>
+          <div className="eyebrow">{sectionNo('change')} · MBIE Jobs Online · annual change</div>
           <h2 id="change-heading" className="h1 sec__title">
             Eight kinds of work: this quarter and the four years before
           </h2>
@@ -414,7 +414,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
 
         {/* 05 ANNUAL CHANGE BY INDUSTRY, BARS (same chart and rules as 03) */}
         <section className="sec" id="industry" aria-labelledby="industry-heading">
-          <div className="eyebrow">05 · MBIE Jobs Online · annual change by industry</div>
+          <div className="eyebrow">{sectionNo('industry')} · MBIE Jobs Online · annual change by industry</div>
           <h2 id="industry-heading" className="h1 sec__title">
             The same question, by industry
           </h2>
@@ -475,7 +475,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
               ]}
             >
               <p>
-                Industries are a separate breakdown in MBIE's data, not the ANZSCO groups in 03.
+                Industries are a separate breakdown in MBIE's data, not the ANZSCO groups in {sectionNo('change')}.
               </p>
             </SecInfo>
           </div>
@@ -505,7 +505,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
             four years (small charts, right), as 03–04 and with its components. MBIE's five
             national skill levels only; never set beside the major groups in 03–04. */}
         <section className="sec" id="skill" aria-labelledby="skill-heading">
-          <div className="eyebrow">06 · MBIE Jobs Online · annual change by skill level</div>
+          <div className="eyebrow">{sectionNo('skill')} · MBIE Jobs Online · annual change by skill level</div>
           <h2 id="skill-heading" className="h1 sec__title">
             Five skill levels: since Dec 2010 and this quarter
           </h2>
@@ -559,7 +559,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
             >
               <p>
                 Level names as in MBIE's data file. We have not found MBIE's definition of the levels, or whether they
-                divide the same ads as the groups in 03–04, so this page does not compare the two.
+                divide the same ads as the groups in {sectionNo('change')}, so this page does not compare the two.
               </p>
               <p>{flatBandNote(meta)}</p>
             </SecInfo>
@@ -599,7 +599,7 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
         <div className="page">
           {/* 07 COVERAGE */}
           <section className="sec sec--last" id="coverage" aria-labelledby="coverage-heading">
-            <div className="eyebrow">07 · Data coverage</div>
+            <div className="eyebrow">{sectionNo('coverage')} · Data coverage</div>
             <h2 id="coverage-heading" className="h1 sec__title">
               What demand data each occupation has
             </h2>

@@ -954,13 +954,61 @@ def main(root):
     # page's sentence describing the analysis; it must name the sections AnalysisPage.tsx draws,
     # in the same order, or that sentence goes stale again (it once listed merged / removed ones).
     pages = os.path.join(root, "web", "src", "pages")
-    listed = re.findall(r"\{ id: '([^']+)', strip: ",
+    listed = re.findall(r"\{ id: '([^']+)', numbers: ",
                         open(os.path.join(pages, "analysisSections.ts"), encoding="utf-8").read())
     drawn = re.findall(r'<section className="sec[^"]*" id="([^"]+)"',
                        open(os.path.join(pages, "AnalysisPage.tsx"), encoding="utf-8").read())
     if not listed or listed != drawn:
         sys.exit(f"build_data: analysisSections.ts lists sections {listed}, AnalysisPage.tsx draws "
                  f"{drawn}; nothing written.")
+    # Section numbers. Every number shown on the site (eyebrows, the strip, the home page's tags,
+    # cross-references) comes from sectionNo() / sectionTag() / sectionStrip() over this list, so
+    # they run 01, 02, ... in page order. Checked here: the list gives every section a number
+    # count and the numbers it yields neither repeat nor skip; every id the site asks a number or
+    # tag for is in the list (vite build does not type-check, so a wrong id would reach the
+    # site as a blank); every section the home page tags has a tag; and no section number is
+    # written by hand anywhere in web/src outside comments (that is how two 05s would appear).
+    sec_src = open(os.path.join(pages, "analysisSections.ts"), encoding="utf-8").read()
+    entries = re.findall(r"\{ id: '([^']+)', numbers: (\d+), strip: '[^']*'(?:, tag: '([^']*)')?, summary: ",
+                         sec_src)
+    sec_errs = []
+    if [e[0] for e in entries] != listed:
+        sec_errs.append(f"could not read numbers / tag for every section in analysisSections.ts "
+                        f"(read {[e[0] for e in entries]}, ids {listed})")
+    shown, nxt = [], 1
+    for _, k, _ in entries:
+        if int(k) not in (1, 2):
+            sec_errs.append(f"a section takes {k} numbers (1 or 2 expected)")
+        shown += list(range(nxt, nxt + int(k)))
+        nxt += int(k)
+    if len(set(shown)) != len(shown) or shown != list(range(1, len(shown) + 1)):
+        sec_errs.append(f"section numbers {shown} repeat or skip")
+    tags = {e[0]: e[2] for e in entries}
+    web_src = os.path.join(root, "web", "src")
+    # a two-digit 01-09 (or 03–04) standing alone: not part of a date, time, decimal, path or code
+    hand_no = re.compile(r"(?<![\w\-:/#])(?<!\d\.)0[1-9](?:–0[1-9])?(?![\w\-:%/]|\.\d)")
+    for d, _, fs in os.walk(web_src):
+        for f in sorted(fs):
+            if not f.endswith((".ts", ".tsx")):
+                continue
+            path = os.path.join(d, f)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            src = open(path, encoding="utf-8").read()
+            for fn, sid in re.findall(r"\b(sectionNo|sectionTag|sectionStrip)\('([^']*)'\)", src):
+                if sid not in tags:
+                    sec_errs.append(f"{rel}: {fn}('{sid}') names no section in analysisSections.ts")
+                elif fn == "sectionTag" and not tags[sid]:
+                    sec_errs.append(f"{rel}: sectionTag('{sid}') but that section has no tag")
+            # blank out comments, keeping line breaks so line numbers stay right
+            code = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group().count("\n"), src, flags=re.S)
+            code = re.sub(r"(?m)(^|\s)//.*$", r"\1", code)
+            for i, line in enumerate(code.split("\n"), 1):
+                m = hand_no.search(line)
+                if m:
+                    sec_errs.append(f"{rel}:{i}: section number '{m.group()}' written by hand; "
+                                    f"use sectionNo() / sectionTag() from analysisSections.ts")
+    if sec_errs:
+        sys.exit("build_data: section numbering checks failed; nothing written.\n  " + "\n  ".join(sec_errs[:20]))
     pbt = os.path.join(root, "web", "src", "components", "PayByTraining.tsx")
     bands = [(int(lo), int(hi)) for lo, hi in
              re.findall(r"\{ key: '[^']+', name: '[^']+', lo: (\d+), hi: (\d+) \}", open(pbt, encoding="utf-8").read())]
