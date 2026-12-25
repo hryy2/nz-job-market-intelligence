@@ -192,6 +192,22 @@ def build_monthly(path):
         print('  !! unclassified monthly columns:', dict(unknown))
     index_rows.sort(key=lambda r: (r['dim_type'], r['dim_value'], r['period_start']))
     change_rows.sort(key=lambda r: r['period_start'])
+    # A month with no month a year earlier in the file cannot have an annual change. MBIE's
+    # file still writes 0.0 there (the first 12 months, from the May 2007 base): a placeholder
+    # that reads like a measurement, so it is written as empty (no figure), never as 0. The
+    # rule is the year-earlier month, not a date list, so a longer or shorter file still
+    # gets it right. If MBIE ever puts a non-zero value in such a month, stop: the file has
+    # changed in a way this rule does not cover, and a person should look.
+    months = {r['period_start'] for r in change_rows}
+    def year_earlier(iso):
+        y, m, _ = iso.split('-')
+        return f'{int(y) - 1}-{m}-01'
+    for r in change_rows:
+        if year_earlier(r['period_start']) not in months:
+            assert r['annual_pct_change'] == 0.0, (
+                f"monthly ANNUAL_CHANGE {r['annual_pct_change']} at {r['period_start']}, a month with "
+                f"no month a year earlier: MBIE's file changed, check it before going on")
+            r['annual_pct_change'] = ''
     return index_rows, change_rows
 
 
@@ -315,9 +331,10 @@ def main():
                 'measure': 'annual_pct_change (percent, already a change)',
                 'period_range': [mcd[0], mcd[-1]],
                 'scope': 'National only',
-                'note': "The ANNUAL_CHANGE column of MBIE's monthly file, as published. "
-                        'Its first 12 months (from the May 2007 base) have no month a year '
-                        'earlier and read 0.0 in the file (our reading: placeholders, not measured changes).',
+                'note': "The ANNUAL_CHANGE column of MBIE's monthly file, as published, except months "
+                        'with no month a year earlier in the file (the first 12, from the May 2007 '
+                        "base): MBIE's file has 0.0 there, written here as empty (no figure). Our "
+                        'reading: placeholders, not measured changes. Never draw them as 0.',
             },
             'fact_occupation_annual_change': {
                 'grain': 'period_start x anzsco_code',

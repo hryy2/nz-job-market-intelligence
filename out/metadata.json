@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-25T07:53:22+00:00",
+  "generated_utc": "2026-12-25T08:03:22+00:00",
   "source": "MBIE Jobs Online (public release), New Zealand",
   "row_counts": {
     "fact_vacancy_index_quarterly": 18304,
@@ -41,7 +41,7 @@
         "2026-11-01"
       ],
       "scope": "National only",
-      "note": "The ANNUAL_CHANGE column of MBIE's monthly file, as published. Its first 12 months (from the May 2007 base) have no month a year earlier and read 0.0 in the file (our reading: placeholders, not measured changes)."
+      "note": "The ANNUAL_CHANGE column of MBIE's monthly file, as published, except months with no month a year earlier in the file (the first 12, from the May 2007 base): MBIE's file has 0.0 there, written here as empty (no figure). Our reading: placeholders, not measured changes. Never draw them as 0."
     },
     "fact_occupation_annual_change": {
       "grain": "period_start x anzsco_code",

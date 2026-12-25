@@ -1174,6 +1174,55 @@ def main(root):
                 (os.path.join("demand", "industry.json"), demand_industry),
                 (os.path.join("demand", "skill.json"), demand_skill)]
 
+    # Tripwire: the monthly annual change's placeholder months. MBIE's monthly file writes 0.0
+    # for months with no month a year earlier (the first 12, from the May 2007 base): no
+    # measurement, but it reads like one. etl_jobs_online.py writes them empty. Nothing on the
+    # site uses this table yet; this is for the day something does. (1) They must still be
+    # empty in out/ (an old ETL run or a hand edit would bring the zeros back). (2) No output
+    # may carry a number as an annual change for one of those months: a point {month-ish key:
+    # a placeholder month, change-ish key: a number}, or a period list beside a value list
+    # with a number at a placeholder month's position. A null there is fine; so is leaving the
+    # months out. Same rule as the ETL: the year-earlier month, not a list of dates.
+    def year_earlier(iso):
+        y, m = iso[:4], iso[5:7]
+        return f"{int(y) - 1}-{m}"
+    nat_months = {r["period_start"][:7] for r in m_nat}
+    placeholder = {r["period_start"][:7] for r in m_nat if year_earlier(r["period_start"]) not in nat_months}
+    trip = [f"out/fact_national_annual_change_monthly.csv: {r['period_start']} has "
+            f"{r['annual_pct_change']!r}, but there is no month a year earlier: it must be empty (re-run "
+            f"etl_jobs_online.py)"
+            for r in m_nat if r["period_start"][:7] in placeholder and r["annual_pct_change"].strip() != ""]
+    change_key = re.compile(r"change|yoy|pct", re.I)
+    def at_placeholder(v):
+        return isinstance(v, str) and re.match(r"\d{4}-\d{2}", v) is not None and v[:7] in placeholder
+    def is_num(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+    def walk(obj, rel, path):
+        if isinstance(obj, dict):
+            if any(at_placeholder(v) for v in obj.values()):
+                for k, v in obj.items():
+                    if change_key.search(k) and is_num(v):
+                        trip.append(f"{rel} {path}: {k} = {v} for "
+                                    f"{next(x for x in obj.values() if at_placeholder(x))}")
+            lists = {k: v for k, v in obj.items() if isinstance(v, list)}
+            for pk, pv in lists.items():
+                hits = [i for i, x in enumerate(pv) if at_placeholder(x)]
+                for k, v in lists.items():
+                    if k != pk and change_key.search(k) and len(v) == len(pv):
+                        for i in hits:
+                            if is_num(v[i]):
+                                trip.append(f"{rel} {path}.{k}[{i}] = {v[i]} for {pv[i]}")
+            for k, v in obj.items():
+                walk(v, rel, f"{path}.{k}")
+        elif isinstance(obj, list):
+            for i, v in enumerate(obj):
+                walk(v, rel, f"{path}[{i}]")
+    for rel, obj in outputs:
+        walk(obj, rel.replace(os.sep, "/"), "")
+    if trip:
+        sys.exit("build_data: an annual change is set for a month with no month a year earlier "
+                 "(MBIE's placeholder 0.0: no figure, not zero); nothing written.\n  " + "\n  ".join(trip[:20]))
+
     # README drift check (etl/readme_facts.py): every data-determined number in README.md
     # must equal what this build would publish, and every anchor must still be found.
     # Errors stop the build like the checks above; the one dated record (the fresh-clone
