@@ -68,7 +68,7 @@ The site is designed to help people explore occupation information and job-adver
 
 ## How the data is processed
 
-The data pipeline uses Python's standard library. Each stage produces files used by the next stage.
+The data pipeline uses Python's standard library. Each stage produces files used by the next stage. One check in `etl/build_data.py` runs in Node instead: it recomputes the home page's pay figures with the website's own TypeScript (`web/scripts/check-headline.mjs`), so that stage also needs `npm install` in `web/`.
 
 | Stage | Main scripts | Result |
 |---|---|---|
@@ -228,9 +228,11 @@ python -I etl/build_anzsco_index.py
 ### 4. Build and start the site
 
 ```bash
-python -I etl/build_data.py   # only after changing the data; needs step 1
 cd web
 npm install
+cd ..
+python -I etl/build_data.py   # only after changing the data; needs step 1 and npm install
+cd web
 npm run dev      # http://localhost:3000
 npm run build    # creates the static site in web/dist/
 ```

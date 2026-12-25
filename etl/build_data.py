@@ -761,7 +761,9 @@ def main(root):
     # 01 / 02) are computed here. Both pages recompute each one from occupations.json with the
     # frontend's own code (PayByField.fiveNumbers / PayByTraining.payByTraining, through
     # headline.ts verifyHeadline) and, if they differ, say so on the page and log both values
-    # (never thrown), so the two implementations check each other.
+    # (never thrown), so the two implementations check each other. The same verifyHeadline runs
+    # on the written files before the swap below (web/scripts/check-headline.mjs): a mismatch
+    # stops the build.
     def nearest_rank(sorted_vals, q):
         """ceil(q * n)-th smallest (1-based), q = 0 gives the smallest; same as nearestRank() in PayByField.tsx."""
         k = max(1, math.ceil(q * len(sorted_vals)))
@@ -1264,6 +1266,30 @@ def main(root):
                 sys.exit(f"build_data: {c} points at missing {dm[part]['file']}; nothing written.")
     n_files = len(os.listdir(os.path.join(tmp, "occupation")))
     assert n_files == len(published), (n_files, len(published))
+
+    # Headline check with the frontend's own code (web/scripts/check-headline.mjs runs
+    # headline.ts verifyHeadline + PayByTraining.payByTraining through Vite's module runner),
+    # on the files just written to tmp, before they are swapped in. Same function the analysis
+    # page and the home page's pay story call at render time; that check stays too (it covers
+    # data replaced after the build). Not a Python copy: two copies would drift. If Node or
+    # web/node_modules is missing the build stops (a check that did not run is not a pass).
+    node = shutil.which("node")
+    script = os.path.join(root, "web", "scripts", "check-headline.mjs")
+    if not node or not os.path.isdir(os.path.join(root, "web", "node_modules", "vite")):
+        shutil.rmtree(tmp, ignore_errors=True)
+        sys.exit("build_data: the headline check needs Node and web/node_modules "
+                 "(cd web && npm ci); it did not run, so nothing written.")
+    import subprocess
+    try:
+        r = subprocess.run([node, script, tmp], cwd=root, timeout=300)
+        rc = r.returncode
+    except (OSError, subprocess.TimeoutExpired) as e:
+        rc, err = None, e
+    if rc != 0:
+        shutil.rmtree(tmp, ignore_errors=True)
+        why = f"exit code {rc}" if rc is not None else f"could not run ({err})"
+        sys.exit(f"build_data: meta.headline does not match the frontend's headline.ts "
+                 f"verifyHeadline ({why}); nothing written.")
 
     old = os.path.join(build, "data.old")
     try:

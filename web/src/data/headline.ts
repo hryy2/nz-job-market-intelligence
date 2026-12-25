@@ -4,7 +4,9 @@
 // Pay and training figures are computed in build_data.py into meta.headline; the analysis
 // page and the home page's pay story (both of which load occupations.json to draw 01's and
 // 02's rows) recompute them with the code that draws those rows and, if any differs, say so
-// on the page and log both values (checkHeadline / verifyHeadline). Major-group
+// on the page and log both values (checkHeadline / verifyHeadline). The same verifyHeadline
+// also runs at build time: build_data.py calls web/scripts/check-headline.mjs, which loads this
+// file through Vite's module runner and stops the build on a mismatch. Major-group
 // change is read from demand/major.json by majorChanges(), the same function section 03 draws
 // its bars from; industryChanges() is the same rule for section 05's ten industries.
 //
@@ -79,9 +81,11 @@ function latestChanges(
 }
 
 // Pay and training figures from the listing, as 01 and 02 compute them, against meta.headline.
-// Two independent implementations (build_data.py and this frontend) checking each other, so it
-// cannot simply move to the build. A mismatch does not throw: it is returned, per section, for
-// the page to show 'These figures could not be verified', and both values go to console.error.
+// Two independent implementations (build_data.py and this frontend) checking each other. It runs
+// twice: at build time (web/scripts/check-headline.mjs, exit 1 and nothing written) and here at
+// render time, which covers data replaced after the build. At render time a mismatch does not
+// throw: it is returned, per section, for the page to show 'These figures could not be
+// verified', and both values go to console.error.
 export type HeadlineCheck = { pay: string[]; training: string[] };
 export function checkHeadline(
   meta: Meta,

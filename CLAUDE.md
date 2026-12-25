@@ -61,6 +61,7 @@ etl/
   build_data.py                    # out/ 的 CSV → build/data/ 静态 JSON（含数据契约与排除表）
   readme_facts.py                  # README 防漂移检查：锚点 / 数据来源 / 说明 一张表，build_data.py 写文件前调用
 scripts/check_staged_secrets.sh    # 提交前密钥检查（见「提交约定」）
+web/scripts/check-headline.mjs     # build_data.py 调用：用 Vite 加载前端 headline.ts 原样跑 verifyHeadline（见「数据构建」）
 build/data/                        # 前端用 JSON，虽然是派生物但入库（见下面例外）
 web/                               # 前端 React 源码（AI Studio 导出，本仓库是唯一副本）
 out/
@@ -73,7 +74,7 @@ out/
   Tahatū 派生表 / raw JSON / 检查报告  # 不入库
 ```
 
-**Python 依赖：纯标准库，没有第三方包。** 不需要 pandas、openpyxl 或 xlrd（MBIE 的 xlsx 已排除，ABS 的 `.xls` 由 `etl/xls_reader.py` 用 `struct` 直接解析）。运行一律用 `python -I`（Windows 上 `python3` 会指向 Microsoft Store 占位程序）。
+**Python 依赖：纯标准库，没有第三方包。** 不需要 pandas、openpyxl 或 xlrd（MBIE 的 xlsx 已排除，ABS 的 `.xls` 由 `etl/xls_reader.py` 用 `struct` 直接解析）。运行一律用 `python -I`（Windows 上 `python3` 会指向 Microsoft Store 占位程序）。例外一处：`build_data.py` 要调 Node 跑前端那份薪资对账（2026-12-25 起），所以跑它之前 `web/` 里要先 `npm install`；没有 Node 或 `web/node_modules` 时直接退出码 1（没跑的检查不算通过）。
 
 ### 入库规则（2026-12-20 定）
 
@@ -268,7 +269,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 ### `build_data.py`（已完成）
 运行 `python -I etl/build_data.py` 输出到 `build/data/`（`meta.json`、`occupations.json`、`occupation/{T码}.json`、`demand/unit/{四位码}.json`、`demand/major.json`、`demand/industry.json`、`demand/skill.json`）。所有校验先于写入，报错即退出码 1、不动原文件。
 
-- **规则：不变量在构建时断言，不在渲染时抛错**（2026-12-22 定）。数据该满足的条件（排序、取值范围、组数够不够）写进 `build_data.py`（或 ETL），不满足就退出码 1、不写文件，和 2010Q4 = 100 那条一样，坏数据到不了线上。前端只做防御性兜底（缺数据就不画那一块、显示 `—`），**不 `throw`**：渲染时抛错等于线上白屏。**现状（2026-12-22）：渲染代码里已没有任何 `throw`**；`web/src` 里剩下的 `throw` / `Promise.reject` 都在取数的 Promise 里，由 `useAsync` 接住显示成错误信息。唯一保留的渲染时检查是 `checkHeadline()`（两份实现对账，对不上只提示 + `console.error`，见 TODO 的 Node 步骤）。新增代码照此办理，提交前可 `grep -rn "throw " web/src` 自查。前端要依赖的常量（如 `AXIS_MAX`）由构建脚本从源码读出再断言，别两边各写一份。
+- **规则：不变量在构建时断言，不在渲染时抛错**（2026-12-22 定）。数据该满足的条件（排序、取值范围、组数够不够）写进 `build_data.py`（或 ETL），不满足就退出码 1、不写文件，和 2010Q4 = 100 那条一样，坏数据到不了线上。前端只做防御性兜底（缺数据就不画那一块、显示 `—`），**不 `throw`**：渲染时抛错等于线上白屏。**现状（2026-12-22）：渲染代码里已没有任何 `throw`**；`web/src` 里剩下的 `throw` / `Promise.reject` 都在取数的 Promise 里，由 `useAsync` 接住显示成错误信息。唯一保留的渲染时检查是 `checkHeadline()`（两份实现对账，对不上只提示 + `console.error`；同一个函数构建时也跑，见下面「大数字」）。新增代码照此办理，提交前可 `grep -rn "throw " web/src` 自查。前端要依赖的常量（如 `AXIS_MAX`）由构建脚本从源码读出再断言，别两边各写一份。
 
 - **README 防漂移检查**（2026-12-25 加，`etl/readme_facts.py`）：README 里由数据决定的数字（A 类：853 / 854 / 836、12 个领域、250 组 / 60 季 / 78%、150 / 195 / 237、99、10 次与其中 7122 的三次、1,032 / 3,208、286 / 64 / 18,304、27 / 290 / 536、24、置信度表三行；2026-12-25 补了四个英文单词写的计数：eight ANZSCO major groups、ten industries、five skill levels（都数 `fact_vacancy_index_quarterly.csv` 里 National 的不同 `dim_value`）、Seven long-format tables（数 `out/metadata.json` 的 `row_counts`））在 `build_data.py` 写文件前逐个从数据重算比对，对不上退出码 1、不写文件。
   - **声明式**：`README_CHECKS` 一行 = 锚点（数字附近一小段稳定原文，`{n}` 是要比的数，`{date}` 只取来写警告，`{...}` 是同一行里任意文字）+ 对应的 `FACTS` 键 + 说明。`FACTS` 是唯一算数的地方，每个键写明文件和算法。README 多一个数字 = 加一行；新种类的数再加一个 `FACTS`。
@@ -304,7 +305,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
     - **两种布局**：首次渲染是 `stacked`（四拍依次显示，每拍带自己那一份图），`useLayoutEffect` 在首帧前确认脚本已跑、且没有 `prefers-reduced-motion` 才切到 `scroll`；所以脚本没起来、或用户关了动画，看到的都是全部可见的堆叠版，不是空白。整站不跑 JS 时只有 `index.html` 的 `<noscript>` 一句说明（站点是 React 单页，没有服务端渲染）。`scroll`：> 960px 图在右侧吸顶、文字在左；≤ 960px 图吸顶在导航栏下（不透明底），文字从下面滚过、钻到图下面；图例此时挪到故事上方不随图吸顶（给文字留地方）。当前拍 = 卡片顶边过了那条线的最后一拍（宽屏 55% 视口高，窄屏为图底到视口底的中点）。吸顶面板保持见过的最高高度（宽度变了才重置），换成 6 行的培训组时文字不会被往上拽。
     - 故事里出现的数字首页别处不再出现（数据条原来的「Pay Tahatū, 836 occupations」改成只写「Pay Tahatū」）。数字：文字引 `meta.headline`，行从 `occupations.json` 画，`verifyHeadline()`（`headline.ts`，分析页同用）对账，对不上在那一拍显示「These figures could not be verified.」，不抛错。
     - 2026-12-25 实测首页总高：1440×900 2,101 → 5,079px，1024×768 2,222 → 4,707px，390×844 3,927 → 5,985px。390 下吸顶图 515px（行高约 35px），文字可见区约 257px。截图在 `design/home-story-screens/`（不入库）。
-  - 大数字一律从数据算，规则在 `web/src/data/headline.ts`：薪资与培训的数需要全量职业，由 `build_data.py` 预算进 `meta.json` 的 `headline`（nearest-rank、Spearman），分析页和首页故事加载全量后用画 01/02 的同一套前端代码（`fiveNumbers` / `payByTraining`）重算并比对（`verifyHeadline()` → `checkHeadline()`）：对不上**不抛错**，在 01 / 02 分区头显示「These figures could not be verified.」并 `console.error` 两边的值（前端值在前、`meta.headline` 在后）——这是 Python 与前端两份独立实现互相对账，所以不能只搬到构建时；03 用 `majorChanges()`，和 03 条形图是同一个函数；07 用 `meta.demand_modes`（就是 07 柱条的数）。03 的「各组最后一季等于 `meta.data_as_of` 的季度」、07 的「五档之和等于发布数」、01/02 每一行五数的 nearest-rank ↔ mid-rank 一致（以及培训分档恰好覆盖每个有年数的职业一次，分档从 `PayByTraining.tsx` 读出）都在 `build_data.py` 构建时断言；前端对应函数不满足时返回 `null`、不画，不抛错。
+  - 大数字一律从数据算，规则在 `web/src/data/headline.ts`：薪资与培训的数需要全量职业，由 `build_data.py` 预算进 `meta.json` 的 `headline`（nearest-rank、Spearman），分析页和首页故事加载全量后用画 01/02 的同一套前端代码（`fiveNumbers` / `payByTraining`）重算并比对（`verifyHeadline()` → `checkHeadline()`）：对不上**不抛错**，在 01 / 02 分区头显示「These figures could not be verified.」并 `console.error` 两边的值（前端值在前、`meta.headline` 在后）——这是 Python 与前端两份独立实现互相对账。**构建时也跑同一个 TS 函数**（2026-12-25）：`build_data.py` 把文件写进临时目录后、换入前，调 `node web/scripts/check-headline.mjs <临时目录>`，脚本用 Vite 的 `runnerImport` 加载 `headline.ts` 与 `PayByTraining.tsx`（不读 `vite.config.ts`），照分析页和首页故事的写法调 `verifyHeadline(meta, listing, payByTraining(listing))`，对不上退出码 1、删临时目录、不换入。**不要在 Python 里照着重写一份前端的检查**（两份会各自漂移）。渲染时那份保留：防的是构建后数据被换掉。2026-12-25 逐条改坏实测：`meta.headline` 侧（中位数 +500、p95 +1、区间内条数 +1、薪资 n −1、培训 n +1、ρ +1e-6）和前端侧（`verifyHeadline` 的 p05 改成 0.06 分位、中位数取成 75 分位、`payByTraining` 丢掉 ≥ 10 年的职业）九条全部退出码 1、`build/data/` 树哈希不变、无残留临时目录，报错带两边的值；PATH 里去掉 Node 也退出码 1；改回放行，只有 `generated_utc` 变。脚本本身约 0.5 秒；03 用 `majorChanges()`，和 03 条形图是同一个函数；07 用 `meta.demand_modes`（就是 07 柱条的数）。03 的「各组最后一季等于 `meta.data_as_of` 的季度」、07 的「五档之和等于发布数」、01/02 每一行五数的 nearest-rank ↔ mid-rank 一致（以及培训分档恰好覆盖每个有年数的职业一次，分档从 `PayByTraining.tsx` 读出）都在 `build_data.py` 构建时断言；前端对应函数不满足时返回 `null`、不画，不抛错。
   - 03 的大数字不带全国总体（分析页 03–04 导语已有全国一句，首页要不要带上待定，见 TODO）。
   - **每块一个小图 + 底部显式入口**（2026-12-22，`HomeMinis.tsx`；01、02 的小图 2026-12-25 随薪资故事删掉）：03 八个大类迷你同比条（`majorChanges()` 全部八组，与 03 同序同刻度规则，只有最高 / 最低上涨跌色，平区间内仍灰）、06 五段条（直接用 `CoveragePanel` 导出的 `COVERAGE_ORDER` / `COVERAGE_COLOUR`）。数据就是大数字用的那份，不另算；不变量在 `build_data.py` 构建时断言：故事第 1 拍要求 0 ≤ p05 ≤ 中位数 ≤ p95 ≤ `AXIS_MAX`（从 `PayByField.tsx` 读出；九成区间整个落在画出的轴内），第 3 拍要求 ρ 在 0–1（措辞只覆盖这一段，负相关要换说法），03 要求八个大类都止于最新一季且至少两组有同比；前端遇到不满足的只是不画那张小图，不抛错。不要坐标轴、图例、悬停；HTML 百分比定位，不缩放。两个小图共用 40px 槽高，保证下方文字对齐。
   - 两块下方两张去向卡：Browse 与完整分析页。不加「本站能做什么」的介绍段。
@@ -344,7 +345,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 - **待查**：11 条 `K` 开头职业码里有 10 条带 Secondary 次要组（T 码 842 条里仅 61 条），K 码在 Tahatū 里是什么待查。只是数据层面的好奇，不影响正确性（K 码职业照常显示），不卡上线。
 - ~~**未完成（2026-12-21 刷新时漏掉了）**~~（2026-12-25 已补）：`fact_occupation_annual_change`（2011-12-01 → 2026-09-01）和 `fact_national_annual_change_monthly`（2007-05-01 → 2026-11-01，原来在 `tables` 里整条都没有）都有了 `period_range`，结构与两张指数表一致（grain / measure / period_range / scope / note，指数表另有 base_period）。`etl_jobs_online.py` 写 `metadata.json` 前断言：每张 fact 表都有条目、键和顺序如上、`period_range` 等于实际写出的首末 `period_start`（删掉一条的 `period_range` 实测会 AssertionError、不写 metadata）。试跑到临时目录：7 张 CSV 与 `out/` 逐字节一致，metadata 只多了这两处。顺带查出：月度同比表头 12 个月在 MBIE 文件里是 0.0、其实是占位，处理见硬约束一的「绊线：月度同比的 12 个占位零」。
 - ~~**未修（2026-12-22 查出）**~~（2026-12-23 已改为按实测宽度 1:1 绘制，见「03–04 合并」）：分析页 04 小倍数是 220×120 固定 viewBox 按宽缩放（390 下 0.65 倍、1440 下 1.2 倍）。图里没有 SVG 文字（轴标签是 HTML），线用 `non-scaling-stroke` 不受影响；只有端点圆圈跟着缩放（r 从 3 变成约 1.95px / 3.6px），且 390 下每格绘图区只有约 143×78px。01/02 区间条已按实测宽度 1:1 绘制，03 条形和英雄区文字是 HTML，都没有这个问题。
-- **TODO：构建时加一个 Node 步骤跑前端那份实现来对账**。`checkHeadline()` 目前在分析页渲染时比对（不抛错，只提示 + `console.error`）。以后在构建时用 Node 跑前端的 `fiveNumbers` / `payByTraining` 对 `occupations.json` 重算，与 `meta.headline` 比对，不一致退出码 1——两份实现都在构建时，线上就完全没有渲染时检查了。
+- ~~**TODO：构建时加一个 Node 步骤跑前端那份实现来对账**~~（2026-12-25 已做，见「大数字」）：`web/scripts/check-headline.mjs` 构建时跑同一个 `verifyHeadline`。原计划写的「线上就完全没有渲染时检查了」没采纳：渲染时那份保留，防构建后数据被换掉。
 - ~~**未改：前端还剩几处渲染时 `throw`**~~（2026-12-22 已全部搬到 `build_data.py`）：`api.ts` 的 `placeAmong()` 分位复现（详情页，现对每个职业的薪资 / 培训分位逐条重数）、`HeroLines.tsx` 三条（八个大类、同一季度轴、首季 2010Q4 = 100；第三条 `etl_jobs_online.py` 已对 286 条断言过，仍在 `build_data.py` 再断言一次，因为它读的是 `out/` 的 CSV，可能没重跑 ETL 就被改过）、`PayByTraining.tsx` 的「无年数 ⇔ No specific training」。
 - **前瞻风险**：Stats NZ 的 NOL（六位码）正在逐步取代 ANZSCO，MBIE 目前仍用 ANZSCO 四位码，暂不受影响；未来若切换则对照表需重做。
 
