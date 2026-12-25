@@ -32,6 +32,7 @@ refreshed dates, Node and npm versions) are not checked: they are true by defini
 or true as of their date, and checking them would push someone to "fix" a true record.
 """
 import csv
+import json
 import os
 import re
 from collections import Counter, defaultdict
@@ -78,6 +79,12 @@ README_CHECKS = [
      "facts": ["anzsco_occupations", "anzsco_index_entries"], "note": "pipeline table, stage 2"},
     {"anchor": "The MBIE quarterly index contains {n} series across {n} quarters ({n} rows)",
      "facts": ["quarterly_series", "quarterly_quarters", "quarterly_rows"], "note": "How the data is processed"},
+    # MBIE index series by kind, and the ETL's own output. These counts recur in README; each
+    # anchor names one place (a looser anchor would match several and stop the build).
+    {"anchor": "For the {n} ANZSCO major groups", "facts": ["national_major_groups"], "note": "Data limitations, two types of annual change"},
+    {"anchor": "major groups, {n} industries", "facts": ["national_industries"], "note": "Data limitations, two types of annual change"},
+    {"anchor": "industries, {n} skill levels", "facts": ["national_skill_levels"], "note": "Data limitations, two types of annual change"},
+    {"anchor": "{n} long-format tables", "facts": ["etl_tables"], "note": "pipeline table, stage 4"},
     # mapping tiers (published occupations)
     {"anchor": "| Verified by ABS title-index lookup or manual review | {n} |", "facts": ["tier_1"],
      "note": "mapping status table"},
@@ -141,6 +148,11 @@ def _quarterly(ctx):
     return ctx["_q"]
 
 
+def _national(ctx, dim_type):
+    """Distinct National series of one dim_type in the quarterly index."""
+    return len({r["dim_value"] for r in _quarterly(ctx) if r["scope"] == "National" and r["dim_type"] == dim_type})
+
+
 def _crosswalks(ctx):
     if "_cw" not in ctx:
         cur = {r["occupation_code"]: r for r in _rd(ctx["root"], CROSSWALK)}
@@ -198,6 +210,14 @@ FACTS = {
                          lambda c: len({(r["scope"], r["dim_type"], r["dim_value"]) for r in _quarterly(c)})),
     "quarterly_quarters": ("out/fact_vacancy_index_quarterly.csv: distinct quarter", lambda c: len({r["quarter"] for r in _quarterly(c)})),
     "quarterly_rows": ("out/fact_vacancy_index_quarterly.csv: rows", lambda c: len(_quarterly(c))),
+    "national_major_groups": ("out/fact_vacancy_index_quarterly.csv: distinct dim_value, scope=National, "
+                              "dim_type=occupation_group", lambda c: _national(c, "occupation_group")),
+    "national_industries": ("out/fact_vacancy_index_quarterly.csv: distinct dim_value, scope=National, "
+                            "dim_type=industry", lambda c: _national(c, "industry")),
+    "national_skill_levels": ("out/fact_vacancy_index_quarterly.csv: distinct dim_value, scope=National, "
+                              "dim_type=skill_level", lambda c: _national(c, "skill_level")),
+    "etl_tables": ("out/metadata.json: tables in row_counts (what etl_jobs_online.py wrote)",
+                   lambda c: len(json.load(open(os.path.join(c["root"], "out", "metadata.json"), encoding="utf-8"))["row_counts"])),
     "review_changed": (f"{PRE_FIX} vs {CROSSWALK}: rows whose anzsco_code or absent_code differ",
                        lambda c: len(_crosswalks(c)["changed"])),
     **_label_facts(),
