@@ -27,6 +27,13 @@ Writes one column into the crosswalk and changes nothing else in it:
   description-level verification and must never be used to set
   method=deterministic. crosswalk_llm.py merge blanks it; re-run this script.
 
+Writes two files, both or neither: each goes to a temp file first, both are read back and
+checked, and only then are they swapped in (os.replace), the crosswalk first and the report
+second. If the report cannot be swapped in (on Windows, most likely because it is open in another
+program), the crosswalk is put back from the bytes read at the start, so neither file changes.
+Only if that restore also fails can the two disagree; the error then says which file holds what.
+A failure at any earlier step changes neither file. Temp files are removed either way.
+
 Usage: python3 -I etl/build_crosswalk_index_match.py [project_root]
 Output: out/crosswalk_index_check.csv (report), index_agrees in
         out/crosswalk_tahatu_anzsco.csv
@@ -124,6 +131,8 @@ def main(root):
     agrees = {r["occupation_code"]: ("true" if r["status"] in ("title_exact", "title_bag")
                                      and r["consistent"] == "yes" else "false") for r in out}
     cw_path = os.path.join(root, "out", "crosswalk_tahatu_anzsco.csv")
+    with open(cw_path, "rb") as f:
+        cw_original = f.read()          # to put the crosswalk back if the report cannot be swapped in
     with open(cw_path, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         fields = list(reader.fieldnames)
@@ -133,21 +142,48 @@ def main(root):
         fields.append("index_agrees")
     for r in cw_rows:
         r["index_agrees"] = agrees[r["occupation_code"]]
-    with open(cw_path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        w.writerows(cw_rows)
-    with open(cw_path, newline="", encoding="utf-8") as f:
-        back = list(csv.DictReader(f))
-    assert [{k: v for k, v in r.items() if k != "index_agrees"} for r in back] == before, \
-        "index_agrees write changed another column"
-    assert all(r["index_agrees"] in ("true", "false") for r in back)
-
     dst = os.path.join(root, "out", "crosswalk_index_check.csv")
-    with open(dst, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(out[0]))
-        w.writeheader()
-        w.writerows(out)
+    cw_tmp = f"{cw_path}.tmp-{os.getpid()}"
+    dst_tmp = f"{dst}.tmp-{os.getpid()}"
+    try:
+        # both files to temp files, both read back and checked, before either is swapped in
+        with open(cw_tmp, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=fields)
+            w.writeheader()
+            w.writerows(cw_rows)
+        with open(cw_tmp, newline="", encoding="utf-8") as f:
+            back = list(csv.DictReader(f))
+        assert [{k: v for k, v in r.items() if k != "index_agrees"} for r in back] == before, \
+            "index_agrees write changed another column"
+        assert all(r["index_agrees"] in ("true", "false") for r in back)
+
+        with open(dst_tmp, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(out[0]))
+            w.writeheader()
+            w.writerows(out)
+        with open(dst_tmp, newline="", encoding="utf-8") as f:
+            as_written = [{k: "" if v is None else str(v) for k, v in r.items()} for r in out]
+            assert [dict(r) for r in csv.DictReader(f)] == as_written, "report changed in the CSV round trip"
+
+        os.replace(cw_tmp, cw_path)
+        try:
+            os.replace(dst_tmp, dst)
+        except BaseException as e:
+            try:
+                with open(cw_tmp, "wb") as f:
+                    f.write(cw_original)
+                os.replace(cw_tmp, cw_path)
+            except BaseException as restore_error:
+                raise RuntimeError(
+                    f"the crosswalk {cw_path} now has the NEW index_agrees, but the report {dst} could "
+                    f"not be replaced ({e!r}) and the crosswalk could not be put back "
+                    f"({restore_error!r}): the report still holds the previous run. Rerun this script.") from e
+            raise RuntimeError(f"report {dst} could not be replaced ({e!r}); the crosswalk was put "
+                               "back as it was, so neither file changed") from e
+    finally:
+        for t in (cw_tmp, dst_tmp):
+            if os.path.exists(t):
+                os.remove(t)
 
     st = Counter(r["status"] for r in out)
     print(f"index pool: {len(pool)} of {len(index)} titles (parenthesised excluded)")

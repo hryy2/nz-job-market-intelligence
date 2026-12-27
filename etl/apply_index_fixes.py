@@ -14,6 +14,11 @@ Each was checked by hand against 6-digit evidence and the Tahatu description.
 All 12 get reviewed=true so crosswalk_llm.py merge will not overwrite them.
 Re-runnable: each row must be at its old value or already at the target.
 
+Nothing is written unless every check passes: the result goes to a temp file next to the
+crosswalk, the checks that read the file back run on that temp file, and only then does it
+replace the crosswalk (os.replace). A failure leaves the crosswalk untouched and the temp file
+removed.
+
 Usage: python3 -I etl/apply_index_fixes.py [project_root]
 """
 import csv
@@ -134,15 +139,22 @@ def main(root):
     touched = [by[t[0]] for t in LOOKUP + JUDGED]
     check_reasons(touched, occ6)
 
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        w.writerows(rows)
+    # write to a temp file, run the read-back checks on it, then swap it in
+    tmp = f"{path}.tmp-{os.getpid()}"
+    try:
+        with open(tmp, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=fields)
+            w.writeheader()
+            w.writerows(rows)
 
-    with open(path, newline="", encoding="utf-8") as f:
-        back = list(csv.DictReader(f))
-    a, b, c = check_structure(back)
-    check_reasons([r for r in back if r["occupation_code"] in {t[0] for t in LOOKUP + JUDGED}], occ6)
+        with open(tmp, newline="", encoding="utf-8") as f:
+            back = list(csv.DictReader(f))
+        a, b, c = check_structure(back)
+        check_reasons([r for r in back if r["occupation_code"] in {t[0] for t in LOOKUP + JUDGED}], occ6)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     print(f"applied {len(LOOKUP)} lookup + {len(JUDGED)} judged rows, reviewed=true")
     print(f"structure OK: {a} coded + {b} NONE with absent_code + {c} NONE unclassifiable = {a+b+c}")
     print(f"reviewed rows now: {sum(1 for r in back if r['reviewed'] == 'true')}")
