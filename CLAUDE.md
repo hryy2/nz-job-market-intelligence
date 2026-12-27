@@ -239,7 +239,8 @@ MBIE 在 2024 年 7 月重做过管线，官网明确建议：*"users are advise
   - `no_title_match`（536）：「our title lookup found no matching title」。**主语是我们的查找**，不是索引：没命中可能是索引里没有，也可能是词条带括号被排除在匹配池外（如 K00002 的「Kaiako Kura Kaupapa Maori (…)」就在 2412 下）。别写回「the index does not give this group」。
   - **替代标题的任何结果都不上页面**（`alt_unanimous` 一致 / 不一致、`conflict_alt` 都归 `no_title_match`）：替代标题是相关职位不是同义词，显示出来会被读成半个印证；它们只用来排复核顺序。
   - `build_data.py` 断言：`same` ⇔ `index_agrees` = true 且 `index_group` 是本行的组；`other` 的 `index_group` 是另一个组，且本行 `method=manual`、`reviewed=true`（不然「kept … by manual review」就是假话）；`no_title_match` 没有 `index_group`。主标题命中多个组（`conflict_title`，目前 0 条）三种都不是，匹配器遇到就停下。
-  - 长度（2026-12-27 实测）：`same` 与 `no_title_match` 在 1440 下 1 行、390 下 2 行，折叠块高度和改动前一致；`other` 带组名，1440 下 1–2 行、390 下 4–5 行（390 下右列只有约 168px）。
+  - 长度（2026-12-27 实测，下面那次改版式之前）：`same` 与 `no_title_match` 在 1440 下 1 行、390 下 2 行；`other` 带组名，1440 下 1–2 行、390 下 4–5 行（390 下右列只有约 168px）。
+  - **折叠块版式**（2026-12-27 改）：标签 `<dt>` 用信息框标签那套样式（`class="mono"` + 和 `.infobox__rows dt` 共用一条规则：12px、600、大写、字距 0.08em、`--ink-muted`），不另写一套。≤ 600px 标签在上、值在下，值拿到整行宽（390 下 168 → 325px），**gap 0、不加间距**：分隔靠字体，不靠空白（试过 2px + 每组前 8px 的版本，853 页里 486 页变高；gap 0 但标签仍是 14px Inter 的版本，29 页变高最多 14.4px）。实测（853 页逐页换入真实三行文字量 `<dl>` 高度，量法在三个样本上和真页面一致）：390 下 824 页变矮（均值 −27px，最多 −286px）、29 页变高、最多 +4.8px（标签短、理由只有一两行的那些），T01085 展开 974 → 688px、T00101 431 → 394px、T00396 410 → 394px，比较页两侧相同。1440 下标签列 142 → 163px（等宽大写更宽），值列 614 → 593px：详情页 727 页 −1.6px（单行理由：行高由 13px 理由文字定，不再被 14px 标签撑到 22.4px）、112 页不变、14 页 +19.2px（值多折一行）；比较页每侧值列 378 → 357px，853 页里 494 不变、295 −1.6px、64 页 +19.2 / +20.8px。
 
 ---
 

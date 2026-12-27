@@ -71,11 +71,11 @@ export function MappingPanel({ occupation }: { occupation: OccupationDetail }) {
       <details className="mapping__why">
         <summary>How this match was made</summary>
         <dl>
-          <dt>Method</dt>
+          <dt className="mono">Method</dt>
           <dd>{METHOD_TEXT[m.method]}</dd>
-          <dt>ABS title index</dt>
+          <dt className="mono">ABS title index</dt>
           <dd>{indexLine(m)}</dd>
-          <dt>Reason (as recorded)</dt>
+          <dt className="mono">Reason (as recorded)</dt>
           <dd className="mapping__reason">{m.reason}</dd>
         </dl>
         <p className="caption">

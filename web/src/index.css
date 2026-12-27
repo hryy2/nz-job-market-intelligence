@@ -1170,7 +1170,10 @@ svg {
   grid-template-columns: 64px minmax(0, 1fr);
   gap: 10px;
 }
-.infobox__rows dt {
+/* Labels in a definition list: the infobox rows and the mapping panel's "How this match
+   was made" share one style (with class="mono" on the <dt> for the typeface). */
+.infobox__rows dt,
+.mapping__why dt {
   font-size: var(--fs-label);
   font-weight: 600;
   text-transform: uppercase;
@@ -2435,11 +2438,22 @@ svg {
   gap: 4px 14px;
   margin: 10px 0;
 }
-.mapping__why dt {
-  color: var(--ink-muted);
-}
 .mapping__why dd {
   margin: 0;
+}
+/* Narrow screens: label above value, value gets the full width. Side by side, the
+   widest label took 142px of a ~310px panel and left the values 168px (2026-12-27,
+   390px wide). No added space between pairs: the label's type (mono, caps) separates
+   them, and space would cost the height this saves. padding-top only aligns a label
+   with its value side by side, so it goes too. > 600px unchanged. */
+@media (max-width: 600px) {
+  .mapping__why dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .mapping__why dt {
+    padding-top: 0;
+  }
 }
 .mapping__reason {
   font-family: var(--font-mono);
