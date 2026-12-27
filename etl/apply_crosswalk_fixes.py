@@ -5,7 +5,15 @@ Titles are looked up from anzsco_v12_unit_groups.csv, never hand-copied.
 major_group is derived from the code: anzsco_code[0], or absent_code[0] for NONE rows.
 Fixed rows get reviewed=true so crosswalk_llm.py merge will not overwrite them.
 
-Any failed check aborts before (§3c) or after (structural assertions) writing.
+Scope: this script owns exactly the 15 rows in FIX_IN_MENU + FIX_ABSENT. Its checks look at
+those rows, and assert that every other row is left exactly as read -- including rows that
+other steps have reviewed (apply_index_fixes.py's 12), which it must neither count nor judge
+by its own reason format. Re-runnable on the crosswalk at any later step: each own row must be
+at its old value or already at the fixed one.
+
+Nothing is written unless every check passes: the checks run in memory, the result goes to a
+temp file next to the crosswalk, that file is read back and checked again (the CSV round trip),
+and only then replaces the crosswalk (os.replace). A failure leaves the crosswalk untouched.
 
 Usage: python3 -I etl/apply_crosswalk_fixes.py [project_root]
 """
@@ -86,6 +94,9 @@ def main(root):
         rows = list(reader)
     by_code = {r["occupation_code"]: r for r in rows}
     assert len(by_code) == len(rows) == 854
+    original = {oc: dict(r) for oc, r in by_code.items()}   # as read, to prove other rows untouched
+    own = [f[0] for f in FIX_IN_MENU + FIX_ABSENT]
+    assert len(set(own)) == len(own), "a row is listed twice"
 
     match = build_matcher(occ)
 
@@ -131,23 +142,34 @@ def main(root):
         assert r["absent_code"] in units, f"{oc}: absent_code not in the 358"
         assert r["absent_code"] not in mbie, f"{oc}: absent_code is in the 250"
         assert r["anzsco_code"] == "" and r["anzsco_title"] == "", f"{oc}: not blank"
-    assert sum(1 for r in rows if r["reviewed"] == "true") == 15
+    # scope: every own row is reviewed; no other row differs from what was read
+    assert all(by_code[oc]["reviewed"] == "true" for oc in own)
+    others_changed = [oc for oc, r in by_code.items() if oc not in own and r != original[oc]]
+    assert not others_changed, f"rows outside this script's list changed: {others_changed[:10]}"
+    a, b, c = check_structure(rows)   # all 854 rows, still before anything is written
 
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        w.writerows(rows)
-
-    # after writing: re-read from disk and check all 854 rows
-    with open(path, newline="", encoding="utf-8") as f:
-        back = list(csv.DictReader(f))
-    a, b, c = check_structure(back)
-    back_fixed = [r for r in back if r["reviewed"] == "true"]
-    assert len(back_fixed) == 15
-    check_reasons(back_fixed, occ6)
+    # write to a temp file, read it back, check it, then swap it in
+    tmp = f"{path}.tmp-{os.getpid()}"
+    try:
+        with open(tmp, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=fields)
+            w.writeheader()
+            w.writerows(rows)
+        with open(tmp, newline="", encoding="utf-8") as f:
+            back = list(csv.DictReader(f))
+        assert [dict(r) for r in back] == [dict(r) for r in rows], "CSV round trip changed the rows"
+        assert check_structure(back) == (a, b, c)
+        back_by = {r["occupation_code"]: r for r in back}
+        back_fixed = [back_by[oc] for oc in own]
+        assert all(back_by[oc] == original[oc] for oc in back_by if oc not in own)
+        check_reasons(back_fixed, occ6)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     mc = {m: sum(1 for r in back_fixed if r["method"] == m) for m in ("deterministic", "manual")}
     print(f"method: {mc}; confidence all high; reason cites a 6-digit code in the row's own group")
-    print(f"applied 15 fixes ({len(FIX_IN_MENU)} in-menu, {len(FIX_ABSENT)} NONE+absent), reviewed=true")
+    print(f"applied {len(own)} fixes ({len(FIX_IN_MENU)} in-menu, {len(FIX_ABSENT)} NONE+absent), reviewed=true")
     print(f"structure OK: {a} coded + {b} NONE with absent_code + {c} NONE unclassifiable = {a+b+c}")
 
 
