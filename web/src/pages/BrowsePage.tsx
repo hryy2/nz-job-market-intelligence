@@ -38,7 +38,10 @@ const TIER_SHORT: Record<1 | 2 | 3, string> = {
   3: 'Model only',
 };
 
-const PAGE = 100;
+// Rows shown at first and added per "Show more" (25, 2026-12-27; was 100). The table grows on the
+// page itself, never in a fixed-height scroll box: that traps touch scrolling on phones and hides the
+// page's length from its scroll bar.
+const PAGE = 25;
 
 // Ticked occupations for a comparison: at most two (CLAUDE.md: no comparisons of three or more).
 // With two ticked, the other boxes are disabled rather than silently replacing the first pick,
@@ -187,10 +190,7 @@ export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
                   published no figure for its own ANZSCO group in {quarterLabel(asOf)}.
                 </li>
                 <li>{flatBandNote(meta)}</li>
-                <li>
-                  +10% in the job-ads column means the group was advertised 10% more than a year earlier. It is a rate
-                  of change on a year earlier, not a number of ads.
-                </li>
+                <li>It is a rate of change on a year earlier, not a number of ads.</li>
               </ul>
             </div>
             <SecInfo
