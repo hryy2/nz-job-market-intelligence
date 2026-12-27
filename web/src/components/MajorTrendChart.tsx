@@ -35,6 +35,10 @@ export function MajorTrendChart({ groups, flatBand, order }: Props) {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(grid);
+    // a change in the number of columns (06: five or three) resizes the cells but not
+    // always the grid, so watch a cell's plot too
+    const plot = grid.querySelector('.sm-plot');
+    if (plot) ro.observe(plot);
     return () => ro.disconnect();
   }, []);
 
@@ -81,7 +85,9 @@ export function MajorTrendChart({ groups, flatBand, order }: Props) {
   };
 
   return (
-    <div className="sm-grid" ref={gridRef}>
+    // Five cells (06) get their own grid: five across, or three and two, never a row of one
+    // (CSS .sm-grid--5). Eight (03–04) keep four by two.
+    <div className={`sm-grid${series.length === 5 ? ' sm-grid--5' : ''}`} ref={gridRef}>
       {series.map((s) => {
         let last = -1;
         for (let i = s.pts.length - 1; i >= 0; i--) if (s.pts[i] !== null) { last = i; break; }

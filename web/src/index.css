@@ -2838,6 +2838,43 @@ svg {
   }
 }
 
+/* 06: five cells in one row of five (not four and one). The y labels sit in the first
+   cell's gutter only; every cell is on the bottom row, so every cell shows its years. */
+.sm-grid.sm-grid--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.sm-grid.sm-grid--5 .sm-cell .sm-yaxis {
+  display: none;
+}
+.sm-grid.sm-grid--5 .sm-cell:first-child .sm-yaxis {
+  display: block;
+}
+.sm-grid.sm-grid--5 .sm-cell .sm-xaxis {
+  display: block;
+}
+/* Where five across would be too narrow (beside the bars below 1200px; stacked at 640px
+   and below), three and two: y labels on the first cell of each row, years under the
+   cells with nothing below them (the last three). Measured 2026-12-27: five across below
+   these widths leaves cells under ~92px and "Highly-Skilled" wraps. */
+@media (min-width: 961px) and (max-width: 1199px), (max-width: 640px) {
+  .sm-grid.sm-grid--5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sm-grid.sm-grid--5 .sm-cell:nth-child(3n + 1) .sm-yaxis {
+    display: block;
+  }
+  .sm-grid.sm-grid--5 .sm-cell:not(:nth-last-child(-n + 3)) .sm-xaxis {
+    display: none;
+  }
+}
+/* narrow phones: below 390px the three cells (84px at 360) wrap a name; keep two lines for every name so
+   the plots in a row still line up */
+@media (max-width: 389px) {
+  .ct--short-names .sm-grid--5 .sm-name {
+    min-height: 2.6em;
+  }
+}
+
 /* ---- home: data coverage panel ---- */
 .coverage {
   border-top: 1.5px solid var(--navy);
