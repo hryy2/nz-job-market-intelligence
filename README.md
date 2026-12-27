@@ -98,8 +98,8 @@ For the 853 occupations on the site, the mapping falls into three groups:
 | Mapping status | Occupations |
 |---|---:|
 | Verified by ABS title-index lookup or manual review | 27 |
-| Model-inferred; ABS title index agrees | 290 |
-| Model-inferred only | 536 |
+| Model-inferred; ABS title index agrees | 291 |
+| Model-inferred only | 535 |
 
 The model also returned a high, medium or low confidence label for each mapping. During review, 24 mappings were changed to a different group. The table below compares those changes with how often each label appeared across all 854 mapping rows:
 

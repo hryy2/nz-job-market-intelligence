@@ -60,7 +60,7 @@ T01080,Army soldier,4411,Defence Force Members - Other Ranks,,4,high,soldiers ar
 T00383,Art director,2123,"Film, Television, Radio and Stage Directors",,2,medium,art director is listed with film and stage directors; advertising art directors could argue 2324,llm,false,false
 T00451,Art therapist,2726,"Welfare, Recreation and Community Arts Workers",,2,low,creative therapy programmes; could be complementary therapy 2522 or diversional therapy 4113,llm,false,false
 T01105,Asset manager,2223,Financial Investment Advisers and Managers,,2,low,title covers both investment and infrastructure asset management; infrastructure side would not fit 2223,llm,false,false
-T00796,Assistant driller,,,8219,8,medium,"driller's assistants are other construction and mining labourers (8219), not on menu",llm,false,false
+T00796,Assistant driller,,,8219,8,medium,"driller's assistants are other construction and mining labourers (8219), not on menu",llm,false,true
 T01118,Assistant psychologist,2723,Psychologists,,2,low,no description; assistants without registration might instead sit in welfare support 4117,llm,false,false
 T00233,Astronomer,2349,Other Natural and Physical Science Professionals,,2,high,astronomers are counted with physicists in other natural and physical science professionals,llm,false,true
 T01044,Auctioneer,,,6111,6,high,"auctioneers are 6111, which MBIE does not publish",llm,false,true

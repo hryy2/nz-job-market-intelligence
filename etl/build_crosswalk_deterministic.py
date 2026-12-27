@@ -8,9 +8,11 @@ it with the current value in out/crosswalk_tahatu_anzsco.csv.
 This script only REPORTS. It never edits the crosswalk.
 
 Normalisation: NFC -> fold macron vowels to the base letter (ā -> a, ...) ->
-assert every letter left is a-z (anything else stops the run, naming the
-character and the title) -> lowercase -> non-letters become separators ->
-per-word de-pluralise trailing 's' (not 'ss'). Parentheses are NOT stripped on either
+delete apostrophes (' ‘ ’), which sit inside a word and are not separators
+("Driller's" -> "drillers") -> assert every letter left is a-z (anything else
+stops the run, naming the character and the title) -> lowercase -> non-letters
+become separators -> per-word de-pluralise trailing 's' (not 'ss') -> assert no
+word came out empty. Parentheses are NOT stripped on either
 side; ANZSCO titles containing parentheses are excluded from the pool
 (stripping them creates false matches, e.g. 'Sales Representative (Industrial
 Products)' -> 'sales representative').
@@ -39,13 +41,16 @@ STOP = {"and", "or", "of", "the", "a", "nec", "nfd"}
 # "Maori" instead of splitting into "m" + "ori" (CROSSWALK_FIX_SPEC §4). NFC first, so a macron
 # written as a + combining U+0304 folds too.
 MACRONS = str.maketrans("āēīōūĀĒĪŌŪ", "aeiouAEIOU")
+APOSTROPHES = str.maketrans("", "", "'\u2018\u2019")   # ' ‘ ’ deleted
 
 
 def norm(title):
-    s = unicodedata.normalize("NFC", title).translate(MACRONS)
+    # An apostrophe is part of the word it sits in. As a separator it left a lone 's' that
+    # de-pluralised to '', which kept "Assistant driller" from matching "Driller's Assistant".
+    s = unicodedata.normalize("NFC", title).translate(MACRONS).translate(APOSTROPHES)
     # After folding, every letter must be a-z. Anything else (another accented letter, a
     # leftover combining mark) would silently become a word boundary below, so stop and name
-    # it. Punctuation and spaces are not letters: the curly apostrophe ’ splits words, like '.
+    # it. Punctuation and spaces are not letters, and become separators.
     odd = sorted({ch for ch in s if (ch.isalpha() and not ("a" <= ch.lower() <= "z"))
                   or unicodedata.category(ch).startswith("M")})
     if odd:
@@ -54,8 +59,13 @@ def norm(title):
             + f" in title {title!r} is not a-z after macron folding. Decide how to treat it here "
               "(fold it or reject it), do not let it split the word.")
     words = re.sub(r"[^a-z]+", " ", s.lower()).split()
-    return tuple(w[:-1] if w.endswith("s") and not w.endswith("ss") else w
-                 for w in words)
+    out = tuple(w[:-1] if w.endswith("s") and not w.endswith("ss") else w for w in words)
+    # An empty word is part of the key on both sides, so it silently blocks a match.
+    if "" in out:
+        raise AssertionError(
+            f"norm(): title {title!r} normalised to {out!r}, which has an empty word. Find which "
+            "step produced it (a lone 's' left by de-pluralising?) and fix that step here.")
+    return out
 
 
 def build_matcher(occ):
