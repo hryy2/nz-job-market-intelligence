@@ -261,6 +261,7 @@ data/                  MBIE source downloads (only data/README.txt is committed)
 build/data/            Generated JSON read by the site (committed, see below)
 web/                   React website built with Vite
 scripts/               Helper scripts, including the pre-commit secret check
+scripts/experiments/   One-off investigations behind CROSSWALK_FIX_SPEC.md §4 (not part of the pipeline)
 anzsco_v12_*.csv       ANZSCO v1.2 reference data
 docs/                  Screenshots used above
 design/                Visual references

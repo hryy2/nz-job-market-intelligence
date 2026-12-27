@@ -137,6 +137,60 @@ assert 所有 Unit.Group.Code 均为 4 位数字
 `sales representative`，制造假匹配 —— 实测会多出 16 条假阳性。
 ANZSCO 侧标题含括号的，直接排除出匹配池。
 
+> **索引匹配器已单独验证过这条规则（2026-12-27），结论相同：不改。**
+> 上面「16 条假阳性」是用 1,032 条 6 位主标题测的；`build_crosswalk_index_match.py`
+> （3,208 条索引标题，其中 311 条带括号）沿用了同一规则，当时没有单独测过。这次在草稿目录里
+> 重跑了它的判定逻辑（没动 `out/`、匹配器和 crosswalk）。对照：按现行规则重跑，854 行的
+> `index_agrees` 逐行复现、三档复现 27 / 290 / 536。两种纳入方式：
+>
+> | | (i) 带括号标题整串纳入 | (ii) 去掉括号部分后纳入 |
+> |---|---|---|
+> | 247 条 `status=none` 里能命中的 | 3 | 23（其中 6 条命中多个组） |
+> | 三档（整张表重新匹配，发布的 853 条） | 27 / 291 / 535 | 27 / 307 / 519（18 条 false→true、1 条 true→false，净 +17） |
+>
+> 两种方式下 11 个 K 码都是 0 条命中（它们的标题带长音符号，`norm()` 把「Māori」切成
+> `m` + `ori`，和括号无关）。
+>
+> 去括号的代价：
+> - **索引内部碰撞**：311 条里有 27 条去括号后和另一个组的标题相同（10 种基础词），如
+>   `Sales Representative (…)` 分在 2254 和 6113、`Secretary (Government Department)` 1111 与
+>   `Secretary (General)` 5212、`Disc Jockey (Nightclub)` 2111 与 `(Radio)` 2121。
+> - **已有的印证被拆掉**：T00649 Sales representative 从 true 变 false（原来词袋唯一命中 6113，
+>   去括号后跨 2254 / 6113，成冲突），另有 9 条「只有替代标题命中」的行变成冲突。
+> - **唯一基础词静默匹配到另一组**：限定词是唯一区分，去掉后基础词在索引里只剩一个组，所以不报
+>   冲突，却落到和现值不同的组。例：`Medical Officer (Navy)` → 2531，命中 T00478 Consultant
+>   physician 的替代标题（现值 2533）；`Air Marshal (Air Force)` → 1112，命中 T01073 Air force
+>   officer 的替代标题（现值 NONE / 1391）。这两例在替代标题层，不改变 `index_agrees`；主标题层
+>   同类的有 `Fire Engineer (Army)` → T00174（4412，现值 2339）、`Asset Manager (Land and
+>   Property)` → T01105（2245，现值 2223）。这几行谁对，没有逐条判定。
+>
+> 收益（净 +17，且其中 13 条不在 247 条里，是原来只有替代标题命中、去括号后主标题也命中，如
+> `Gardener (General)`、`Surgeon (General)`）抵不过上面这几类无声的错配风险。
+>
+> 复算：`python -I scripts/experiments/paren_pool.py`（一次性调查脚本，不是管道的一部分；第一行是
+> 对照，须为 0 处不符；需要的文件见脚本开头，其中 `out/dim_tahatu_occupation.csv` 不入库）。
+
+> **长音符号折叠也试过了（2026-12-27），854 行 0 条变化。是否改成折叠，未定。**
+> `norm()` 用 `[^a-z]` 切词，长音元音被当成分隔符：「Māori」变成 `m` + `ori`，而索引一律拼
+> 「Maori」。试验在草稿目录里做，匹配池不变（仍排除带括号的标题），两侧在 `norm()` 之前把
+> ā ē ī ō ū（含大写）折成基础字母，没动 `out/`、匹配器和 crosswalk。
+> - **结果**：854 行的 status、命中的组、替代标题命中的组、`index_agrees` 全部不变，0 条变化，
+>   三档仍是 27 / 290 / 536。
+> - **0 冲突是因为一条都没命中，不是因为折叠本身安全。** Tahatū 一侧带长音符号的有 7 条主标题
+>   （全是 K 码）和 23 条替代标题（14 行：K 码 9 行、T 码 5 行），折叠后一条都没命中。匹配池里
+>   含 Maori 的只有 3 条（2249 Maori Liaison Adviser、2522 Traditional Maori Health
+>   Practitioner、2525 Maori Physiotherapist），都和折叠后的 Tahatū 字符串对不上。
+> - **索引一侧已证实安全**：3,208 条索引标题里没有一个长音符号，匹配池 2,897 个归一化键折叠前后
+>   不变，跨组的键前后都是 0，所以折叠不可能把两个 ANZSCO 标题合并。
+> - **Tahatū 一侧没有被检验**：没有命中，就测不出折叠会不会在 Tahatū 一侧造成冲突或错配。将来索引或
+>   Tahatū 标题变了、折叠后开始有命中，要重新验这一条。
+> - **「0 条变化」可信，不是变体没跑起来**：做过正向对照，「Māori Liaison Adviser」「Traditional
+>   Māori Health Practitioner」不折叠时命中不了，折叠后都能命中；现行规则下 854 行的
+>   `index_agrees` 也逐行复现了。
+>
+> 复算：`python -I scripts/experiments/macron.py`（一次性调查脚本，不是管道的一部分；第一行是对照，
+> 末尾打印上面的正向对照；需要的文件见脚本开头，其中 `out/dim_tahatu_occupation.csv` 不入库）。
+
 - **Tier 1 精确**：归一化后词序一致 → 229 条
 - **Tier 2 词袋**：忽略词序、忽略停用词 `and/or/of/the/a/nec/nfd`，
   且 ANZSCO 侧**唯一**命中 → 再加 13 条
