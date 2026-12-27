@@ -56,8 +56,8 @@ etl/
   xls_reader.py                    # 纯标准库 .xls（BIFF8）读取器
   build_anzsco_index.py            # ABS 索引 xls → anzsco_v12_index.csv（含断言）
   build_crosswalk_index_match.py   # 标题索引匹配：出报告 + 写回 index_agrees 列
-  apply_crosswalk_fixes.py         # 15 处已确认修正（可重跑）
-  apply_index_fixes.py             # 索引层 12 条决定：9 查表 + 3 判断（可重跑）
+  apply_crosswalk_fixes.py         # 15 处已确认修正（可重跑，范围见「映射做法」第 4 步下的「重跑」）
+  apply_index_fixes.py             # 索引层 12 条决定：9 查表 + 3 判断（可重跑，同上）
   build_data.py                    # out/ 的 CSV → build/data/ 静态 JSON（含数据契约与排除表）
   readme_facts.py                  # README 防漂移检查：锚点 / 数据来源 / 说明 一张表，build_data.py 写文件前调用
 scripts/check_staged_secrets.sh    # 提交前密钥检查（见「提交约定」）
@@ -211,12 +211,15 @@ MBIE 在 2024 年 7 月重做过管线，官网明确建议：*"users are advise
 2. **LLM 打分**（`crosswalk_llm.py prepare`）：**把 250 个 ANZSCO 标题全量放进提示词**（约 3k token，召回率天然 100%）。别只限制在 top-5 里选——词完全不重合的职业（如 Helicopter pilot）调打分永远进不了 top-5。给模型的输入含 title + description + `detailedWorkActivities`（7,531 条 O*NET 短语，信号比标题强得多）。
 3. **合并校验**（`crosswalk_llm.py merge`）：校验码存在、无重复、无遗漏，幻觉码直接拒掉置空。
 4. **人工抽查**：改过的标 `reviewed=true`，merge 不覆盖。优先看 `index_agrees=false`、且替代名称指向别处的行。
+   - **27 条 `reviewed=true` 的来源**（2026-12-27 对 crosswalk 逐条核对）：15 条来自 `apply_crosswalk_fixes.py`（CROSSWALK_FIX_SPEC §3 的 8 + 7），12 条来自 `apply_index_fixes.py`（9 查表 + 3 判断）。两份名单不重叠，没有第三个来源（`pre_fix.csv` 的 854 条全是 `reviewed=false`）。
+   - **重跑**（2026-12-27 实测）：从 `out/llm_results/` 从头跑（`crosswalk_llm.py merge` → `apply_crosswalk_fixes.py` → `apply_index_fixes.py` → `build_crosswalk_index_match.py`），或从 `pre_fix.csv` 跑后三步，结果都和入库 crosswalk 逐字节一致，两个修正脚本对调顺序也一样。在已经落过 index 修正的表上重跑 `apply_crosswalk_fixes.py`，以前不行：它断言整张表恰好 15 条 reviewed，又按自己的 reason 格式去查 `apply_index_fixes.py` 的行，所以会停下；其中两条检查在覆盖 crosswalk 之后才跑。`ee29803` 起它只查自己名单里的 15 行、断言其余行和读入时一样，并且先校验后写入（写临时文件、读回校验，再 `os.replace` 换入），失败时 crosswalk 不动；在当前表上连跑两次结果不变。`apply_index_fixes.py` 一直能重跑，但它和 `build_crosswalk_index_match.py` 仍是先覆盖 crosswalk、再读回校验。
 
 **踩过的坑**：
 - 词法打分若把 `other` / `general` 当停用词删掉，“General Managers” 会塌成 `{manager}`，成大磁铁，啥 manager 都能拿满分。
 - **光看标题不够，必须看描述**。例如 `Forest manager` 命中了替代名称 `1335 Production Managers`，但描述其实是森林科学与保育（应保持 `2341`）；`Die caster` 命中了造模具技工的专长名，实际是压铸机操作工（应保持 `7123`）。`alt_titles_en` 也不是同义词，只是相关职位，只用来给复核排序。
 - 判断行写 `method=manual`，reason 以 `"Judgement, not lookup"` 开头并列出两边证据，且必须标 `reviewed=true`。
-- **长音符号**（2026-12-27 修）：`norm()` 原来把 ā 当分隔符，「Māori」切成 `m` + `ori`，和索引的「Maori」永远对不上。现在 NFC → 折叠 ā ē ī ō ū → 断言剩下的字母都是 a–z（标点不拦，`’` 照旧当分隔符），遇到别的字母或组合符号就报出字符和标题、退出码 1。新字符出现时在 `norm()` 里决定怎么处理，别绕过断言。改动前后两个匹配器的输出逐字节一致，见 CROSSWALK_FIX_SPEC.md §4。
+- **长音符号**（2026-12-27 修）：`norm()` 原来把 ā 当分隔符，「Māori」切成 `m` + `ori`，和索引的「Maori」永远对不上。现在 NFC → 折叠 ā ē ī ō ū → 断言剩下的字母都是 a–z（标点不拦），遇到别的字母或组合符号就报出字符和标题、退出码 1。新字符出现时在 `norm()` 里决定怎么处理，别绕过断言。改动前后两个匹配器的输出逐字节一致，见 CROSSWALK_FIX_SPEC.md §4。
+- **撇号**（2026-12-27 修）：`norm()` 原来把 `'` `’` 当分隔符，「Driller's」切成 `driller` + `s`，单独的 `s` 被去复数削成空串。空串是键的一部分，所以「Assistant driller」对不上索引的「Driller's Assistant」。现在切词前删掉 `'` `‘` `’`（词内的撇号不是分隔符），切词后断言没有空词，有就报出标题、退出码 1。结果只有 T00796 的 `index_agrees` false → true（索引给的 8219 就是现值），三档 27 / 290 / 536 → 27 / 291 / 535，确定性匹配器 242 → 243，没有新冲突，见 CROSSWALK_FIX_SPEC.md §4。
 
 **诚实边界**：这是「程序生成 + 人工抽查」的概率映射，不是官方对照表。
 
@@ -273,7 +276,7 @@ Base：`https://api.tahatu.govt.nz`　文档：`https://api-docs.prd.dxs.pub.tec
 
 - **规则：不变量在构建时断言，不在渲染时抛错**（2026-12-22 定）。数据该满足的条件（排序、取值范围、组数够不够）写进 `build_data.py`（或 ETL），不满足就退出码 1、不写文件，和 2010Q4 = 100 那条一样，坏数据到不了线上。前端只做防御性兜底（缺数据就不画那一块、显示 `—`），**不 `throw`**：渲染时抛错等于线上白屏。**现状（2026-12-22）：渲染代码里已没有任何 `throw`**；`web/src` 里剩下的 `throw` / `Promise.reject` 都在取数的 Promise 里，由 `useAsync` 接住显示成错误信息。唯一保留的渲染时检查是 `checkHeadline()`（两份实现对账，对不上只提示 + `console.error`；同一个函数构建时也跑，见下面「大数字」）。新增代码照此办理，提交前可 `grep -rn "throw " web/src` 自查。前端要依赖的常量（如 `AXIS_MAX`）由构建脚本从源码读出再断言，别两边各写一份。
 
-- **README 防漂移检查**（2026-12-25 加，`etl/readme_facts.py`）：README 里由数据决定的数字（A 类：853 / 854 / 836、12 个领域、250 组 / 60 季 / 78%、150 / 195 / 237、99、10 次与其中 7122 的三次、1,032 / 3,208、286 / 64 / 18,304、27 / 290 / 536、24、置信度表三行；2026-12-25 补了四个英文单词写的计数：eight ANZSCO major groups、ten industries、five skill levels（都数 `fact_vacancy_index_quarterly.csv` 里 National 的不同 `dim_value`）、Seven long-format tables（数 `out/metadata.json` 的 `row_counts`））在 `build_data.py` 写文件前逐个从数据重算比对，对不上退出码 1、不写文件。
+- **README 防漂移检查**（2026-12-25 加，`etl/readme_facts.py`）：README 里由数据决定的数字（A 类：853 / 854 / 836、12 个领域、250 组 / 60 季 / 78%、150 / 195 / 237、99、10 次与其中 7122 的三次、1,032 / 3,208、286 / 64 / 18,304、27 / 291 / 535、24、置信度表三行；2026-12-25 补了四个英文单词写的计数：eight ANZSCO major groups、ten industries、five skill levels（都数 `fact_vacancy_index_quarterly.csv` 里 National 的不同 `dim_value`）、Seven long-format tables（数 `out/metadata.json` 的 `row_counts`））在 `build_data.py` 写文件前逐个从数据重算比对，对不上退出码 1、不写文件。
   - **声明式**：`README_CHECKS` 一行 = 锚点（数字附近一小段稳定原文，`{n}` 是要比的数，`{date}` 只取来写警告，`{...}` 是同一行里任意文字）+ 对应的 `FACTS` 键 + 说明。`FACTS` 是唯一算数的地方，每个键写明文件和算法。README 多一个数字 = 加一行；新种类的数再加一个 `FACTS`。
   - **锚点找不到 = 报错，不是放行**；匹配到多处也报错。润色 README 改掉锚点是正常的，这时构建会说哪个锚点不见了，去确认数字还在不在，再改表里那一行。
   - **置信度表读 `pre_fix.csv`**：481 / 243 / 130 是复核前的模型标签；当前 crosswalk 是 501 / 236 / 117（复核时改过 20 行的标签），读错文件就会去「修正」本来对的数。
