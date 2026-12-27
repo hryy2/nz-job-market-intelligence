@@ -1491,6 +1491,14 @@ svg {
 .pf--pins .pf-row svg > :not(.pf-grid):not(.pf-cut):not(.pf-pin) {
   opacity: 0.2;
 }
+/* pay story step 4: the higher median carried down through the lower one (PayByField.tsx
+   RangeRuler). Navy dashed, like the model-only source chip: no up / flat / down colour. */
+.pf-ruler {
+  position: absolute;
+  width: 0;
+  border-left: 1px dashed var(--navy);
+  pointer-events: none;
+}
 .pf--pins .pf-cut {
   stroke: var(--navy);
   stroke-dasharray: none;

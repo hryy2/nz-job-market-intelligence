@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
-import { AXIS_MAX, fieldGroups, fiveNumbers, PayKey, PayRangeRows, payValue, type RangeLit } from './PayByField';
+import { AXIS_MAX, fieldGroups, fiveNumbers, PayKey, PayRangeRows, payValue, type RangeLit, type RangeRuler } from './PayByField';
 import { payByTraining } from './PayByTraining';
 import { PayDisclaimer } from './PayDisclaimer';
 import { spaLinkClick } from '../spaLink';
@@ -32,6 +32,7 @@ type Step = {
   tag: string;
   rows: Rows;
   lit?: RangeLit;
+  ruler?: RangeRuler; // step 4 only: a dashed line at the higher median, through the lower one
   lead: ReactNode;
   body: ReactNode;
   link: { id: AnalysisSection; text: string };
@@ -166,6 +167,7 @@ export function PayStory({
         tag: sectionTag('training-pay'),
         rows: 'training',
         lit: { rows: [dip.from.key, dip.to.key] },
+        ruler: { at: dip.from.five[2], rows: [dip.from.key, dip.to.key] },
         lead: (
           <>
             {formatNZDk1(dip.from.five[2])}
@@ -299,6 +301,7 @@ export function PayStory({
           dense
           pinGutter
           lit={s.lit}
+          ruler={s.ruler}
         />
       </div>
     </figure>
