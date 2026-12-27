@@ -174,11 +174,11 @@ export function AnalysisPage({ site, section, onNavigate }: AnalysisPageProps) {
 
   return (
     <main className="analysis">
-      <section className="bleed browse-head">
+      <section className="bleed darkhead">
         <div className="page">
           <div className="eyebrow">Analysis</div>
           <h1 className="h1 sec__title">What the data shows</h1>
-          <p className="lede" style={{ marginTop: '12px' }}>
+          <p className="lede">
             Pay and training across the {meta.counts.published} careers, which kinds of work are advertised more or
             less than a year ago, and how much demand data each career has.
           </p>

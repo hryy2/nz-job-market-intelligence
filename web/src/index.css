@@ -11,6 +11,8 @@
   --fog-2: #F1F5F9; /* hover on controls */
   --band: #0B1220; /* dark bands: home meta strip, footer */
   --hero: #020306; /* home hero background */
+  /* the home hero's gradient, also behind the Analysis and Browse page heads (one source) */
+  --hero-bg: radial-gradient(circle at 70% 25%, #0B192C 0%, var(--hero) 62%);
   --on-dark: #CBD5E1; /* body text on dark bands, 11:1 on --band */
   --on-dark-muted: #94A3B8; /* secondary text on dark bands, 7:1 on --band */
 
@@ -601,7 +603,7 @@ svg {
   display: flex;
   flex-direction: column;
   min-height: min(calc(100vh - var(--header-h)), 720px);
-  background: radial-gradient(circle at 70% 25%, #0B192C 0%, var(--hero) 62%);
+  background: var(--hero-bg);
   color: #F8FAFC;
   overflow: hidden;
 }
@@ -2934,10 +2936,43 @@ svg {
 }
 
 /* =========================================================
+   DARK PAGE HEAD (Analysis, Browse; 2026-12-27): the home hero's gradient, eyebrow + title
+   + one lede only, 180-220px at 1440. No chart here, so no more height than the words need;
+   anything after the lede (notes, the pay disclaimer, controls) stays on the light page.
+   Text colours are the hero's: --on-dark for eyebrow and lede, #F8FAFC for the title.
+   ========================================================= */
+.darkhead {
+  background: var(--hero-bg);
+  color: #F8FAFC;
+  padding: 40px 0 38px;
+}
+.darkhead .eyebrow {
+  color: var(--on-dark);
+}
+.darkhead .h1 {
+  color: #F8FAFC;
+}
+.darkhead .lede {
+  margin-top: 12px;
+  color: var(--on-dark);
+}
+@media (max-width: 600px) {
+  .darkhead {
+    padding: 22px 0 20px; /* the lede wraps to four lines at 390: the head stays under 220px */
+  }
+}
+
+/* =========================================================
    BROWSE: denser header, one-row field filter, folded legend
    ========================================================= */
 .browse-head {
   padding: 28px 0 16px;
+}
+/* under the dark head the notes and info box open the light part: no rule or gap above them */
+.darkhead + .browse-head .browse-intro {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 /* same section head as home (.sec-intro), tighter below because the controls follow */
 .browse-intro {

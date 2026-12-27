@@ -172,18 +172,22 @@ export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
 
   return (
     <main style={{ paddingBottom: '84px' }}>
-      <section className="b-header bleed browse-head">
+      <section className="bleed darkhead">
         <div className="page">
           <div className="eyebrow">
             Directory · {meta.counts.published} occupations
           </div>
           <h1 className="h1 sec__title">Every career, side by side</h1>
+          <p className="lede">
+            Every published Tahatū occupation, with its pay range and training time from Tahatū and
+            the latest annual change in MBIE job advertising for its own ANZSCO group.
+          </p>
+        </div>
+      </section>
+      <section className="b-header bleed browse-head">
+        <div className="page">
           <div className="sec-intro browse-intro">
             <div>
-              <p className="lede">
-                Every published Tahatū occupation, with its pay range and training time from Tahatū and
-                the latest annual change in MBIE job advertising for its own ANZSCO group.
-              </p>
               <ul className="browse-keys">
                 <li>
                   <strong>—</strong> is a missing figure, not a zero: Tahatū publishes no pay for the job, or MBIE
