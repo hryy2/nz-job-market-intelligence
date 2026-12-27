@@ -203,6 +203,7 @@ def main(root):
     assert sum(units_per_major.values()) == len(units) == 358
 
     cw = rd(os.path.join(out, "crosswalk_tahatu_anzsco.csv"))
+    ug_title = {r["anzsco_code"]: r["anzsco_title"] for r in rd(os.path.join(root, "anzsco_v12_unit_groups.csv"))}
     tah = rd(os.path.join(out, "dim_tahatu_occupation.csv"))
     bridge = rd(os.path.join(out, "bridge_occupation_group.csv"))
     tasks = rd(os.path.join(out, "fact_occupation_task.csv"))
@@ -260,6 +261,41 @@ def main(root):
             f"index_agrees is not exactly 'true'/'false' in {len(bad_agree)} rows "
             f"(first: {bad_agree[:10]}). crosswalk_llm.py merge blanks this column; "
             f"re-run: python3 -I etl/build_crosswalk_index_match.py")
+
+    if set(ug_title) != set(units):
+        errors.append(f"anzsco_v12_unit_groups.csv has {len(ug_title)} codes, not the {len(units)} "
+                      "unit groups of the 1,032-occupation table")
+
+    # index_status / index_group (build_crosswalk_index_match.py writes them with index_agrees).
+    # The page says one line per status; these keep each line true:
+    #   same   <=> index_agrees true, and index_group is the row's own group
+    #   other  -> index_group is a different group, and the row was kept by hand
+    #             (the page says "reviewed by hand and kept ...")
+    #   no_title_match -> no index_group
+    bad_status = [r["occupation_code"] for r in cw if r.get("index_status") not in ("same", "other", "no_title_match")]
+    if bad_status:
+        errors.append(
+            f"index_status is not same / other / no_title_match in {len(bad_status)} rows "
+            f"(first: {bad_status[:10]}). crosswalk_llm.py merge blanks this column; "
+            f"re-run: python3 -I etl/build_crosswalk_index_match.py")
+    for r in cw:
+        oc, st, ig = r["occupation_code"], r.get("index_status"), r.get("index_group", "")
+        own = r["anzsco_code"] or r["absent_code"]
+        if oc in bad_status:
+            continue
+        if (st == "same") != (r["index_agrees"] == "true"):
+            errors.append(f"{oc}: index_status {st} but index_agrees {r['index_agrees']}")
+        if st == "same" and ig != own:
+            errors.append(f"{oc}: index_status same but index_group {ig!r} is not the row's group {own!r}")
+        if st == "other":
+            if ig not in ug_title or ig == own:
+                errors.append(f"{oc}: index_status other needs an index_group that is a unit group other "
+                              f"than the row's own {own!r}, got {ig!r}")
+            if not (r["method"] == "manual" and r["reviewed"] == "true"):
+                errors.append(f"{oc}: index_status other, but method={r['method']} reviewed={r['reviewed']}: the "
+                              "page would say 'reviewed by hand and kept' for a row nobody kept by hand")
+        if st == "no_title_match" and ig:
+            errors.append(f"{oc}: index_status no_title_match but index_group {ig!r}")
 
     for r in cw:
         oc, code, absent = r["occupation_code"], r["anzsco_code"], r["absent_code"]
@@ -666,6 +702,9 @@ def main(root):
                 "_source": "crosswalk_tahatu_anzsco.csv",
                 "tier": tier, "tier_label": TIERS[tier],
                 "method": r["method"], "index_agrees": r["index_agrees"] == "true",
+                "index_status": r["index_status"],
+                "index_group": ({"code": r["index_group"], "title": ug_title[r["index_group"]]}
+                                if r["index_status"] == "other" else None),
                 "reviewed": r["reviewed"] == "true",
                 "reason": r["reason"],
                 "anzsco_code": r["anzsco_code"] or None,

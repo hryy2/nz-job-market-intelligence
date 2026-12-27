@@ -108,6 +108,11 @@ export type Mapping = {
   tier_label: string;
   method: 'deterministic' | 'manual' | 'llm';
   index_agrees: boolean;
+  // What the Tahatū MAIN title found in the ABS title index (alt titles never count).
+  // same <=> index_agrees; other: one different group (rows kept by manual review,
+  // asserted in build_data.py), index_group is that group; no_title_match: no match.
+  index_status: 'same' | 'other' | 'no_title_match';
+  index_group: { code: string; title: string } | null;
   reviewed: boolean;
   reason: string;
   anzsco_code: string | null;

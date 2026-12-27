@@ -3,7 +3,7 @@ import type { OccupationDetail } from '../data/api';
 
 // How this occupation was matched to an ANZSCO group: always shown with the demand
 // chart (DATA CONTRACT 1). Shows mapping.tier_label and the facts it is built from
-// (method, index_agrees); mapping.reason is shown verbatim. confidence is not
+// (method, index_status); mapping.reason is shown verbatim. confidence is not
 // published and not shown (CLAUDE.md 界面显示规则).
 
 const METHOD_TEXT: Record<OccupationDetail['mapping']['method'], string> = {
@@ -20,6 +20,19 @@ function readNotes(): Record<string, { code: string; note: string; at: string }[
   } catch {
     return {};
   }
+}
+
+// One line per index_status. no_title_match is a limit of OUR lookup (exact or same-words
+// match on the main title, parenthesised index titles left out), not a statement by the
+// index, so its subject is us. Alternative-title results are never shown.
+function indexLine(m: OccupationDetail['mapping']): string {
+  if (m.index_status === 'same') return 'independently gives the same group';
+  if (m.index_status === 'other' && m.index_group) {
+    return `lists this title under ${m.index_group.code} ${m.index_group.title}; kept ${
+      m.anzsco_code ?? m.absent_code
+    } by manual review`;
+  }
+  return 'our title lookup found no matching title';
 }
 
 export function MappingPanel({ occupation }: { occupation: OccupationDetail }) {
@@ -61,7 +74,7 @@ export function MappingPanel({ occupation }: { occupation: OccupationDetail }) {
           <dt>Method</dt>
           <dd>{METHOD_TEXT[m.method]}</dd>
           <dt>ABS title index</dt>
-          <dd>{m.index_agrees ? 'independently gives the same group' : 'does not independently give this group'}</dd>
+          <dd>{indexLine(m)}</dd>
           <dt>Reason (as recorded)</dt>
           <dd className="mapping__reason">{m.reason}</dd>
         </dl>

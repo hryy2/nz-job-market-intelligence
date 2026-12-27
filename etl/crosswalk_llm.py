@@ -237,18 +237,19 @@ def merge(d):
                 seen[r['occupation_code']] = r
                 kept += 1
 
-    # index_agrees is computed by build_crosswalk_index_match.py against the
-    # current code; after a merge codes may have moved, so blank it everywhere
-    # rather than carry a stale value. build_data must refuse blanks.
+    # index_agrees, index_status and index_group are computed by
+    # build_crosswalk_index_match.py against the current code; after a merge codes
+    # may have moved, so blank them everywhere rather than carry stale values.
+    # build_data must refuse blanks.
     for r in seen.values():
-        r['index_agrees'] = ''
+        r['index_agrees'] = r['index_status'] = r['index_group'] = ''
 
     rows = [seen[c] for c in tah if c in seen]
     with open(out_path, 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=['occupation_code', 'tahatu_title', 'anzsco_code',
                                           'anzsco_title', 'absent_code', 'major_group',
                                           'confidence', 'reason', 'method', 'reviewed',
-                                          'index_agrees'],
+                                          'index_agrees', 'index_status', 'index_group'],
                            extrasaction='ignore')
         w.writeheader()
         w.writerows(rows)

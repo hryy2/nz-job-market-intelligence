@@ -55,7 +55,7 @@ etl/
   build_crosswalk_deterministic.py # 6 位主标题匹配器（只出报告）
   xls_reader.py                    # 纯标准库 .xls（BIFF8）读取器
   build_anzsco_index.py            # ABS 索引 xls → anzsco_v12_index.csv（含断言）
-  build_crosswalk_index_match.py   # 标题索引匹配：出报告 + 写回 index_agrees 列
+  build_crosswalk_index_match.py   # 标题索引匹配：出报告 + 写回 index_agrees / index_status / index_group 三列
   apply_crosswalk_fixes.py         # 15 处已确认修正（可重跑，范围见「映射做法」第 4 步下的「重跑」）
   apply_index_fixes.py             # 索引层 12 条决定：9 查表 + 3 判断（可重跑，同上）
   build_data.py                    # out/ 的 CSV → build/data/ 静态 JSON（含数据契约与排除表）
@@ -67,7 +67,7 @@ build/data/                        # 前端用 JSON，虽然是派生物但入�
 web/                               # 前端 React 源码（AI Studio 导出，本仓库是唯一副本）
 out/
   MBIE 7 张表 + metadata.json      # 成品，入库
-  crosswalk_tahatu_anzsco.csv      # 854 条映射，含 27 条 reviewed=true 与 index_agrees，入库
+  crosswalk_tahatu_anzsco.csv      # 854 条映射，含 27 条 reviewed=true 与 index_agrees / index_status / index_group，入库
   crosswalk_tahatu_anzsco.pre_fix.csv  # 改动前的唯一记录，入库
   llm_batches/ llm_results/        # 模型提示词与输出各 29 批，不可再生，入库；README 是来源与署名
   attribution_public.txt           # 网站公开显示的署名，由 write_attribution() 生成，入库
@@ -225,14 +225,21 @@ MBIE 在 2024 年 7 月重做过管线，官网明确建议：*"users are advise
 
 ### 界面显示规则
 
-- 显示 `method` 和 `index_agrees`，**不显示 `confidence`**。
+- 显示 `method` 和 `index_status`（档位由 `index_agrees` 定），**不显示 `confidence`**。
   （此前说 confidence 对正确性“零信号”是算错了分子没除基数。按基数算 low 档出错率确实高于 high 档；但不展示的原因是：每一档都出过错，且从未做过随机抽样测真实错误率，界面展示的是「答案怎么来的」这个事实，而不是模型的自评。）
 - 界面分三档：
   1. **已核实**：`method` = `deterministic` 或 `manual`
   2. **模型推断且索引印证**：`method` = `llm` 且 `index_agrees` = `true`
   3. **仅模型推断**：`method` = `llm` 且 `index_agrees` = `false`
 - 注意 `manual` 不代表“最稳”，那几条恰恰是因为标题和描述冲突才人工判断的。细节靠点开后显示 `reason` 原文。
-- `index_agrees` 由 `build_crosswalk_index_match.py` 计算并写回，别手改。`merge` 会清空该列，所以 **merge 后必须重跑匹配器**；`build_data.py` 遇到空值直接报错。
+- `index_agrees`、`index_status`、`index_group` 由 `build_crosswalk_index_match.py` 计算并在同一次写入里写回，别手改。`merge` 会清空这三列，所以 **merge 后必须重跑匹配器**；`build_data.py` 遇到空值直接报错。
+- **折叠块里「ABS title index」那一行按 `index_status` 分三种，只看主标题**（2026-12-27 定）：
+  - `same`（2026-12-27：发布 314）：「independently gives the same group」。
+  - `other`（3，都是 manual 判断行）：「lists this title under ‹索引给的组码› ‹组名›; kept ‹现值› by manual review」，组码和组名从 `mapping.index_group` 读。
+  - `no_title_match`（536）：「our title lookup found no matching title」。**主语是我们的查找**，不是索引：没命中可能是索引里没有，也可能是词条带括号被排除在匹配池外（如 K00002 的「Kaiako Kura Kaupapa Maori (…)」就在 2412 下）。别写回「the index does not give this group」。
+  - **替代标题的任何结果都不上页面**（`alt_unanimous` 一致 / 不一致、`conflict_alt` 都归 `no_title_match`）：替代标题是相关职位不是同义词，显示出来会被读成半个印证；它们只用来排复核顺序。
+  - `build_data.py` 断言：`same` ⇔ `index_agrees` = true 且 `index_group` 是本行的组；`other` 的 `index_group` 是另一个组，且本行 `method=manual`、`reviewed=true`（不然「kept … by manual review」就是假话）；`no_title_match` 没有 `index_group`。主标题命中多个组（`conflict_title`，目前 0 条）三种都不是，匹配器遇到就停下。
+  - 长度（2026-12-27 实测）：`same` 与 `no_title_match` 在 1440 下 1 行、390 下 2 行，折叠块高度和改动前一致；`other` 带组名，1440 下 1–2 行、390 下 4–5 行（390 下右列只有约 168px）。
 
 ---
 

@@ -18,14 +18,23 @@ Resolution order per Tahatu row (first rule that applies wins):
   conflict_*      hits span more than one unit group -> needs judgment
   none            nothing hit
 
-Writes one column into the crosswalk and changes nothing else in it:
+Writes three columns into the crosswalk and changes nothing else in it:
   index_agrees = "true" when the MAIN-title tier (title_exact / title_bag)
   resolves to exactly the row's current code (anzsco_code, or absent_code for
   NONE rows); "false" otherwise -- no hit, a conflict, a different group, or
   only alt-title evidence (alt titles are related jobs, not synonyms).
   It means the ABS title index independently agrees on the title. It is NOT
   description-level verification and must never be used to set
-  method=deterministic. crosswalk_llm.py merge blanks it; re-run this script.
+  method=deterministic.
+  index_status = what the MAIN title found, for the page (alt titles never count):
+    same            the main title resolves to the row's current group (index_agrees true)
+    other           the main title resolves to one different group
+    no_title_match  the main title matched no index title (status none, alt_*, conflict_alt)
+  A main title that hits more than one group (conflict_title, none so far) stops the
+  run: it fits none of the three, so decide how the page should show it first.
+  index_group = the unit group the main title resolves to, for same and other; blank
+  for no_title_match.
+crosswalk_llm.py merge blanks all three; re-run this script.
 
 Writes two files, both or neither: each goes to a temp file first, both are read back and
 checked, and only then are they swapped in (os.replace), the crosswalk first and the report
@@ -127,9 +136,23 @@ def main(root):
             "consistent": consistent, "evidence": " || ".join(ev[:8]),
         })
 
-    # ---- index_agrees: the only column this script writes into the crosswalk ----
+    # ---- index_agrees / index_status / index_group: the only columns this script writes into the crosswalk ----
     agrees = {r["occupation_code"]: ("true" if r["status"] in ("title_exact", "title_bag")
                                      and r["consistent"] == "yes" else "false") for r in out}
+    conflict_title = [r["occupation_code"] for r in out if r["status"] == "conflict_title"]
+    assert not conflict_title, (
+        f"main title hits more than one unit group in {conflict_title}: index_status has no value "
+        "for this (same / other / no_title_match). Decide how the page should show it, then add it here.")
+    index_status, index_group = {}, {}
+    for r in out:
+        oc = r["occupation_code"]
+        if r["status"] in ("title_exact", "title_bag"):
+            index_status[oc] = "same" if r["consistent"] == "yes" else "other"
+            index_group[oc] = r["resolved_unit_group"]
+        else:
+            index_status[oc], index_group[oc] = "no_title_match", ""
+        assert (index_status[oc] == "same") == (agrees[oc] == "true"), oc
+    NEW = ("index_agrees", "index_status", "index_group")
     cw_path = os.path.join(root, "out", "crosswalk_tahatu_anzsco.csv")
     with open(cw_path, "rb") as f:
         cw_original = f.read()          # to put the crosswalk back if the report cannot be swapped in
@@ -137,11 +160,13 @@ def main(root):
         reader = csv.DictReader(f)
         fields = list(reader.fieldnames)
         cw_rows = list(reader)
-    before = [{k: v for k, v in r.items() if k != "index_agrees"} for r in cw_rows]
-    if "index_agrees" not in fields:
-        fields.append("index_agrees")
+    before = [{k: v for k, v in r.items() if k not in NEW} for r in cw_rows]
+    for col in NEW:
+        if col not in fields:
+            fields.append(col)
     for r in cw_rows:
-        r["index_agrees"] = agrees[r["occupation_code"]]
+        oc = r["occupation_code"]
+        r["index_agrees"], r["index_status"], r["index_group"] = agrees[oc], index_status[oc], index_group[oc]
     dst = os.path.join(root, "out", "crosswalk_index_check.csv")
     cw_tmp = f"{cw_path}.tmp-{os.getpid()}"
     dst_tmp = f"{dst}.tmp-{os.getpid()}"
@@ -153,9 +178,10 @@ def main(root):
             w.writerows(cw_rows)
         with open(cw_tmp, newline="", encoding="utf-8") as f:
             back = list(csv.DictReader(f))
-        assert [{k: v for k, v in r.items() if k != "index_agrees"} for r in back] == before, \
-            "index_agrees write changed another column"
+        assert [{k: v for k, v in r.items() if k not in NEW} for r in back] == before, \
+            "index_agrees / index_status / index_group write changed another column"
         assert all(r["index_agrees"] in ("true", "false") for r in back)
+        assert all(r["index_status"] in ("same", "other", "no_title_match") for r in back)
 
         with open(dst_tmp, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=list(out[0]))
@@ -195,6 +221,7 @@ def main(root):
     print(f"wrote {dst}")
     print(f"index_agrees written to {cw_path}: "
           f"true {sum(v == 'true' for v in agrees.values())}, false {sum(v == 'false' for v in agrees.values())}")
+    print("index_status:", dict(Counter(index_status.values())))
 
 
 if __name__ == "__main__":
