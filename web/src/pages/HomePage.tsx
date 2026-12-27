@@ -78,8 +78,7 @@ export function HomePage({ meta, onNavigate }: HomePageProps) {
         {major.status === 'ok' && hero && (
           <p className="hero__caption page mono">
             <span>
-              Job-ad index, eight ANZSCO major groups, Dec 2010 = 100. Height is change since Dec 2010, not the
-              number of ads.
+              Job-ad index, eight ANZSCO major groups. Height is change since Dec 2010, not the number of ads.
             </span>
             <span className="hero__key">
               {hero.filter((s) => s.rank === 'high').map((s) => (
