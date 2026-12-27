@@ -194,7 +194,7 @@ export function BrowsePage({ site, onNavigate }: BrowsePageProps) {
                   published no figure for its own ANZSCO group in {quarterLabel(asOf)}.
                 </li>
                 <li>{flatBandNote(meta)}</li>
-                <li>It is a rate of change on a year earlier, not a number of ads.</li>
+                <li>The job-ads column is a rate of change on a year earlier, not a number of ads.</li>
               </ul>
             </div>
             <SecInfo

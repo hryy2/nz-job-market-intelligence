@@ -120,11 +120,6 @@ export function PayKey({ values = true }: { values?: boolean }) {
 // rows: those rows, by key. pins: every ▸ mark beyond the cut (and the cut line), nothing else.
 export type RangeLit = { rows?: readonly string[]; pins?: boolean };
 
-// A vertical ruler for the pay story's step 4: a thin dashed navy line at one value (the higher
-// median), from the first row's median down through the second row's, so the second median is
-// seen to sit left of it. Navy, not a colour: green / red / grey mean up / flat / down on this site.
-export type RangeRuler = { at: number; rows: readonly [string, string] };
-
 // Compact rows for the home page's pay story (2026-12-25): no figures drawn on the bars (the
 // story's text quotes them; hover or focus still shows a row's five numbers) and shorter rows,
 // so 13 rows fit in a pinned panel. Wide: label to the left. Narrow: label on its own line
@@ -143,14 +138,12 @@ export function PayRangeRows({
   dense = false,
   pinGutter = false,
   lit,
-  ruler,
 }: {
   groups: RangeGroup[];
   firstIsAll?: boolean;
   dense?: boolean;
   pinGutter?: boolean;
   lit?: RangeLit;
-  ruler?: RangeRuler;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1096);
@@ -192,29 +185,6 @@ export function PayRangeRows({
   const [endH, boxH, medH] = dense ? (wide ? [6, 7, 10] : [4, 5, 8]) : [7, 8, 12];
   // axis labels: every tick when there is room, else $0, the middle tick and the cut
   const shownTicks = plotW / (TICKS.length - 1) >= 48 ? TICKS : TICKS.filter((t, i) => i === 0 || t === AXIS_MAX || i === Math.floor(TICKS.length / 2) - 1);
-  // ruler: placed from the two rows' drawn positions after layout (the rows are separate
-  // elements, and in narrow rows a label sits between them); left out if either row is missing
-  const [rulerBox, setRulerBox] = useState<{ left: number; top: number; height: number } | null>(null);
-  useLayoutEffect(() => {
-    const wrap = wrapRef.current;
-    let box: { left: number; top: number; height: number } | null = null;
-    if (wrap && ruler) {
-      const plotOf = (key: string) =>
-        wrap.querySelector<HTMLElement>(`.pf-row[data-key="${CSS.escape(key)}"] .pf-plot`);
-      const a = plotOf(ruler.rows[0]);
-      const b = plotOf(ruler.rows[1]);
-      if (a && b) {
-        const w = wrap.getBoundingClientRect();
-        const ra = a.getBoundingClientRect();
-        const rb = b.getBoundingClientRect();
-        const top = Math.round(ra.top - w.top + CY - medH);
-        box = { left: Math.round(ra.left - w.left + x(ruler.at)), top, height: Math.round(rb.top - w.top + CY + medH) - top };
-      }
-    }
-    setRulerBox((prev) =>
-      prev === box || (prev && box && prev.left === box.left && prev.top === box.top && prev.height === box.height) ? prev : box
-    );
-  });
   const cls = ['pf', dense && 'pf--dense', dense && !wide && 'pf--stack', lit && (lit.pins ? 'pf--pins' : 'pf--focus')]
     .filter(Boolean)
     .join(' ');
@@ -238,7 +208,6 @@ export function PayRangeRows({
         return (
           <div
             key={r.key}
-            data-key={ruler ? r.key : undefined}
             className={`pf-row${firstIsAll && i === 0 ? ' pf-row--all' : ''}${on ? ' is-on' : ''}${isLit ? ' is-lit' : ''}`}
             tabIndex={0}
             aria-label={label}
@@ -313,7 +282,6 @@ export function PayRangeRows({
           </div>
         );
       })}
-      {ruler && rulerBox && <div className="pf-ruler" aria-hidden="true" style={rulerBox} />}
       <div className="pf-axis" aria-hidden="true">
         <div style={{ width: plotW }}>
           {shownTicks.map((t) => (
