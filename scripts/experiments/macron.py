@@ -21,7 +21,8 @@ Needs, relative to the repository root:
                                         out/raw_occupations.json, also not committed)
 
 Pool unchanged (parenthesised titles still excluded). Variant: fold ā ē ī ō ū (and capitals)
-to the base letter on both sides before norm(). Also prints the positive control used in §4
+to the base letter on both sides before norm(). Outcome: adopted 2026-12-27, the real norm()
+now folds; this script keeps the old norm() for the "before" side (see norm_before). Also prints the positive control used in §4
 (a macron spelling of two index titles misses unfolded and hits folded).
 
 Usage: python -I scripts/experiments/macron.py [repo_root]
@@ -31,7 +32,14 @@ from collections import Counter, defaultdict
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "etl"))
-from build_crosswalk_deterministic import STOP, norm
+from build_crosswalk_deterministic import STOP, norm as norm_now
+
+# Since 2026-12-27 the real norm() folds macrons itself (the outcome of this test). To keep the
+# "unfolded" side of the experiment, this is norm() as it was before that change, unchanged.
+def norm_before(title):
+    words = re.sub(r"[^a-z]+", " ", title.lower()).split()
+    return tuple(w[:-1] if w.endswith("s") and not w.endswith("ss") else w for w in words)
+norm = norm_before
 
 sys.stdout.reconfigure(encoding="utf-8")
 rd = lambda p: list(csv.DictReader(open(p, newline="", encoding="utf-8")))
@@ -48,7 +56,7 @@ pool = [r for r in index if "(" not in r["title"] and ")" not in r["title"]]
 
 
 def resolve(fold):
-    nz = (lambda s: norm(s.translate(FOLD))) if fold else norm
+    nz = norm_now if fold else norm_before
     exact, bag = defaultdict(list), defaultdict(list)
     for r in pool:
         n = nz(r["title"])
@@ -94,13 +102,16 @@ def resolve(fold):
     return res
 
 
+# control 2: the committed fold is this experiment's fold, on every title either matcher sees
+alltitles = [r["title"] for r in index] + [t["title_en"] for t in tah] + [a for t in tah for a in t["alt_titles_en"].split("|")]
+print("control: norm() vs fold-then-old-norm differences:", sum(norm_now(x) != norm_before(x.translate(FOLD)) for x in alltitles), "of", len(alltitles))
 B, M = resolve(False), resolve(True)
 print("control: base vs committed index_agrees mismatches:", sum(B[oc]["agrees"] != cw[oc]["index_agrees"] for oc in cw))
 print("index titles with a macron:", sum(bool(MAC.search(r["title"])) for r in index))
 # does folding merge any two index titles that were distinct before? (it cannot if the index has no macrons; check anyway)
 before = defaultdict(set); after = defaultdict(set)
 for r in pool:
-    before[norm(r["title"])].add(r["unit_group"]); after[norm(r["title"].translate(FOLD))].add(r["unit_group"])
+    before[norm(r["title"])].add(r["unit_group"]); after[norm_now(r["title"])].add(r["unit_group"])
 print("index norm keys before / after folding:", len(before), len(after),
       " keys spanning >1 group before / after:", sum(len(v) > 1 for v in before.values()), sum(len(v) > 1 for v in after.values()))
 
@@ -127,10 +138,10 @@ print("tiers base:", dict(sorted(Counter(tier(oc, B[oc]["agrees"]) for oc in pub
 print("\n=== macron alt titles: lookup before / after folding ===")
 for t in mac_alt_rows:
     for a in [a.strip() for a in t["alt_titles_en"].split("|") if MAC.search(a)]:
-        print(f"{t['occupation_code']} {t['title_en']} | alt '{a}' | norm {norm(a)} -> {norm(a.translate(FOLD))}")
+        print(f"{t['occupation_code']} {t['title_en']} | alt '{a}' | norm {norm_before(a)} -> {norm_now(a)}")
 
 print("\n=== positive control: a macron spelling of two index titles ===")
 keys = {norm(r["title"]) for r in pool}
 print("pool titles containing Maori:", [(r["unit_group"], r["title"]) for r in pool if "maori" in norm(r["title"])])
 for s_ in ("Māori Liaison Adviser", "Traditional Māori Health Practitioner"):
-    print(f"{s_!r}: unfolded hit {norm(s_) in keys}, folded hit {norm(s_.translate(FOLD)) in keys}")
+    print(f"{s_!r}: unfolded hit {norm_before(s_) in keys}, folded hit {norm_now(s_) in keys}")

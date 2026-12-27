@@ -216,6 +216,7 @@ MBIE 在 2024 年 7 月重做过管线，官网明确建议：*"users are advise
 - 词法打分若把 `other` / `general` 当停用词删掉，“General Managers” 会塌成 `{manager}`，成大磁铁，啥 manager 都能拿满分。
 - **光看标题不够，必须看描述**。例如 `Forest manager` 命中了替代名称 `1335 Production Managers`，但描述其实是森林科学与保育（应保持 `2341`）；`Die caster` 命中了造模具技工的专长名，实际是压铸机操作工（应保持 `7123`）。`alt_titles_en` 也不是同义词，只是相关职位，只用来给复核排序。
 - 判断行写 `method=manual`，reason 以 `"Judgement, not lookup"` 开头并列出两边证据，且必须标 `reviewed=true`。
+- **长音符号**（2026-12-27 修）：`norm()` 原来把 ā 当分隔符，「Māori」切成 `m` + `ori`，和索引的「Maori」永远对不上。现在 NFC → 折叠 ā ē ī ō ū → 断言剩下的字母都是 a–z（标点不拦，`’` 照旧当分隔符），遇到别的字母或组合符号就报出字符和标题、退出码 1。新字符出现时在 `norm()` 里决定怎么处理，别绕过断言。改动前后两个匹配器的输出逐字节一致，见 CROSSWALK_FIX_SPEC.md §4。
 
 **诚实边界**：这是「程序生成 + 人工抽查」的概率映射，不是官方对照表。
 

@@ -163,4 +163,5 @@ def main(root):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")  # so norm()'s error shows the title as written
     main(sys.argv[1] if len(sys.argv) > 1 else ".")

@@ -7,8 +7,10 @@ it with the current value in out/crosswalk_tahatu_anzsco.csv.
 
 This script only REPORTS. It never edits the crosswalk.
 
-Normalisation: lowercase -> non-letters become separators -> per-word
-de-pluralise trailing 's' (not 'ss'). Parentheses are NOT stripped on either
+Normalisation: NFC -> fold macron vowels to the base letter (ā -> a, ...) ->
+assert every letter left is a-z (anything else stops the run, naming the
+character and the title) -> lowercase -> non-letters become separators ->
+per-word de-pluralise trailing 's' (not 'ss'). Parentheses are NOT stripped on either
 side; ANZSCO titles containing parentheses are excluded from the pool
 (stripping them creates false matches, e.g. 'Sales Representative (Industrial
 Products)' -> 'sales representative').
@@ -24,6 +26,7 @@ import csv
 import os
 import re
 import sys
+import unicodedata
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,8 +35,25 @@ from verify_anzsco_occupations import load_and_verify  # noqa: E402
 STOP = {"and", "or", "of", "the", "a", "nec", "nfd"}
 
 
+# Macron vowels (te reo Māori) fold to the base letter, so Tahatū's "Māori" meets the index's
+# "Maori" instead of splitting into "m" + "ori" (CROSSWALK_FIX_SPEC §4). NFC first, so a macron
+# written as a + combining U+0304 folds too.
+MACRONS = str.maketrans("āēīōūĀĒĪŌŪ", "aeiouAEIOU")
+
+
 def norm(title):
-    words = re.sub(r"[^a-z]+", " ", title.lower()).split()
+    s = unicodedata.normalize("NFC", title).translate(MACRONS)
+    # After folding, every letter must be a-z. Anything else (another accented letter, a
+    # leftover combining mark) would silently become a word boundary below, so stop and name
+    # it. Punctuation and spaces are not letters: the curly apostrophe ’ splits words, like '.
+    odd = sorted({ch for ch in s if (ch.isalpha() and not ("a" <= ch.lower() <= "z"))
+                  or unicodedata.category(ch).startswith("M")})
+    if odd:
+        raise AssertionError(
+            "norm(): " + ", ".join(f"{c!r} (U+{ord(c):04X} {unicodedata.name(c, '?')})" for c in odd)
+            + f" in title {title!r} is not a-z after macron folding. Decide how to treat it here "
+              "(fold it or reject it), do not let it split the word.")
+    words = re.sub(r"[^a-z]+", " ", s.lower()).split()
     return tuple(w[:-1] if w.endswith("s") and not w.endswith("ss") else w
                  for w in words)
 
@@ -123,6 +143,8 @@ def main(root, cw_path):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")  # so norm()'s error shows the title as written
     root = sys.argv[1] if len(sys.argv) > 1 else "."
     cw = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, "out", "crosswalk_tahatu_anzsco.csv")
     main(root, cw)
