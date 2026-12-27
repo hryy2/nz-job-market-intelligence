@@ -61,7 +61,7 @@ etl/
   build_data.py                    # out/ 的 CSV → build/data/ 静态 JSON（含数据契约与排除表）
   readme_facts.py                  # README 防漂移检查：锚点 / 数据来源 / 说明 一张表，build_data.py 写文件前调用
 scripts/check_staged_secrets.sh    # 提交前密钥检查（见「提交约定」）
-scripts/experiments/               # 一次性调查脚本（括号、长音符号，见 CROSSWALK_FIX_SPEC.md §4），不是管道的一部分，什么都不写
+scripts/experiments/               # 一次性调查脚本（括号、长音符号、撇号，见 CROSSWALK_FIX_SPEC.md §4），不是管道的一部分，什么都不写
 web/scripts/check-headline.mjs     # build_data.py 调用：用 Vite 加载前端 headline.ts 原样跑 verifyHeadline（见「数据构建」）
 build/data/                        # 前端用 JSON，虽然是派生物但入库（见下面例外）
 web/                               # 前端 React 源码（AI Studio 导出，本仓库是唯一副本）
